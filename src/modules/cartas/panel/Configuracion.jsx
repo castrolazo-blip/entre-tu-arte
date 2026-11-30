@@ -173,8 +173,8 @@ function Retencion() {
   async function eliminar() {
     setBorrando(true)
     try {
-      await eliminarContenidoRetiro(retiro.id)
-      toast.success('Contenido eliminado y retiro archivado')
+      const r = await eliminarContenidoRetiro(retiro.id)
+      toast.success(`Listo: se borraron ${r.archivos_bucket} archivos y ${r.textos} textos. Se conservan las ${r.cartas_conservadas} cartas para las estadísticas.`, { duration: 8000 })
       setConfirmacion(''); await recargarRetiros(); await recargar()
     } catch (err) { toast.error(mensajeError(err, 'No se pudo eliminar')) }
     finally { setBorrando(false) }
@@ -188,11 +188,12 @@ function Retencion() {
         {limite && <> (hasta el <b className="text-tinta">{fecha(limite.toISOString())}</b>{limite < new Date() && <b className="text-rose-600"> · ya venció</b>})</>}.
         Descarga un respaldo antes si lo necesitan.
       </p>
-      <p className="mt-3 text-sm">Esto borra para siempre las <b>{cartas.length} cartas</b> del retiro, su texto y sus archivos, y deja el retiro como «Archivado» (se conservan parejas y remitentes). Escribe el nombre del retiro para confirmar:</p>
+      {retiro.contenido_eliminado_en && <p className="mt-3 rounded-2xl bg-neutral-100 p-3 text-sm">El contenido ya se vació el <b>{fecha(retiro.contenido_eliminado_en, true)}</b>. Las estadísticas siguen disponibles.</p>}
+      <p className="mt-3 text-sm">Esto borra para siempre el <b>texto y los archivos adjuntos</b> (fotos, PDF, Word) de las <b>{cartas.length} cartas</b> del retiro, y los teléfonos o correos de quien las envió. <b>Se conservan</b> las cartas como registro (pareja, para quién, clasificación, papel o digital, fechas), las parejas, los contactos, el equipo y las gestiones, así que el tablero, el avance y los reportes no cambian. El retiro queda «Archivado». Escribe el nombre del retiro para confirmar:</p>
       <div className="mt-2 flex flex-wrap gap-2">
         <input value={confirmacion} onChange={e => setConfirmacion(e.target.value)} placeholder={retiro.nombre} className="campo h-11 max-w-sm" aria-label="Nombre del retiro" />
         <button onClick={eliminar} disabled={borrando || confirmacion.trim() !== retiro.nombre.trim()} className="inline-flex h-11 items-center gap-2 rounded-full bg-rose-600 px-5 text-sm font-semibold text-white disabled:opacity-40">
-          {borrando ? <Loader2 size={16} className="animate-spin" /> : <Trash2 size={16} />}Eliminar contenido
+          {borrando ? <Loader2 size={16} className="animate-spin" /> : <Trash2 size={16} />}Borrar textos y archivos
         </button>
       </div>
     </section>

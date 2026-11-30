@@ -260,7 +260,9 @@ export const asignarOrganizador = async (retiro_id, user_id, asignar) => asignar
   ? ok(await supabase.from('cca_retiro_organizadores').upsert({ retiro_id, user_id }))
   : ok(await supabase.from('cca_retiro_organizadores').delete().eq('retiro_id', retiro_id).eq('user_id', user_id))
 
-// ── Retención: borra archivos y cartas del retiro y lo deja archivado ──
+// ── Retención: borra los archivos y el texto de las cartas, pero CONSERVA las cartas como registro
+// (pareja, para quién, clasificación, origen, fechas) para que el tablero y los reportes sigan igual.
+// Los archivos se quitan del bucket primero: la política de lectura del bucket depende de cca_archivos.
 export async function eliminarContenidoRetiro(retiroId) {
   const cartas = ok(await supabase.from('cca_cartas').select('id, cca_archivos(ruta)').eq('retiro_id', retiroId))
   const rutas = cartas.flatMap(c => c.cca_archivos.map(a => a.ruta))
@@ -268,8 +270,9 @@ export async function eliminarContenidoRetiro(retiroId) {
     const { error } = await supabase.storage.from(BUCKET_CARTAS).remove(rutas.slice(i, i + 100))
     if (error) throw error
   }
-  ok(await supabase.from('cca_cartas').delete().eq('retiro_id', retiroId))
-  return ok(await supabase.from('cca_retiros').update({ estado: 'archivado' }).eq('id', retiroId).select().single())
+  const { data, error } = await supabase.rpc('cca_vaciar_contenido', { p_retiro: retiroId })
+  if (error) throw new Error(/cca_vaciar_contenido/.test(error.message) ? 'cca:falta_migracion_vaciar' : error.message)
+  return { ...data, archivos_bucket: rutas.length }
 }
 
 // ── Entrada del equipo sin contraseña (sesión anónima vinculada a su matrimonio) ──

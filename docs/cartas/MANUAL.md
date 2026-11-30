@@ -130,7 +130,22 @@ una carta ni con el enlace directo. Los archivos se abren con enlaces temporales
 
 ## 5. Conservación y eliminación
 Cada retiro define sus días de conservación (90 por defecto). Pasado el plazo, un administrador va a
-Configuración › Conservación, escribe el nombre del retiro y elimina su contenido (cartas, textos y archivos).
+Configuración › Respaldo y datos › Conservación, escribe el nombre del retiro y presiona **Borrar textos y archivos**.
+
+- **Se borra para siempre:** el texto de cada carta, los archivos adjuntos (fotos, PDF, Word) del bucket
+  `cca-cartas` y el teléfono o correo de quien la envió.
+- **Se conserva (estadísticas):** cada carta como registro (folio, pareja, para quién, clasificación,
+  papel/correo/digital, estado y fechas), parejas, contactos de la familia y su avance, equipo, repartición y
+  gestiones. El tablero, el avance por pareja y los reportes por responsable siguen funcionando.
+- El retiro queda **Archivado** y se anota la fecha en que se vació.
+
+Pasos:
+1. Descarga el **respaldo completo** (misma pestaña) si lo quieren guardar fuera de la app.
+2. Una sola vez: Supabase › SQL Editor › ejecuta `supabase/migrations/20261130000000_cartas_vaciar_contenido.sql`.
+3. Presiona el botón. Si lo presionas antes del paso 2, los archivos se borran pero los textos no: ejecuta la migración y vuelve a presionarlo.
+4. Opcional: Supabase › Storage › `cca-cartas` › carpeta `entrantes/`: si quedó algún archivo suelto (subidas que nunca se
+   enviaron), selecciónalo y bórralo. Ninguna carta lo usa.
+
 Para quitar todo el módulo: `docs/cartas/QUITAR_CARTAS.md`.
 
 ## 6. Criterios de aceptación del MVP

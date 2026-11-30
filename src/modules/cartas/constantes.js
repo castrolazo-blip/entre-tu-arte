@@ -57,6 +57,7 @@ const ERRORES = {
   tipo_no_permitido: 'Solo se aceptan archivos PDF, Word (DOCX), JPG o PNG.',
   archivo_repetido: 'Ese archivo ya se había enviado.',
   anonimo_apagado: 'La entrada sin contraseña aún no está activada. Pide al administrador que la active en Supabase.',
+  falta_migracion_vaciar: 'Los archivos ya se borraron, pero falta ejecutar en Supabase la migración 20261130000000_cartas_vaciar_contenido.sql para borrar los textos. Ejecútala y vuelve a presionar el botón.',
 }
 export function mensajeError(error, porDefecto = 'No se pudo completar. Revisa tu conexión e inténtalo de nuevo.') {
   const texto = String(error?.message || error || '')
