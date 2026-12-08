@@ -5,6 +5,7 @@ import { PILARES } from '../nosotros/concepto.js'
 import HeroPortadas from './HeroPortadas.jsx'
 import BannerDestacadas from './BannerDestacadas.jsx'
 import AccesosRapidos from './AccesosRapidos.jsx'
+import { obrasNuevas } from '../../lib/loNuevo.js'
 import { listarPortadasPublicas } from './portadasService.js'
 import { listarObras } from '../catalogo/obrasService.js'
 import TituloSeccion from '../../components/TituloSeccion.jsx'
@@ -29,6 +30,7 @@ export default function Inicio() {
   const vendidas = useMemo(() => { const v = ordenadas.filter(o => o.estadoEfectivo === 'vendida'); return [...v.filter(o => o.fotoReal), ...v.filter(o => !o.fotoReal)].slice(0, 4) }, [ordenadas])
   // Primero las obras con foto real; las del sitio anterior (ficha con texto) al final
   const recientes = useMemo(() => [...enVenta.filter(o => o.fotoReal), ...enVenta.filter(o => !o.fotoReal)].slice(0, 10), [enVenta])
+  const nuevas = useMemo(() => obrasNuevas(obras.filter(o => o.fotoReal), 6).slice(0, 8), [obras])
   const conFotoReal = useMemo(() => obras.filter(o => o.fotoReal), [obras])
 
   // Sin portadas configuradas: se usan las fotos de las destacadas (o de las más recientes)
@@ -46,6 +48,34 @@ export default function Inicio() {
       <HeroPortadas portadas={slides} />
       <AccesosRapidos />
       <BannerDestacadas obras={destacadas} />
+
+      {/* Lo nuevo: las últimas obras subidas */}
+      {nuevas.length > 0 && (
+        <section aria-labelledby="titulo-lo-nuevo" className="bg-crema-clara pt-12 md:pt-20">
+          <div className="contenedor mb-6 flex flex-wrap items-end justify-between gap-4">
+            <div>
+              <p className="mb-2 text-[13px] font-bold uppercase tracking-[0.14em] text-gris">Recién salidas del taller</p>
+              <h2 id="titulo-lo-nuevo" className="text-[34px] font-medium tracking-[-0.04em] md:text-[44px]">Lo nuevo</h2>
+            </div>
+            <Link to="/lo-nuevo" className="text-base font-semibold underline decoration-mostaza decoration-[3px] underline-offset-[6px]">Ver lo nuevo</Link>
+          </div>
+          <div className="sin-scroll flex snap-x snap-mandatory scroll-pl-5 gap-4 overflow-x-auto px-5 pb-2 md:scroll-pl-10 md:gap-6 md:px-[max(2.5rem,calc((100vw-1360px)/2+2.5rem))]">
+            {nuevas.map(o => (
+              <Link key={o.id} to={`/obra/${o.id}`} className="w-[58vw] max-w-[260px] shrink-0 snap-start md:w-[240px]">
+                <span className="relative block aspect-square overflow-hidden rounded-[22px] bg-[#ece7df]">
+                  {o.foto && <img src={o.fotoMini || o.foto} alt={o.titulo} loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-contain p-4 drop-shadow-[0_12px_16px_rgba(23,22,20,0.25)]" />}
+                  <span className="absolute left-3 top-3 rounded-full bg-mostaza px-3 py-1 text-xs font-bold">Nuevo</span>
+                </span>
+                <span className="mt-3 block truncate text-base font-semibold tracking-tight">{o.titulo}</span>
+                <span className="block text-sm text-gris">{[precio(o.precio), o.medidasTexto].filter(Boolean).join(' · ') || 'Ver detalles'}</span>
+              </Link>
+            ))}
+            <Link to="/lo-nuevo" className="flex w-36 shrink-0 snap-start flex-col items-center justify-center gap-3 rounded-[22px] border-2 border-dashed border-crema-borde text-sm font-semibold">
+              <span className="flex h-12 w-12 items-center justify-center rounded-full bg-tinta text-white"><ArrowRight size={20} /></span>Ver todo
+            </Link>
+          </div>
+        </section>
+      )}
 
       {/* Disponibles: galería limpia que se desliza, solo las obras */}
       <section id="obras" className="bg-crema-clara py-16 md:py-24">

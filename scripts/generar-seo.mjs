@@ -20,6 +20,7 @@ const ANON = /SUPABASE_ANON_KEY\s*=\s*'([^']+)'/.exec(conf)?.[1]
 const PAGINAS = [
   { ruta: '/', prioridad: '1.0', frecuencia: 'daily' },
   { ruta: '/obras', prioridad: '0.9', frecuencia: 'daily' },
+  { ruta: '/lo-nuevo', prioridad: '0.8', frecuencia: 'daily' },
   { ruta: '/por-pedido', prioridad: '0.8', frecuencia: 'weekly' },
   { ruta: '/marketplace', prioridad: '0.8', frecuencia: 'daily' },
   { ruta: '/colecciones', prioridad: '0.7', frecuencia: 'weekly' },

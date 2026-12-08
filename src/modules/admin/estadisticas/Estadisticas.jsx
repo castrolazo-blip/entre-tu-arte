@@ -6,7 +6,7 @@ import EncabezadoAdmin from '../EncabezadoAdmin.jsx'
 
 const PERIODOS = [[7, '7 días'], [30, '30 días'], [90, '90 días']]
 const NOMBRES_PAGINA = {
-  '/': 'Inicio', '/obras': 'Obras', '/obra': 'Página de una obra', '/por-pedido': 'Por pedido', '/vendidas': 'Por pedido',
+  '/': 'Inicio', '/obras': 'Obras', '/lo-nuevo': 'Lo nuevo', '/obra': 'Página de una obra', '/por-pedido': 'Por pedido', '/vendidas': 'Por pedido',
   '/marketplace': 'Marketplace', '/vender': 'Vende tus cuadros', '/nosotros': 'Nuestra historia', '/artistas': 'Artistas',
   '/blog': 'Blog', '/asesoria': 'Asesoría', '/carrito': 'Carrito', '/colecciones': 'Colecciones',
 }

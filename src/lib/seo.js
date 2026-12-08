@@ -18,6 +18,10 @@ export const PAGINAS_SEO = {
     titulo: 'Cuadros decorativos pintados a mano en El Salvador',
     descripcion: 'Cuadros decorativos pintados a mano en El Salvador: abstractos, modernos y para cada espacio. En existencia o por pedido, a tu medida y en tus colores.',
   },
+  '/lo-nuevo': {
+    titulo: 'Lo nuevo: cuadros decorativos recién pintados',
+    descripcion: 'Las obras más recientes de Entre tu Arte: cuadros decorativos pintados a mano en El Salvador, recién salidos del taller.',
+  },
   '/por-pedido': {
     titulo: 'Cuadros por pedido y a la medida',
     descripcion: 'Pedí tu cuadro decorativo pintado a mano en El Salvador: lo hacemos a tu medida y en tus colores. Elegí un diseño como inspiración o contanos tu idea.',
