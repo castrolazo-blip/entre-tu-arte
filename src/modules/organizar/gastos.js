@@ -9,7 +9,7 @@ export function calcularReparto(personas) {
   const total = lista.reduce((s, p) => s + p.c, 0)
   const pagan = lista.filter(p => p.paga).sort((a, b) => a.nombre.localeCompare(b.nombre))
   const saldos = Object.fromEntries(lista.map(p => [p.id, p.c]))
-  if (!pagan.length || !total) return { total, cuota: 0, pagan: pagan.length, saldos, transferencias: [] }
+  if (!pagan.length || !total) return { total, cuota: 0, pagan: pagan.length, saldos, transferencias: [], personas: lista }
   const base = Math.floor(total / pagan.length)
   let resto = total - base * pagan.length          // los centavos que sobran los absorben los primeros
   for (const p of pagan) { saldos[p.id] -= base + (resto > 0 ? 1 : 0); resto-- }
@@ -26,5 +26,5 @@ export function calcularReparto(personas) {
     if (!deben[i].v) i++
     if (!cobran[j].v) j++
   }
-  return { total, cuota: Math.round(total / pagan.length), pagan: pagan.length, saldos, transferencias }
+  return { total, cuota: Math.round(total / pagan.length), pagan: pagan.length, saldos, transferencias, personas: lista }
 }

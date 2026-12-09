@@ -159,7 +159,12 @@ export function textoComida(ev, r) {
 export function textoGastos(ev, r, detalle) {
   const lineas = detalle.map(d => `• ${d.cosa}: ${primerNombre(d.nombre)} ${dinero(Math.round(d.gasto * 100))}`)
   const pagos = r.transferencias.map(t => `➡️ ${primerNombre(t.de.nombre)} le paga ${dinero(t.monto)} a ${primerNombre(t.a.nombre)}`)
+  const cada = Object.entries(r.saldos).filter(([, v]) => v).sort((a, b) => a[1] - b[1]).map(([id, v]) => {
+    const p = r.personas?.find(x => String(x.id) === String(id))
+    return p ? `• ${primerNombre(p.nombre)}: ${v < 0 ? `pone ${dinero(v)}` : `le devuelven ${dinero(v)}`}` : null
+  }).filter(Boolean)
   return `💸 *${ev.titulo}* · gastos\nTotal: ${dinero(r.total)} · somos ${r.pagan} · toca ${dinero(r.cuota)} c/u\n\n${lineas.join('\n')}` +
+    (cada.length ? `\n\n*Cuánto pone cada uno:*\n${cada.join('\n')}` : '') +
     (pagos.length ? `\n\n*Para quedar a mano:*\n${pagos.join('\n')}` : '\n\n✅ Todos a mano') + firma
 }
 

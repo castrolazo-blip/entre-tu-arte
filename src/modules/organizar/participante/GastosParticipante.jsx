@@ -1,6 +1,7 @@
 import { Wallet } from 'lucide-react'
 import { ui } from '../marca.jsx'
 import { calcularReparto, dinero } from '../gastos.js'
+import TablaReparto from '../TablaReparto.jsx'
 
 // Cuadre de gastos del evento: total, cuánto toca a cada quien y quién le paga a quién
 export default function GastosParticipante({ ev }) {
@@ -21,10 +22,15 @@ export default function GastosParticipante({ ev }) {
         )) : <p className="text-[17px] font-bold">{yo && !yo.paga ? 'No entrás en el reparto' : 'Estás a mano ✅'}</p>}
         {yo && <p className="mt-1 text-[13px] opacity-80">Gastaste {dinero(Math.round(Number(yo.pagado) * 100))}{yo.paga ? ` · te toca ${dinero(r.cuota)}` : ''}</p>}
       </div>
+      <p className="mt-4 text-sm font-bold">Cuánto pone cada uno</p>
+      <TablaReparto personas={personas.map(p => ({ ...p, pagado: Number(p.pagado) }))} r={r} />
       {otros.length > 0 && (
-        <ul className="mt-3 space-y-1 text-[13px] text-slate-600">
-          {otros.map((t, k) => <li key={k}>{t.de.nombre} le paga {dinero(t.monto)} a {t.a.nombre}</li>)}
-        </ul>
+        <div className="mt-3">
+          <p className="text-sm font-bold">Para quedar a mano</p>
+          <ul className="mt-1 space-y-1 text-[13px] text-slate-600">
+            {otros.map((t, k) => <li key={k}>➡️ {t.de.nombre} le paga {dinero(t.monto)} a {t.a.nombre}</li>)}
+          </ul>
+        </div>
       )}
       <p className="mt-3 text-[12px] text-slate-400">Se recalcula cuando alguien anota lo que gastó.</p>
     </div>

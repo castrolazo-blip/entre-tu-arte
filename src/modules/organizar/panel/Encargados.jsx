@@ -4,6 +4,7 @@ import { ClipboardList, Plus, X, Copy, Check, MessageCircle, Trash2, Loader2, Wa
 import { ui } from '../marca.jsx'
 import { encargosDe, crearEncargos, actualizarEncargo, borrarEncargo, asignarEncargo, quitarResponsable, anotarGasto, pagadores, cambiarPaga, mensajeError } from '../servicio.js'
 import { calcularReparto, dinero } from '../gastos.js'
+import TablaReparto from '../TablaReparto.jsx'
 import { SUGERIDOS, SUGERIDOS_VARIOS, textoEncargos, encargoCubierto, textoGastos } from '../whatsapp.js'
 
 // Selector de cuántas personas pueden llevar cada cosa ('' = sin límite)
@@ -149,19 +150,7 @@ function ResumenGastos({ ev, items, invitados, paga, ocupado, alternarPaga }) {
         <button onClick={copiar} className={ui.btnMini}>{copiado ? <Check size={14} /> : <Copy size={14} />}Copiar</button>
         <a href={`https://wa.me/?text=${encodeURIComponent(texto)}`} target="_blank" rel="noreferrer" className={ui.btnMini}><MessageCircle size={14} className="text-[#25D366]" />Enviar al grupo</a>
       </div>
-      <ul className="mt-3 grid gap-1.5 sm:grid-cols-2">
-        {personas.map(p => {
-          const sld = r.saldos[p.id] || 0
-          return (
-            <li key={p.id} className="flex items-center gap-2 rounded-xl bg-white px-3 py-2 text-sm">
-              <input id={`paga-${p.id}`} type="checkbox" checked={p.paga} onChange={e => alternarPaga(p.id, e.target.checked)} className="h-4 w-4 accent-teal-700" title="Entra en el reparto" />
-              <label htmlFor={`paga-${p.id}`} className={`flex-1 font-semibold ${p.paga ? '' : 'text-slate-400 line-through'}`}>{p.nombre}</label>
-              <span className="text-[12px] text-slate-500">gastó {dinero(Math.round(p.pagado * 100))}</span>
-              <span className={`w-20 text-right font-bold tabular-nums ${sld > 0 ? 'text-emerald-700' : sld < 0 ? 'text-rose-700' : 'text-slate-400'}`}>{sld > 0 ? '+' : sld < 0 ? '−' : ''}{dinero(sld)}</span>
-            </li>
-          )
-        })}
-      </ul>
+      <TablaReparto personas={personas} r={r} alternarPaga={alternarPaga} nombreCompleto />
       {r.transferencias.length > 0 && (
         <div className="mt-3">
           <p className="text-sm font-bold">Para quedar a mano:</p>
@@ -170,7 +159,7 @@ function ResumenGastos({ ev, items, invitados, paga, ocupado, alternarPaga }) {
           </ul>
         </div>
       )}
-      <p className="mt-2 text-[12px] text-slate-500">Destildá a quien no entra en el reparto (por ejemplo, un niño). Tocá el monto junto a cada nombre para anotarlo o corregirlo.</p>
+      <p className="mt-2 text-[12px] text-slate-500">«Le toca» es el total dividido entre los que pagan. «Pone» es lo que le falta poner y «Le devuelven» lo que puso de más. Destildá a quien no entra en el reparto (por ejemplo, un niño); para anotar o corregir un gasto, tocá el monto junto al nombre en la lista de arriba.</p>
     </div>
   )
 }
