@@ -18,6 +18,8 @@ const ERRORES = {
   deseo_largo: 'La lista de deseos puede tener hasta 500 caracteres.',
   encargo_lleno: 'Ya está cubierto: alguien más lo tomó. Elegí otra cosa.',
   monto_invalido: 'Revisá el monto: debe ser un número positivo.',
+  sin_participantes: 'Marcá al menos una persona que participe en la rifa.',
+  rifa_no_encontrada: 'Esa rifa ya no existe.',
   no_es_responsable: 'Solo quien lleva esa cosa puede anotar su gasto.',
 }
 export function mensajeError(e, porDefecto = 'Algo salió mal. Revisá tu conexión e intentá de nuevo.') {
@@ -245,3 +247,19 @@ export async function cambiarPaga(eventoId, persona, paga) {
   const { error } = await supabase.from('sno_invitados').update({ paga }).eq('evento_id', eventoId).eq('persona_id', persona)
   if (error) throw error
 }
+
+// ── Rifas ────────────────────────────────────────────────────────────────────
+export async function rifasDe(eventoId) {
+  const { data, error } = await supabase.from('sno_rifas').select('*').eq('evento_id', eventoId).order('created_at')
+  if (error) throw error
+  return data
+}
+export async function crearRifa(eventoId, premio, participantes) {
+  const { error } = await supabase.from('sno_rifas').insert({ evento_id: eventoId, premio, participantes })
+  if (error) throw error
+}
+export async function borrarRifa(id) {
+  const { error } = await supabase.from('sno_rifas').delete().eq('id', id)
+  if (error) throw error
+}
+export const rifar = id => rpc('sno_rifar', { p_rifa: id })

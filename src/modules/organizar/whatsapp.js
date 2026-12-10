@@ -179,3 +179,8 @@ export function textoInvitacionGeneral(ev) {
     `\n\nA cada quien le llega por privado su enlace para marcar los días que no puede.` +
     (ev.fecha_limite ? `\n⏰ Antes del ${fechaLarga(ev.fecha_limite, { mayus: false })}.` : '') + firma
 }
+
+// ── Rifas ────────────────────────────────────────────────────────────────────
+export function textoRifa(ev, premio, ganador, n) {
+  return `🎟️ *${ev.titulo}* · rifa\n\nPremio: *${premio}*\nEntre ${n} ${n === 1 ? 'persona' : 'personas'}…\n\n🏆 ¡Ganó *${primerNombre(ganador)}*! 🎉\n\nCada quien lo puede ver en su enlace del evento.` + firma
+}

@@ -67,6 +67,12 @@ invitados del evento. Base de datos: `supabase/migrations/20261116000000_gastos.
   calendario del invitado aparece con 🎉 y no se puede desmarcar.
 Base de datos: `supabase/migrations/20261117000000_herencia_y_conflictos.sql`.
 
+## Rifas (dentro de cada evento)
+En el detalle del evento › **Rifas** › Nueva rifa: premio y quién participa (vienen marcados los que entran en la
+cuenta de gastos). **Rifar**: la base de datos elige al ganador al azar entre los participantes que siguen
+invitados. Todos los invitados ven el premio, quién ganó y si participaron; al ganador le sale «¡Ganaste vos!».
+Se puede volver a rifar o borrar. Base de datos: `supabase/migrations/20261210000000_rifas.sql`.
+
 ## Privacidad
 `sno_bloqueos` y `sno_votos` no tienen ninguna regla de lectura: nadie los lee directamente, ni siquiera el
 administrador. Cada participante recibe solo lo suyo y el administrador solo conteos (cuántos pueden cada día,
