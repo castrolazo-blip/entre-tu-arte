@@ -12,10 +12,18 @@ export default function RifasParticipante({ ev }) {
         {rifas.map(r => (
           <li key={r.id} className={`rounded-2xl p-4 ${r.gane ? 'bg-gradient-to-br from-fuchsia-600 to-teal-700 text-white' : 'bg-slate-50'}`}>
             <p className="font-bold">🎟️ {r.premio}</p>
-            <p className={`text-[13px] ${r.gane ? 'text-white/80' : 'text-slate-500'}`}>Entre {r.participantes} {r.participantes === 1 ? 'persona' : 'personas'}{r.participo ? ' · participás' : ' · no participás'}</p>
-            {r.ganador
-              ? <p className="mt-2 text-xl font-bold">{r.gane ? '🏆 ¡Ganaste vos! 🎉' : `🏆 Ganó: ${r.ganador}`}</p>
-              : <p className="mt-2 text-sm font-semibold text-fuchsia-700">Todavía no se rifa…</p>}
+            {r.ganador ? (
+              <>
+                <p className="mt-2 text-xl font-bold">{r.gane ? '🏆 ¡Sos el ganador! 🎉' : r.participo ? '🍀 ¡Seguí participando!' : 'No participaste'}</p>
+                {!r.gane && <p className="mt-1 text-[13px] text-slate-500">Ganó: {r.ganador} · entre {r.participantes} {r.participantes === 1 ? 'persona' : 'personas'}</p>}
+                {r.gane && <p className="mt-1 text-[13px] text-white/80">Entre {r.participantes} {r.participantes === 1 ? 'persona' : 'personas'}</p>}
+              </>
+            ) : (
+              <>
+                <p className="text-[13px] text-slate-500">Entre {r.participantes} {r.participantes === 1 ? 'persona' : 'personas'}{r.participo ? ' · participás' : ' · no participás'}</p>
+                <p className="mt-2 text-sm font-semibold text-fuchsia-700">Todavía no se rifa… ¡suerte! 🍀</p>
+              </>
+            )}
           </li>
         ))}
       </ul>
