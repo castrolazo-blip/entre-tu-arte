@@ -5,6 +5,7 @@ import { ui } from '../marca.jsx'
 import { encargosDe, crearEncargos, actualizarEncargo, borrarEncargo, asignarEncargo, quitarResponsable, anotarGasto, pagadores, cambiarPaga, mensajeError } from '../servicio.js'
 import { calcularReparto, dinero } from '../gastos.js'
 import TablaReparto from '../TablaReparto.jsx'
+import { esRifa } from '../rifas.js'
 import { SUGERIDOS, SUGERIDOS_VARIOS, textoEncargos, encargoCubierto, textoGastos } from '../whatsapp.js'
 
 // Selector de cuántas personas pueden llevar cada cosa ('' = sin límite)
@@ -32,7 +33,7 @@ export default function Encargados({ ev, invitados }) {
   const nombres = Object.fromEntries(invitados.map(i => [i.persona_id, i.nombre]))
 
   const recargar = useCallback(async () => {
-    try { const [l, p] = await Promise.all([encargosDe(ev.id), pagadores(ev.id)]); setItems(l); setPaga(p) } catch (e) { toast.error(mensajeError(e)) }
+    try { const [l, p] = await Promise.all([encargosDe(ev.id), pagadores(ev.id)]); setItems(l.filter(i => !esRifa(i))); setPaga(p) } catch (e) { toast.error(mensajeError(e)) }
   }, [ev.id, invitados.length])
   useEffect(() => { recargar() }, [recargar])
 

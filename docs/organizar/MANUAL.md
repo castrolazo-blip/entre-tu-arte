@@ -69,9 +69,10 @@ Base de datos: `supabase/migrations/20261117000000_herencia_y_conflictos.sql`.
 
 ## Rifas (dentro de cada evento)
 En el detalle del evento › **Rifas** › Nueva rifa: premio y quién participa (vienen marcados los que entran en la
-cuenta de gastos). **Rifar**: la base de datos elige al ganador al azar entre los participantes que siguen
-invitados. Todos los invitados ven el premio, quién ganó y si participaron; al ganador le sale «¡Ganaste vos!».
-Se puede volver a rifar o borrar. Base de datos: `supabase/migrations/20261210000000_rifas.sql`.
+cuenta de gastos). **Rifar**: se elige al ganador al azar (crypto del navegador) entre los participantes.
+Todos los invitados ven el premio y su resultado: «¡Sos el ganador!», «¡Seguí participando!» o «No participaste».
+No usa tablas nuevas: cada rifa se guarda como un encargo con detalle `rifa|N|+ids` o `rifa|N|-ids` (primeros 8
+caracteres de cada persona incluida o excluida) y el ganador como su responsable. Se puede volver a rifar o borrar.
 
 ## Privacidad
 `sno_bloqueos` y `sno_votos` no tienen ninguna regla de lectura: nadie los lee directamente, ni siquiera el
