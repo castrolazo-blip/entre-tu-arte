@@ -19,6 +19,7 @@ export default function Participante() {
   const eventoId = params.get('e')
   const pestana = params.get('v') === 'calendario' ? 'calendario' : 'eventos'
   const seccion = params.get('p')
+  const previa = params.get('previa') === '1'
   const [datos, setDatos] = useState(null)
   const [error, setError] = useState('')
   useTituloApp(datos?.nombre ? `Hola, ${datos.nombre.split(' ')[0]}` : 'Mi calendario')
@@ -28,10 +29,11 @@ export default function Participante() {
     try {
       const d = await agenda(token)
       setDatos(d); setError('')
-      if (d.estado === 'ok') { try { localStorage.setItem(CLAVE, token) } catch { /* sin almacenamiento */ } }
+      // En vista de prueba (organizador mirando como otro) no se recuerda el enlace en este teléfono
+      if (d.estado === 'ok' && !previa) { try { localStorage.setItem(CLAVE, token) } catch { /* sin almacenamiento */ } }
       else { try { if (localStorage.getItem(CLAVE) === token) localStorage.removeItem(CLAVE) } catch { /* */ } }
     } catch (e) { setError(mensajeError(e)) }
-  }, [token])
+  }, [token, previa])
 
   // También al abrir un evento o volver a la lista, para ver siempre el estado actual
   useEffect(() => { recargar() }, [recargar, eventoId])
@@ -68,6 +70,11 @@ export default function Participante() {
         </div>
       </header>
 
+      {previa && (
+        <div className="sticky z-10 bg-[color:var(--sno-acento)] px-4 py-2 text-center text-[13px] font-bold text-[#160a05]" style={{ top: 'calc(env(safe-area-inset-top, 0px) + 68px)' }}>
+          👁 Vista de prueba: así lo ve {datos.nombre.split(' ')[0]}. Lo que toques cuenta como si fuera {datos.nombre.split(' ')[0]}.
+        </div>
+      )}
       <main className="mx-auto max-w-xl px-4 pb-16">
         {eventoId && !evento ? (
           <div className={`${ui.tarjeta} mt-6`}>

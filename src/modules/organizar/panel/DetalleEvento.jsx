@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import toast from 'react-hot-toast'
-import { Camera, X, ArrowLeft, Pencil, Loader2, MessageCircle, Copy, Check, Vote, Trophy, CalendarPlus, RotateCcw, Ban, Trash2, List, CalendarDays, Lock, ExternalLink } from 'lucide-react'
+import { Eye, Camera, X, ArrowLeft, Pencil, Loader2, MessageCircle, Copy, Check, Vote, Trophy, CalendarPlus, RotateCcw, Ban, Trash2, List, CalendarDays, Lock, ExternalLink } from 'lucide-react'
 import { ui, ChipEstado } from '../marca.jsx'
 import Calendario from '../Calendario.jsx'
 import AmigoSecreto from './AmigoSecreto.jsx'
@@ -212,7 +212,10 @@ export default function DetalleEvento() {
       {/* Foto grande con los datos clave */}
       <section className="relative -mx-4 overflow-hidden sm:mx-0 sm:rounded-3xl">
         <FondoFoto eventoId={ev.id} version={fotoV} />
-        <div className="absolute right-3 top-3 z-10"><FotoDelEvento ev={ev} onCambio={() => setFotoV(String(Date.now()))} /></div>
+        <div className="absolute right-3 top-3 z-10 flex flex-wrap justify-end gap-1.5">
+          <VerComoInvitado ev={ev} invitados={d.invitados} />
+          <FotoDelEvento ev={ev} onCambio={() => setFotoV(String(Date.now()))} />
+        </div>
         <div className="relative flex min-h-[420px] flex-col justify-end px-5 pb-6 pt-24">
           <p className="flex items-center gap-2 text-[12px] font-bold uppercase tracking-[0.18em] text-white/90">
             <span className="h-2.5 w-2.5 rounded-full bg-[color:var(--sno-acento)]" />{ESTADO_HERO[ev.estado] || ''}
@@ -515,4 +518,31 @@ function tarjetasAdmin(ev, d, calculo, r) {
   const total = (r.encargos || []).reduce((s, i) => s + Object.values(i.gastos || {}).reduce((x, g) => x + aCentavos(g), 0), 0)
   t.push({ id: 'cuenta', titulo: 'La cuenta', estado: total ? `${dinero(total)} en gastos` : 'Sin gastos todavía', pendiente: false })
   return t
+}
+
+// «Ver como invitado»: abre la vista real de un invitado en otra pestaña, con aviso de vista de prueba
+function VerComoInvitado({ ev, invitados }) {
+  const [abierto, setAbierto] = useState(false)
+  const boton = 'inline-flex h-10 items-center gap-1.5 rounded-full border border-white/25 bg-black/45 px-3.5 text-[13px] font-semibold text-white backdrop-blur'
+  return (
+    <span className="relative">
+      <button onClick={() => setAbierto(a => !a)} aria-expanded={abierto} className={boton}><Eye size={15} />Ver como invitado</button>
+      {abierto && (
+        <div className="fixed inset-x-4 top-28 z-30 mx-auto max-w-sm rounded-2xl border border-slate-200 bg-white p-2 shadow-2xl">
+          <p className="px-2 pt-1 text-[15px] font-bold">¿Como quién querés verlo?</p>
+          <p className="px-2 pb-1.5 pt-1 text-[12px] text-slate-500">Se abre su vista real. Si marcás, votás o descubrís algo, cuenta como si fuera esa persona: para mirar sin riesgo, abrila como vos.</p>
+          <ul className="max-h-72 overflow-y-auto">
+            {invitados.map(i => (
+              <li key={i.persona_id}>
+                <a href={`${enlacePersonal(i.token, ev.id)}&previa=1`} target="_blank" rel="noreferrer" onClick={() => setAbierto(false)}
+                  className="flex items-center justify-between gap-2 rounded-xl px-2 py-2.5 text-sm font-semibold hover:bg-slate-50">
+                  {i.nombre}<ExternalLink size={14} className="shrink-0 text-slate-400" />
+                </a>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </span>
+  )
 }
