@@ -13,6 +13,7 @@ import GastosParticipante from './GastosParticipante.jsx'
 import RifasParticipante from './RifasParticipante.jsx'
 import AlbumParticipante from './AlbumParticipante.jsx'
 import Camara from './Camara.jsx'
+import Jugador from '../juegos/Jugador.jsx'
 import { bloquear, desbloquear, marcarListo, votar, mensajeError, subirFotoAlbum } from '../servicio.js'
 import { fechasEvento, periodo, horario, fechaLarga, fechaCorta, choca, textoBloqueo, enlaceGoogle, descargarIcs, hhmm } from '../fechas.js'
 
@@ -47,6 +48,7 @@ export default function EventoParticipante({ ev, token, bloqueos, hoy, deseo, ot
         {seccion === 'cuenta' && <GastosParticipante ev={ev} />}
         {seccion === 'rifa' && <RifasParticipante ev={ev} />}
         {seccion === 'album' && ev.fotos_max && <AlbumParticipante ev={ev} token={token} recargar={recargar} />}
+        {seccion === 'juegos' && <Jugador ev={ev} />}
         {seccion === 'amigo' && ev.amigo && <AmigoParticipante s={ev.amigo} token={token} deseo={deseo} recargar={recargar} />}
       </div>
     )
@@ -150,6 +152,8 @@ function tarjetas(ev) {
     t.push({ id: 'recuerdo', titulo: '📸 Crea tu recuerdo', estado: quedan ? `Te ${quedan === 1 ? 'queda 1 foto' : `quedan ${quedan} fotos`}` : 'Ya usaste tus fotos', pendiente: quedan > 0, destacada: true })
     t.push({ id: 'album', titulo: 'Álbum del evento', estado: fotos.length ? `${fotos.length} ${fotos.length === 1 ? 'foto' : 'fotos'}` : 'Todavía sin fotos', pendiente: false })
   }
+
+  t.push({ id: 'juegos', titulo: '🎮 Juegos', estado: 'Bingo: el que se duerme pierde', pendiente: false })
 
   const r = calcularReparto((ev.reparto || []).map(p => ({ ...p, pagado: Number(p.pagado) })))
   if (r.total) {

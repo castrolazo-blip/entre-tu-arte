@@ -26,4 +26,5 @@ writeFileSync('dist/organizar/mi.html', pagina('Si nos organizamos! · Tu calend
 const admin = pagina('Si nos organizamos! · Administración', 'Panel del organizador.')
 writeFileSync('dist/organizar/entrar.html', admin)
 writeFileSync('dist/organizar/panel.html', admin)
-console.log('Páginas de Si nos organizamos!: dist/organizar/{mi,entrar,panel}.html')
+writeFileSync('dist/organizar/tv.html', pagina('Si nos organizamos! · Modo TV', 'Pantalla del juego para la tele.'))
+console.log('Páginas de Si nos organizamos!: dist/organizar/{mi,entrar,panel,tv}.html')

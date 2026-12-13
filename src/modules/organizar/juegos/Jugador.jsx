@@ -1,0 +1,133 @@
+import { useEffect, useMemo, useRef, useState } from 'react'
+import toast from 'react-hot-toast'
+import { Loader2 } from 'lucide-react'
+import { carton, modo, letra } from './bingo.js'
+import { useCanalJuego } from './canal.js'
+import { Bola, Carton, MiniFigura, Cartel } from './piezas.jsx'
+
+// Estado del juego que manda el anfitrión (para invitados y la TV)
+export function useEstadoJuego(eventoId, extra = {}) {
+  const [estado, setEstado] = useState(null)
+  const banner = useRef(null)
+  const canal = useCanalJuego(eventoId, {
+    ...extra,
+    conectado: () => { canal.enviar('pedir', {}); extra.conectado?.() },
+    estado: e => {
+      // El cartel dura unos segundos desde que llega a cada pantalla
+      if (e.banner && e.banner.t !== banner.current?.t) banner.current = { ...e.banner, recibido: Date.now() }
+      if (e.banner) e.banner = banner.current
+      setEstado(e)
+      extra.estado?.(e)
+    },
+  })
+  return { estado, canal }
+}
+
+// Invitado: su cartón, la última bola y el botón ¡BINGO!
+export default function Jugador({ ev }) {
+  const yo = (ev.reparto || []).find(p => p.yo)
+  const { estado: s, canal } = useEstadoJuego(ev.id, {
+    conectado: () => yo && canal.enviar('hola', { id: yo.id, nombre: yo.nombre }),
+    aviso: ({ para, texto }) => { if (para === yo?.id) toast(texto, { duration: 5000 }) },
+    estado: e => {
+      // Si el anfitrión todavía no me tiene en la lista, me presento
+      if (yo && !e.jugadores?.some(j => j.id === yo.id)) canal.enviar('hola', { id: yo.id, nombre: yo.nombre })
+    },
+  })
+  const [esperando, setEsperando] = useState(false)
+  useEffect(() => { const t = setTimeout(() => setEsperando(true), 3000); return () => clearTimeout(t) }, [])
+  // Saludo periódico: por si el anfitrión abrió después
+  useEffect(() => {
+    if (!yo) return
+    const t = setInterval(() => canal.enviar('hola', { id: yo.id, nombre: yo.nombre }), 20000)
+    return () => clearInterval(t)
+  }, [yo, canal])
+
+  if (!yo) return <p className="rounded-2xl border border-slate-200 p-5 text-center text-slate-500">No encontramos tu lugar en este evento.</p>
+  if (!s || s.fase === 'config') {
+    return (
+      <div className="rounded-3xl border border-slate-200 bg-white p-6 text-center">
+        <p className="text-[48px]">🎱</p>
+        <p className="mt-2 text-[24px] font-bold">Bingo «El que se duerme pierde»</p>
+        <p className="mt-2 text-[15px] text-slate-500">
+          {!s && !esperando ? <Loader2 className="mx-auto animate-spin" /> : s ? `Ya estás en la sala, ${yo.nombre}. Esperá a que el anfitrión empiece.` : 'El anfitrión todavía no abrió el juego. Quedate en esta pantalla: se abre solo.'}
+        </p>
+        {s && <Reglas s={s} />}
+      </div>
+    )
+  }
+  return <Partida s={s} yo={yo} canal={canal} />
+}
+
+function Reglas({ s }) {
+  return (
+    <div className="mt-5 flex items-center gap-3 rounded-2xl bg-slate-50 p-4 text-left text-[14px] text-slate-600">
+      <MiniFigura id={s.modo} />
+      <span>Hay que completar: <b>{modo(s.modo).nombre}</b>. Cuando la completés, tocá <b>¡BINGO!</b> rápido: el que se duerme pierde.{s.premio ? <> Premio: <b>{s.premio}</b>.</> : null}</span>
+    </div>
+  )
+}
+
+function Partida({ s, yo, canal }) {
+  const cart = useMemo(() => carton(s.semilla, yo.id), [s.semilla, yo.id])
+  const claveMarcas = `sno-bingo-marcas-${s.partida}-${yo.id}`
+  const [marcas, setMarcas] = useState(() => {
+    try { return new Set(JSON.parse(localStorage.getItem(claveMarcas)) || []) } catch { return new Set() }
+  })
+  useEffect(() => { try { localStorage.setItem(claveMarcas, JSON.stringify([...marcas])) } catch { /* sin memoria */ } }, [marcas, claveMarcas])
+  const [enviado, setEnviado] = useState(false)
+
+  const ultimo = s.cantados[s.cantados.length - 1]
+  const castigoHasta = s.castigados?.[yo.id] || 0
+  const castigado = castigoHasta > s.cantados.length
+  const dormido = s.dormidos?.includes(yo.id)
+  const jugando = s.fase === 'jugando'
+
+  function tocar(n) {
+    if (castigado) { toast('Estás castigado: no podés marcar por ahora 🚫'); return }
+    setMarcas(m => {
+      const x = new Set(m)
+      if (x.has(n)) x.delete(n)
+      else if (s.cantados.includes(n)) x.add(n)
+      else { toast(`El ${letra(n)} ${n} todavía no ha salido`, { icon: '🤔' }); return m }
+      return x
+    })
+  }
+  function bingo() {
+    if (!jugando || castigado || enviado) return
+    navigator.vibrate?.(80)
+    canal.enviar('bingo', { id: yo.id, nombre: yo.nombre })
+    setEnviado(true)
+    setTimeout(() => setEnviado(false), 1500)
+  }
+
+  return (
+    <div className="space-y-4">
+      <div className="flex items-center gap-4">
+        <Bola n={ultimo} />
+        <div className="min-w-0 flex-1">
+          <p className="text-[12px] font-bold uppercase tracking-[0.14em] text-slate-500">{jugando ? 'Último número' : 'Partida terminada'}</p>
+          <p className="flex items-center gap-2 text-[14px] text-slate-500"><MiniFigura id={s.modo} tam={7} />{modo(s.modo).nombre}</p>
+          {s.cantados.length > 1 && <p className="mt-1 truncate text-[13px] text-slate-400">Antes: {s.cantados.slice(-6, -1).reverse().map(n => `${letra(n)}${n}`).join(' · ')}</p>}
+          {s.premio && <p className="mt-1 text-[13px] font-semibold text-[color:var(--sno-acento-2)]">Premio: {s.premio}</p>}
+        </div>
+      </div>
+
+      {castigado && <p className="rounded-2xl bg-rose-50 p-3 text-center text-[14px] font-bold text-rose-800">🚫 Castigo por bingo falso: sin marcar {castigoHasta - s.cantados.length === 1 ? 'una ronda más' : `${castigoHasta - s.cantados.length} rondas más`}</p>}
+      {dormido && jugando && <p className="rounded-2xl bg-[#232859] p-3 text-center text-[14px] font-bold text-[#d6d9ff]">😴 Te dormiste: esta partida ya no podés ganar. ¡Atento a la próxima!</p>}
+
+      <Carton cart={cart} marcas={marcas} tocar={tocar} bloqueado={castigado || !jugando} />
+
+      {jugando ? (
+        <button onClick={bingo} disabled={castigado || dormido}
+          className="h-20 w-full rounded-3xl bg-[color:var(--sno-acento)] text-[34px] font-black tracking-[-0.02em] text-[#160a05] shadow-[0_8px_30px_rgba(232,103,60,0.45)] transition active:scale-[0.97] disabled:opacity-40">
+          {enviado ? '¡Cantado!' : '¡BINGO!'}
+        </button>
+      ) : (
+        <p className="rounded-3xl border border-[color:var(--sno-acento)] bg-[color:var(--sno-acento-fondo)] p-5 text-center text-[22px] font-black">🏆 {s.ganador?.id === yo.id ? '¡Ganaste!' : `Ganó ${s.ganador?.nombre || ''}`}</p>
+      )}
+      <p className="text-center text-[12px] text-slate-400">Marcá vos tus números: la app lleva la cuenta, pero solo gana quien canta a tiempo.</p>
+      <Cartel banner={s.banner} premio={s.premio} />
+    </div>
+  )
+}
