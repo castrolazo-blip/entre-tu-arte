@@ -1,6 +1,7 @@
 import { lazy, Suspense } from 'react'
 import { Routes, Route, Navigate } from 'react-router-dom'
 import CargandoModulo from '../../components/CargandoModulo.jsx'
+import './tema.css'
 
 // Si nos organizamos! · aplicación independiente. Todo vive bajo /organizar y en esta carpeta.
 //   /organizar/mi?c=ENLACE[&e=EVENTO]   participante (sin cuenta)

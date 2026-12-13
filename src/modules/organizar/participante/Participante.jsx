@@ -1,12 +1,14 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { ChevronRight, CalendarDays, ListChecks, Lock, Loader2 } from 'lucide-react'
-import { Marca, ui, useTituloApp, ChipEstado } from '../marca.jsx'
+import { CalendarDays, ListChecks, Loader2 } from 'lucide-react'
+import { Marca, ui, useTituloApp } from '../marca.jsx'
+import { FondoFoto } from '../FotoEvento.jsx'
 import { agenda, mensajeError } from '../servicio.js'
 import { periodo, diasTexto, horario, fechaLarga } from '../fechas.js'
 import EventoParticipante from './EventoParticipante.jsx'
 import MiCalendario from './MiCalendario.jsx'
 import ListaDeseos from './ListaDeseos.jsx'
+import { esRifa } from '../rifas.js'
 
 const CLAVE = 'sno_enlace'
 
@@ -16,6 +18,7 @@ export default function Participante() {
   const token = params.get('c') || leerGuardado()
   const eventoId = params.get('e')
   const pestana = params.get('v') === 'calendario' ? 'calendario' : 'eventos'
+  const seccion = params.get('p')
   const [datos, setDatos] = useState(null)
   const [error, setError] = useState('')
   useTituloApp(datos?.nombre ? `Hola, ${datos.nombre.split(' ')[0]}` : 'Mi calendario')
@@ -50,7 +53,7 @@ export default function Participante() {
 
   if (!token) return <Aviso titulo="Necesitás tu enlace privado" texto="Abrí el enlace que te envió el organizador por WhatsApp. Si no lo tenés, pedíselo." />
   if (error && !datos) return <Aviso titulo="No pudimos cargar tu calendario" texto={error} reintentar={recargar} />
-  if (!datos) return <div className={`${ui.fondo} grid place-items-center`}><Loader2 className="animate-spin text-teal-700" size={30} /></div>
+  if (!datos) return <div className={`${ui.fondo} grid place-items-center`}><Loader2 className="animate-spin text-[color:var(--sno-acento)]" size={30} /></div>
   if (datos.estado !== 'ok') return <Aviso titulo="Este enlace ya no es válido" texto="Puede que el organizador lo haya cambiado. Pedile tu enlace nuevo por WhatsApp." />
 
   const evento = eventoId && datos.eventos.find(e => e.id === eventoId)
@@ -58,32 +61,33 @@ export default function Participante() {
 
   return (
     <div className={ui.fondo}>
-      <header className="bg-teal-700 pb-16 pt-5 text-white">
-        <div className="mx-auto flex max-w-xl items-center justify-between px-4">
-          <button onClick={() => ir({ e: null, v: null })} aria-label="Inicio"><Marca claro chica /></button>
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1.5 text-[12px] font-semibold"><Lock size={13} />Privado</span>
-        </div>
-        <div className="mx-auto max-w-xl px-4 pt-6">
-          <h1 className="text-[26px] font-bold leading-tight">Hola, {datos.nombre.split(' ')[0]} 👋</h1>
-          {!evento && <p className="mt-1 text-white/80">Marcá solo cuándo <b>no</b> podés. Nosotros hacemos el resto.</p>}
+      <header className="sticky top-0 z-20 border-b border-slate-200 bg-[#0e0e0e]/90 backdrop-blur" style={{ paddingTop: 'env(safe-area-inset-top, 0px)' }}>
+        <div className="mx-auto flex max-w-xl items-center justify-between px-4 py-3">
+          <button onClick={() => ir({ e: null, v: null, p: null })} aria-label="Mis planes"><Marca chica /></button>
+          <span className="grid h-11 w-11 place-items-center rounded-full border border-slate-200 text-[15px] font-bold" title={datos.nombre}>{datos.nombre.split(' ').slice(0, 2).map(x => x[0]).join('').toUpperCase()}</span>
         </div>
       </header>
 
-      <main className="mx-auto -mt-10 max-w-xl px-4 pb-16">
+      <main className="mx-auto max-w-xl px-4 pb-16">
         {eventoId && !evento ? (
-          <div className={ui.tarjeta}>
+          <div className={`${ui.tarjeta} mt-6`}>
             <p className="font-semibold">Este evento ya no está disponible.</p>
-            <button onClick={() => ir({ e: null })} className={`${ui.btnSuave} mt-4`}>Ver mis eventos</button>
+            <button onClick={() => ir({ e: null, p: null })} className={`${ui.btnSuave} mt-4`}>Ver mis planes</button>
           </div>
         ) : evento ? (
-          <EventoParticipante ev={evento} token={token} bloqueos={datos.bloqueos} hoy={datos.hoy} deseo={datos.deseo} otros={datos.eventos}
-            onBloqueos={cambiarBloqueos} recargar={recargar} volver={() => ir({ e: null })} />
+          <div className={seccion ? 'pt-5' : ''}>
+            <EventoParticipante ev={evento} token={token} bloqueos={datos.bloqueos} hoy={datos.hoy} deseo={datos.deseo} otros={datos.eventos}
+              onBloqueos={cambiarBloqueos} recargar={recargar} volver={() => ir({ e: null, p: null })}
+              seccion={seccion} abrir={p => ir({ p })} misPlanes={datos.eventos.length} irCalendario={() => ir({ e: null, p: null, v: 'calendario' })} />
+          </div>
         ) : (
           <>
-            <div className="mb-4 grid grid-cols-2 gap-1 rounded-full bg-white p-1 shadow-sm">
-              {[['eventos', 'Mis eventos', ListChecks], ['calendario', 'Mi calendario', CalendarDays]].map(([k, t, Icono]) => (
+            <h1 className="pt-7 text-[34px] font-bold leading-none tracking-[-0.035em]">Hola, {datos.nombre.split(' ')[0]}</h1>
+            <p className="mt-2 text-slate-500">Marcá solo cuándo <b className="text-slate-700">no</b> podés. Nosotros hacemos el resto.</p>
+            <div className="mb-5 mt-6 grid grid-cols-2 gap-1 rounded-2xl border border-slate-200 bg-white p-1">
+              {[['eventos', `Mis planes (${datos.eventos.length})`, ListChecks], ['calendario', 'Mi calendario', CalendarDays]].map(([k, t, Icono]) => (
                 <button key={k} onClick={() => ir({ v: k === 'eventos' ? null : k })}
-                  className={`flex h-11 items-center justify-center gap-2 rounded-full text-sm font-bold transition ${pestana === k ? 'bg-teal-700 text-white' : 'text-slate-600'}`}>
+                  className={`flex h-11 items-center justify-center gap-2 rounded-xl text-sm font-bold transition ${pestana === k ? 'bg-[color:var(--sno-acento)] text-[#160a05]' : 'text-slate-500'}`}>
                   <Icono size={17} />{t}
                 </button>
               ))}
@@ -91,8 +95,8 @@ export default function Participante() {
             {pestana === 'calendario'
               ? <MiCalendario token={token} bloqueos={datos.bloqueos} eventos={datos.eventos} hoy={datos.hoy} onBloqueos={cambiarBloqueos} />
               : <>
-                  <ListaEventos eventos={datos.eventos} abrir={id => ir({ e: id })} />
-                  {hayAmigo && <div className="mt-3"><ListaDeseos token={token} deseo={datos.deseo} recargar={recargar} /></div>}
+                  <ListaEventos eventos={datos.eventos} abrir={id => ir({ e: id, p: null })} />
+                  {hayAmigo && <div className="mt-4"><ListaDeseos token={token} deseo={datos.deseo} recargar={recargar} /></div>}
                 </>}
           </>
         )}
@@ -111,11 +115,13 @@ function pendiente(e) {
   return { t: '', c: '' }
 }
 
+const ESTADO_CORTO = { disponibilidad: 'Buscando la fecha', votacion: 'Votando la fecha', cerrada: 'Votación cerrada', confirmado: 'Fecha confirmada' }
+
 function ListaEventos({ eventos, abrir }) {
   if (!eventos.length) {
     return (
       <div className={`${ui.tarjeta} text-center`}>
-        <p className="text-lg font-bold">Todavía no tenés eventos</p>
+        <p className="text-lg font-bold">Todavía no tenés planes</p>
         <p className="mt-1 text-sm text-slate-500">Cuando el organizador te invite, aparecerán aquí. Mientras tanto podés ir marcando en «Mi calendario» los días que ya sabés que no podés.</p>
       </div>
     )
@@ -124,18 +130,16 @@ function ListaEventos({ eventos, abrir }) {
     <div className="space-y-3">
       {eventos.map(e => {
         const p = pendiente(e)
+        const rifaGanada = (e.encargos || []).some(i => esRifa(i) && i.responsables.some(r => r.yo))
         return (
-          <button key={e.id} onClick={() => abrir(e.id)} className={`${ui.tarjeta} flex w-full items-center gap-3 text-left transition hover:ring-2 hover:ring-teal-700/20`}>
-            <div className="min-w-0 flex-1">
-              <ChipEstado estado={e.estado} />
-              <p className="mt-2 text-[17px] font-bold leading-snug">{e.titulo}</p>
-              <p className="mt-0.5 text-[13px] text-slate-500">{periodo(e.desde, e.hasta)} · {diasTexto(e.dias)} · {horario(e)}</p>
-              <p className={`mt-2 text-sm font-bold ${p.c}`}>{p.t}</p>
-              {Object.values(e.comida || {}).some(q => q.estado === 'abierta' && !q.mi_voto) && <p className="mt-1 text-sm font-bold text-amber-700">🍽️ Votá qué comemos</p>}
-              {(e.encargos || []).some(i => i.responsables.some(r => r.yo)) && <p className="mt-1 text-sm font-bold text-teal-700">🧾 Llevás: {e.encargos.filter(i => i.responsables.some(r => r.yo)).map(i => i.nombre).join(', ')}</p>}
-              {e.amigo && <p className="mt-1 text-sm font-bold text-rose-600">🎁 {e.amigo.estado !== 'sorteado' ? 'Amigo secreto: todavía no se sortea' : e.amigo.visto ? 'Amigo secreto: ver a quién te tocó' : '¡Descubrí tu amigo secreto!'}</p>}
+          <button key={e.id} onClick={() => abrir(e.id)} className="relative block w-full overflow-hidden rounded-3xl text-left">
+            <FondoFoto eventoId={e.id} />
+            <div className="relative flex min-h-[190px] flex-col justify-end p-5">
+              <p className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.18em] text-white/85"><span className="h-2 w-2 rounded-full bg-[color:var(--sno-acento)]" />{ESTADO_CORTO[e.estado] || ''}</p>
+              <p className="mt-2 text-[26px] font-bold leading-[1.02] tracking-[-0.03em] text-white">{e.titulo}</p>
+              <p className="mt-2 text-[14px] text-white/80">{e.estado === 'confirmado' ? fechaLarga(e.fecha_elegida) : `${periodo(e.desde, e.hasta)} · ${diasTexto(e.dias)}`} · {horario(e)}</p>
+              {(rifaGanada || e.estado !== 'confirmado') && <p className="mt-2 text-sm font-bold text-[color:var(--sno-acento-2)]">{rifaGanada ? '🏆 ¡Sos el ganador de una rifa!' : p.t}</p>}
             </div>
-            <ChevronRight className="shrink-0 text-slate-400" />
           </button>
         )
       })}

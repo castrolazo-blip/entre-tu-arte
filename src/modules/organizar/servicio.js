@@ -1,4 +1,5 @@
-import { supabase } from '../../lib/supabase.js'
+import { supabase, BUCKET } from '../../lib/supabase.js'
+import { rutaFoto } from './FotoEvento.jsx'
 
 // ── Mensajes de error comprensibles ──────────────────────────────────────────
 const ERRORES = {
@@ -243,5 +244,31 @@ export async function pagadores(eventoId) {
 }
 export async function cambiarPaga(eventoId, persona, paga) {
   const { error } = await supabase.from('sno_invitados').update({ paga }).eq('evento_id', eventoId).eq('persona_id', persona)
+  if (error) throw error
+}
+
+// ── Rifas (sin tablas nuevas: cada rifa es un encargo especial; ver rifas.js) ──
+export async function crearEncargoRifa(eventoId, nombre, detalle) {
+  const { data, error } = await supabase.from('sno_encargos').insert({ evento_id: eventoId, nombre, detalle, cupos: 1, orden: 1000 }).select('id').single()
+  if (error) throw error
+  return data.id
+}
+
+// ── Foto del evento (almacenamiento público de la web; misma ruta por evento) ──
+async function achicar(file, max = 1600) {
+  const img = await createImageBitmap(file)
+  const k = Math.min(1, max / Math.max(img.width, img.height))
+  const c = document.createElement('canvas')
+  c.width = Math.round(img.width * k); c.height = Math.round(img.height * k)
+  c.getContext('2d').drawImage(img, 0, 0, c.width, c.height)
+  return new Promise((ok, mal) => c.toBlob(b => (b ? ok(b) : mal(new Error('No se pudo leer la foto'))), 'image/jpeg', 0.84))
+}
+export async function subirFotoEvento(eventoId, file) {
+  const blob = await achicar(file)
+  const { error } = await supabase.storage.from(BUCKET).upload(rutaFoto(eventoId), blob, { upsert: true, contentType: 'image/jpeg', cacheControl: '60' })
+  if (error) throw error
+}
+export async function quitarFotoEvento(eventoId) {
+  const { error } = await supabase.storage.from(BUCKET).remove([rutaFoto(eventoId)])
   if (error) throw error
 }

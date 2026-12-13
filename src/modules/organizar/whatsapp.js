@@ -1,5 +1,5 @@
 import { periodo, diasTexto, horario, fechaLarga, aFecha } from './fechas.js'
-import { dinero } from './gastos.js'
+import { dinero, conSigno } from './gastos.js'
 
 // Teléfono para wa.me: solo dígitos; 8 dígitos = El Salvador (503)
 export function telWa(tel) {
@@ -156,11 +156,14 @@ export function textoComida(ev, r) {
 
 // ── Gastos ───────────────────────────────────────────────────────────────────
 // r = calcularReparto(...) · detalle: [{ nombre, cosa, gasto }]
-export function textoGastos(ev, r, detalle) {
+export function textoGastos(ev, r, detalle, conPagos = false) {
   const lineas = detalle.map(d => `• ${d.cosa}: ${primerNombre(d.nombre)} ${dinero(Math.round(d.gasto * 100))}`)
   const pagos = r.transferencias.map(t => `➡️ ${primerNombre(t.de.nombre)} le paga ${dinero(t.monto)} a ${primerNombre(t.a.nombre)}`)
+  const totales = (r.personas || []).filter(p => p.paga || r.saldos[p.id]).map(p => [p, r.saldos[p.id] || 0])
+    .sort((a, b) => a[1] - b[1]).map(([p, v]) => `• ${primerNombre(p.nombre)}: ${conSigno(v)}${v ? '' : ' ✅'}`)
   return `💸 *${ev.titulo}* · gastos\nTotal: ${dinero(r.total)} · somos ${r.pagan} · toca ${dinero(r.cuota)} c/u\n\n${lineas.join('\n')}` +
-    (pagos.length ? `\n\n*Para quedar a mano:*\n${pagos.join('\n')}` : '\n\n✅ Todos a mano') + firma
+    (totales.length ? `\n\n*Total por persona* (− pone · + le devuelven):\n${totales.join('\n')}` : '') +
+    (conPagos && pagos.length ? `\n\n*Quién le paga a quién:*\n${pagos.join('\n')}` : '') + firma
 }
 
 // ── Invitación general para el grupo (sin enlaces personales) ────────────────
@@ -173,4 +176,9 @@ export function textoInvitacionGeneral(ev) {
   return `🎉 *${ev.titulo}*\n\nEstamos buscando la fecha en que todos podamos:\n📅 ${periodo(ev.desde, ev.hasta)} · ${diasTexto(ev.dias)}\n🕖 ${horario(ev)}${lugar}${detalle}` +
     `\n\nA cada quien le llega por privado su enlace para marcar los días que no puede.` +
     (ev.fecha_limite ? `\n⏰ Antes del ${fechaLarga(ev.fecha_limite, { mayus: false })}.` : '') + firma
+}
+
+// ── Rifas ────────────────────────────────────────────────────────────────────
+export function textoRifa(ev, premio, ganador, n) {
+  return `🎟️ *${ev.titulo}* · rifa\n\nPremio: *${premio}*\nEntre ${n} ${n === 1 ? 'persona' : 'personas'}…\n\n🏆 ¡Ganó *${primerNombre(ganador)}*! 🎉\n\nCada quien lo puede ver en su enlace del evento.` + firma
 }

@@ -4,11 +4,12 @@ import { ClipboardList, Loader2, Check } from 'lucide-react'
 import { ui } from '../marca.jsx'
 import { tomarEncargo, soltarEncargo, registrarGasto, mensajeError } from '../servicio.js'
 import { dinero } from '../gastos.js'
+import { esRifa } from '../rifas.js'
 
 // «Quién lleva qué»: la ven todos los invitados del evento y cada quien se apunta
 export default function EncargosParticipante({ ev, token, recargar }) {
   const [ocupado, setOcupado] = useState(null)
-  const items = ev.encargos || []
+  const items = (ev.encargos || []).filter(i => !esRifa(i))
   if (!items.length) return null
   const mios = items.filter(i => i.responsables.some(r => r.yo))
   const cubiertos = items.filter(i => (i.cupos == null ? i.responsables.length > 0 : i.responsables.length >= i.cupos)).length

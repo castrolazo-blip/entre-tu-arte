@@ -1,12 +1,15 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import toast from 'react-hot-toast'
-import { ArrowLeft, Pencil, Loader2, MessageCircle, Copy, Check, Vote, Trophy, CalendarPlus, RotateCcw, Ban, Trash2, List, CalendarDays, Lock, ExternalLink } from 'lucide-react'
+import { X, ArrowLeft, Pencil, Loader2, MessageCircle, Copy, Check, Vote, Trophy, CalendarPlus, RotateCcw, Ban, Trash2, List, CalendarDays, Lock, ExternalLink } from 'lucide-react'
 import { ui, ChipEstado } from '../marca.jsx'
 import Calendario from '../Calendario.jsx'
 import AmigoSecreto from './AmigoSecreto.jsx'
 import Encargados from './Encargados.jsx'
 import QueComemos from './QueComemos.jsx'
+import Rifas from './Rifas.jsx'
+import { FondoFoto } from '../FotoEvento.jsx'
+import { subirFotoEvento, quitarFotoEvento } from '../servicio.js'
 import { cargarEvento, actualizarEvento, abrirVotacion, borrarEvento, mensajeError } from '../servicio.js'
 import { periodo, diasTexto, horario, fechaLarga, fechaCorta, diaSemana, DIAS, enlaceGoogle, hace } from '../fechas.js'
 import { enlacePersonal, urlWhatsApp, mensajesPara, textoStatus, textoInvitacionGeneral, diasPendientes } from '../whatsapp.js'
@@ -97,6 +100,7 @@ export default function DetalleEvento() {
           </div>
           <div className="flex flex-wrap gap-1.5">
             <InvitacionGeneral ev={ev} />
+            <FotoDelEvento ev={ev} />
             <Link to={`/organizar/panel/evento/${ev.id}/editar`} className={ui.btnMini}><Pencil size={14} />Editar</Link>
           </div>
         </div>
@@ -202,6 +206,9 @@ export default function DetalleEvento() {
 
       {/* Quién lleva qué */}
       {ev.estado !== 'cancelado' && <Encargados ev={ev} invitados={d.invitados} />}
+
+      {/* Rifas */}
+      {ev.estado !== 'cancelado' && <Rifas ev={ev} invitados={d.invitados} />}
 
       {/* Amigo secreto (dentro del evento) */}
       {ev.estado !== 'cancelado' && <AmigoSecreto ev={ev} invitados={d.invitados} />}
@@ -403,5 +410,34 @@ function InvitacionGeneral({ ev }) {
       <a href={`https://wa.me/?text=${encodeURIComponent(texto)}`} target="_blank" rel="noreferrer" className={ui.btnMini}><MessageCircle size={14} className="text-[#25D366]" />Invitación al grupo</a>
       <button onClick={copiar} className={ui.btnMini} title="Copiar invitación">{copiado ? <Check size={14} /> : <Copy size={14} />}</button>
     </>
+  )
+}
+
+// Foto del evento: la ven los invitados arriba de su enlace (si no hay, un degradado)
+function FotoDelEvento({ ev }) {
+  const [version, setVersion] = useState(() => String(Date.now()))
+  const [subiendo, setSubiendo] = useState(false)
+  async function elegir(e) {
+    const f = e.target.files?.[0]; e.target.value = ''
+    if (!f) return
+    if (!f.type.startsWith('image/')) { toast.error('Elegí una imagen (JPG o PNG)'); return }
+    setSubiendo(true)
+    try { await subirFotoEvento(ev.id, f); setVersion(String(Date.now())); toast.success('Foto lista: los invitados la ven en su enlace') }
+    catch (err) { toast.error(/row-level|permission|403|unauthorized/i.test(String(err?.message)) ? 'Tu cuenta no puede subir fotos aquí' : 'No se pudo subir la foto. Intentá de nuevo.') }
+    finally { setSubiendo(false) }
+  }
+  async function quitar() {
+    if (!window.confirm('¿Quitar la foto del evento? Se verá un fondo de color.')) return
+    try { await quitarFotoEvento(ev.id); setVersion(String(Date.now())); toast.success('Foto quitada') } catch { toast.error('No se pudo quitar la foto') }
+  }
+  return (
+    <span className="inline-flex items-center gap-1.5">
+      <span className="relative h-9 w-14 overflow-hidden rounded-lg border border-slate-200"><FondoFoto eventoId={ev.id} version={version} /></span>
+      <label className={`${ui.btnMini} cursor-pointer`}>
+        {subiendo ? <Loader2 size={14} className="animate-spin" /> : null}{subiendo ? 'Subiendo…' : 'Foto'}
+        <input id="foto-evento" type="file" accept="image/*" onChange={elegir} disabled={subiendo} className="sr-only" />
+      </label>
+      <button onClick={quitar} className={ui.btnMini} title="Quitar foto" aria-label="Quitar foto"><X size={14} /></button>
+    </span>
   )
 }

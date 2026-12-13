@@ -1,20 +1,15 @@
 import { useEffect } from 'react'
-import { CalendarCheck2 } from 'lucide-react'
 
 // Si nos organizamos! · identidad propia (independiente de Entre tu Arte)
 export const NOMBRE_APP = 'Si nos organizamos!'
-export const COLOR_APP = '#0f766e'
+export const COLOR_APP = '#0e0e0e'
 
-export function Marca({ claro = false, chica = false }) {
+// Logotipo: «si nos organizamos.» con el punto en naranja (claro/chica se mantienen por compatibilidad)
+export function Marca({ chica = false }) {
   return (
-    <div className={`flex items-center gap-2.5 ${claro ? 'text-white' : 'text-teal-800'}`}>
-      <span className={`grid shrink-0 place-items-center rounded-2xl ${claro ? 'bg-white/15' : 'bg-teal-700 text-white'} ${chica ? 'h-9 w-9' : 'h-12 w-12'}`}>
-        <CalendarCheck2 size={chica ? 19 : 25} strokeWidth={2.2} />
-      </span>
-      <span className={`font-bold leading-[1.05] tracking-tight ${chica ? 'text-[17px]' : 'text-[22px]'}`}>
-        Si nos<br />organizamos!
-      </span>
-    </div>
+    <span className={`inline-block font-bold leading-[0.95] tracking-[-0.03em] text-[color:var(--sno-texto,#f3f1ee)] ${chica ? 'text-[19px]' : 'text-[26px]'}`}>
+      si nos<br />organizamos<span className="text-[color:var(--sno-acento,#e8673c)]">.</span>
+    </span>
   )
 }
 
@@ -36,8 +31,8 @@ export function useTituloApp(titulo) {
 
 // Clases reutilizables
 export const ui = {
-  fondo: 'min-h-screen bg-[#eef4f2] text-slate-900',
-  tarjeta: 'rounded-3xl bg-white p-5 shadow-[0_12px_30px_-24px_rgba(15,60,55,0.55)]',
+  fondo: 'sno min-h-screen',
+  tarjeta: 'rounded-3xl border border-slate-200 bg-white p-5',
   btn: 'inline-flex h-12 items-center justify-center gap-2 rounded-full bg-teal-700 px-6 font-semibold text-white transition hover:bg-teal-800 disabled:opacity-50',
   btnSuave: 'inline-flex h-12 items-center justify-center gap-2 rounded-full border border-teal-700/25 bg-white px-5 font-semibold text-teal-800 transition hover:border-teal-700 disabled:opacity-50',
   btnMini: 'inline-flex h-9 items-center justify-center gap-1.5 rounded-full border border-slate-200 bg-white px-3.5 text-[13px] font-semibold text-slate-700 transition hover:border-teal-700 hover:text-teal-800 disabled:opacity-50',
