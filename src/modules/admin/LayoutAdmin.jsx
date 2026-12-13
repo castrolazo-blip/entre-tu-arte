@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { recargarFresca } from '../../components/ErrorBoundary.jsx'
 import { NavLink, Outlet, useLocation, Link } from 'react-router-dom'
 import { LayoutDashboard, Images, Sparkles, Layers, MonitorPlay, Star, Inbox, Palette, Tags, BookOpen, Settings, LogOut, Menu, X, ExternalLink, Store, BarChart3 } from 'lucide-react'
 import Logo from '../../components/Logo.jsx'
@@ -85,7 +86,7 @@ export default function LayoutAdmin() {
         {versionNueva && (
           <div role="status" className="mb-4 flex items-center justify-between gap-3 rounded-2xl bg-mostaza-fondo p-3 text-sm ring-1 ring-mostaza lg:m-6 lg:mb-0">
             <span><strong>Hay una versión nueva del panel.</strong> Actualiza cuando termines lo que estás haciendo.</span>
-            <button onClick={() => window.location.reload()} className="btn-oscuro btn-chico shrink-0 px-4">Actualizar</button>
+            <button onClick={recargarFresca} className="btn-oscuro btn-chico shrink-0 px-4">Actualizar</button>
           </div>
         )}
         <Outlet />

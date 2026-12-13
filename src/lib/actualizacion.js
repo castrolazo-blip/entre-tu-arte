@@ -1,4 +1,5 @@
 /* global __VERSION__ */
+import { recargarFresca } from '../components/ErrorBoundary.jsx'
 // Busca una versión nueva publicada y recarga la página para usarla.
 export const VERSION = typeof __VERSION__ === 'string' ? __VERSION__ : 'dev'
 
@@ -20,7 +21,7 @@ async function revisar() {
     const clave = 'eta_recargado_' + version
     if (sessionStorage.getItem(clave)) return   // evita recargas en bucle
     sessionStorage.setItem(clave, '1')
-    window.location.reload()
+    recargarFresca()
   } catch { /* sin conexión: se intenta más tarde */ }
 }
 

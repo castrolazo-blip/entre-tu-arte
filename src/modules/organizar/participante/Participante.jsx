@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { CalendarDays, ListChecks, Loader2 } from 'lucide-react'
-import { Marca, ui, useTituloApp } from '../marca.jsx'
+import { Marca, ui, useTituloApp, AvisoVersionNueva } from '../marca.jsx'
 import { FondoFoto } from '../FotoEvento.jsx'
 import { agenda, mensajeError } from '../servicio.js'
 import { periodo, diasTexto, horario, fechaLarga } from '../fechas.js'
@@ -108,6 +108,7 @@ export default function Participante() {
           </>
         )}
       </main>
+      <AvisoVersionNueva />
     </div>
   )
 }
