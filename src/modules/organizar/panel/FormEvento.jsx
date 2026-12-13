@@ -75,6 +75,7 @@ export default function FormEvento() {
         desde: f.desde, hasta: f.hasta, dias: [...f.dias].sort(), hora_inicio: f.hora_inicio, hora_fin: f.hora_fin || null,
         fecha_limite: f.fecha_limite || null,
       }
+      if (!id) datos.fotos_max = 10   // álbum abierto por defecto en los eventos nuevos
       const ev = await guardarEvento(datos, invitados, id)
       toast.success(id ? 'Evento actualizado' : 'Evento creado. Ahora enviá los enlaces por WhatsApp.')
       navigate(`/organizar/panel/evento/${ev.id}`, { replace: true })
