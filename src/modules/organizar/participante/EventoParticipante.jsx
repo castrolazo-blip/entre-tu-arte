@@ -11,6 +11,7 @@ import EncargosParticipante from './EncargosParticipante.jsx'
 import ComidaParticipante from './ComidaParticipante.jsx'
 import GastosParticipante from './GastosParticipante.jsx'
 import RifasParticipante from './RifasParticipante.jsx'
+import AlbumParticipante from './AlbumParticipante.jsx'
 import { bloquear, desbloquear, marcarListo, votar, mensajeError } from '../servicio.js'
 import { fechasEvento, periodo, horario, fechaLarga, fechaCorta, choca, textoBloqueo, enlaceGoogle, descargarIcs, hhmm } from '../fechas.js'
 
@@ -38,6 +39,7 @@ export default function EventoParticipante({ ev, token, bloqueos, hoy, deseo, ot
         {seccion === 'lleva' && <EncargosParticipante ev={ev} token={token} recargar={recargar} />}
         {seccion === 'cuenta' && <GastosParticipante ev={ev} />}
         {seccion === 'rifa' && <RifasParticipante ev={ev} />}
+        {seccion === 'album' && ev.fotos_max && <AlbumParticipante ev={ev} token={token} recargar={recargar} />}
         {seccion === 'amigo' && ev.amigo && <AmigoParticipante s={ev.amigo} token={token} deseo={deseo} recargar={recargar} />}
       </div>
     )
@@ -131,6 +133,12 @@ function tarjetas(ev) {
     const gane = rifas.some(r => r.responsables.some(x => x.yo))
     const ultima = rifas[rifas.length - 1]
     t.push({ id: 'rifa', titulo: rifas.length > 1 ? 'Rifas' : 'Rifa', estado: gane ? '🏆 ¡Sos el ganador!' : ultima.responsables[0] ? `Ganó: ${ultima.responsables[0].nombre}` : 'Todavía no se rifa', pendiente: false })
+  }
+
+  if (ev.fotos_max) {
+    const fotos = ev.fotos || []
+    const mias = fotos.filter(f => f.mia).length
+    t.push({ id: 'album', titulo: 'Álbum', estado: fotos.length ? `${fotos.length} ${fotos.length === 1 ? 'foto' : 'fotos'}${mias < ev.fotos_max ? ` · subí ${ev.fotos_max - mias === 1 ? '1 más' : `${ev.fotos_max - mias} más`}` : ''}` : `Subí hasta ${ev.fotos_max} ${ev.fotos_max === 1 ? 'foto' : 'fotos'}`, pendiente: false })
   }
 
   const r = calcularReparto((ev.reparto || []).map(p => ({ ...p, pagado: Number(p.pagado) })))

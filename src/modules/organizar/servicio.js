@@ -19,6 +19,9 @@ const ERRORES = {
   deseo_largo: 'La lista de deseos puede tener hasta 500 caracteres.',
   encargo_lleno: 'Ya está cubierto: alguien más lo tomó. Elegí otra cosa.',
   monto_invalido: 'Revisá el monto: debe ser un número positivo.',
+  album_cerrado: 'El álbum de este evento no está abierto.',
+  fotos_completas: 'Ya subiste el máximo de fotos para este evento.',
+  foto_invalida: 'No se pudo guardar la foto. Intentá de nuevo.',
   no_es_responsable: 'Solo quien lleva esa cosa puede anotar su gasto.',
 }
 export function mensajeError(e, porDefecto = 'Algo salió mal. Revisá tu conexión e intentá de nuevo.') {
@@ -271,4 +274,30 @@ export async function subirFotoEvento(eventoId, file) {
 export async function quitarFotoEvento(eventoId) {
   const { error } = await supabase.storage.from(BUCKET).remove([rutaFoto(eventoId)])
   if (error) throw error
+}
+
+// ── Álbum de fotos (almacenamiento público «sno-fotos») ──────────────────────
+export const BUCKET_FOTOS = 'sno-fotos'
+export const urlAlbum = ruta => supabase.storage.from(BUCKET_FOTOS).getPublicUrl(ruta).data.publicUrl
+
+// Invitado: achica, sube y registra (la base valida invitación y máximo)
+export async function subirFotoAlbum(token, eventoId, file) {
+  const blob = await achicar(file, 2000)
+  const ruta = `eventos/${eventoId}/${crypto.randomUUID()}.jpg`
+  const { error } = await supabase.storage.from(BUCKET_FOTOS).upload(ruta, blob, { contentType: 'image/jpeg', cacheControl: '31536000' })
+  if (error) throw error
+  return rpc('sno_registrar_foto', { p_token: token, p_evento: eventoId, p_ruta: ruta })
+}
+export const quitarMiFoto = (token, foto) => rpc('sno_quitar_mi_foto', { p_token: token, p_foto: foto })
+
+// Administrador
+export async function fotosDe(eventoId) {
+  const { data, error } = await supabase.from('sno_fotos').select('id, ruta, persona_id, created_at').eq('evento_id', eventoId).order('created_at', { ascending: false })
+  if (error) throw error
+  return data
+}
+export async function borrarFotoAlbum(foto) {
+  const { error } = await supabase.from('sno_fotos').delete().eq('id', foto.id)
+  if (error) throw error
+  await supabase.storage.from(BUCKET_FOTOS).remove([foto.ruta])
 }

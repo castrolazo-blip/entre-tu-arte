@@ -8,8 +8,9 @@ import AmigoSecreto from './AmigoSecreto.jsx'
 import Encargados from './Encargados.jsx'
 import QueComemos from './QueComemos.jsx'
 import Rifas from './Rifas.jsx'
+import Album from './Album.jsx'
 import { FondoFoto } from '../FotoEvento.jsx'
-import { subirFotoEvento, quitarFotoEvento, resultadosComida, encargosDe, amigoDeEvento } from '../servicio.js'
+import { subirFotoEvento, quitarFotoEvento, resultadosComida, encargosDe, amigoDeEvento, fotosDe } from '../servicio.js'
 import { esRifa } from '../rifas.js'
 import { dinero, aCentavos } from '../gastos.js'
 import { cargarEvento, actualizarEvento, abrirVotacion, borrarEvento, mensajeError } from '../servicio.js'
@@ -36,8 +37,8 @@ export default function DetalleEvento() {
     if (seccion) return
     let vivo = true
     const ok = pr => pr.catch(() => null)
-    Promise.all([ok(resultadosComida(id)), ok(encargosDe(id)), ok(amigoDeEvento(id))])
-      .then(([comida, encargos, amigo]) => { if (vivo) setResumen({ comida, encargos, amigo }) })
+    Promise.all([ok(resultadosComida(id)), ok(encargosDe(id)), ok(amigoDeEvento(id)), ok(fotosDe(id))])
+      .then(([comida, encargos, amigo, fotos]) => { if (vivo) setResumen({ comida, encargos, amigo, fotos }) })
     return () => { vivo = false }
   }, [id, seccion])
 
@@ -201,6 +202,7 @@ export default function DetalleEvento() {
         {seccion === 'cuenta' && <Encargados ev={ev} invitados={d.invitados} parte="cuenta" />}
         {seccion === 'rifa' && <Rifas ev={ev} invitados={d.invitados} />}
         {seccion === 'amigo' && <AmigoSecreto ev={ev} invitados={d.invitados} />}
+        {seccion === 'album' && <Album ev={ev} invitados={d.invitados} alCambiar={recargar} />}
       </div>
     )
   }
@@ -514,6 +516,9 @@ function tarjetasAdmin(ev, d, calculo, r) {
   const ultima = rifas[rifas.length - 1]
   const nombre = id => (d.invitados.find(i => i.persona_id === id)?.nombre || '').split(' ')[0]
   t.push({ id: 'rifa', titulo: rifas.length > 1 ? 'Rifas' : 'Rifa', estado: !rifas.length ? 'Sacar ganador' : ultima.responsables[0] ? `Ganó: ${nombre(ultima.responsables[0])}` : 'Sin ganador', pendiente: false })
+
+  const nFotos = (r.fotos || []).length
+  t.push({ id: 'album', titulo: 'Álbum', estado: ev.fotos_max == null ? 'Abrir álbum de fotos' : `${nFotos} ${nFotos === 1 ? 'foto' : 'fotos'} · máx. ${ev.fotos_max} c/u`, pendiente: false })
 
   const total = (r.encargos || []).reduce((s, i) => s + Object.values(i.gastos || {}).reduce((x, g) => x + aCentavos(g), 0), 0)
   t.push({ id: 'cuenta', titulo: 'La cuenta', estado: total ? `${dinero(total)} en gastos` : 'Sin gastos todavía', pendiente: false })
