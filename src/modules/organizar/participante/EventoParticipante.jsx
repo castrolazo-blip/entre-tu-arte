@@ -12,7 +12,8 @@ import ComidaParticipante from './ComidaParticipante.jsx'
 import GastosParticipante from './GastosParticipante.jsx'
 import RifasParticipante from './RifasParticipante.jsx'
 import AlbumParticipante from './AlbumParticipante.jsx'
-import { bloquear, desbloquear, marcarListo, votar, mensajeError } from '../servicio.js'
+import Camara from './Camara.jsx'
+import { bloquear, desbloquear, marcarListo, votar, mensajeError, subirFotoAlbum } from '../servicio.js'
 import { fechasEvento, periodo, horario, fechaLarga, fechaCorta, choca, textoBloqueo, enlaceGoogle, descargarIcs, hhmm } from '../fechas.js'
 
 const ESTADO_HERO = {
@@ -26,6 +27,12 @@ const fechaHero = f => { const d = new Date(`${f}T12:00:00`); return `${DIAS_COR
 // Cada tarjeta abre su sección (seccion = fecha | comida | lleva | cuenta | rifa | amigo).
 export default function EventoParticipante({ ev, token, bloqueos, hoy, deseo, otros = [], onBloqueos, recargar, volver, seccion, abrir, irCalendario, misPlanes = 1 }) {
   const t = tarjetas(ev, bloqueos)
+  const [camara, setCamara] = useState(false)
+  const quedanFotos = ev.fotos_max ? Math.max(0, ev.fotos_max - (ev.fotos || []).filter(f => f.mia).length) : 0
+  async function alTomar(blob) {
+    try { await subirFotoAlbum(token, ev.id, blob) }
+    catch (err) { toast.error(mensajeError(err)); throw err }
+  }
   if (seccion && t.some(x => x.id === seccion)) {
     return (
       <div className="space-y-4">
@@ -80,7 +87,8 @@ export default function EventoParticipante({ ev, token, bloqueos, hoy, deseo, ot
       <h2 className="mt-7 text-[28px] font-bold tracking-[-0.03em]">Organizar el plan</h2>
       <div className="mt-4 grid grid-cols-2 gap-3">
         {t.map(x => (
-          <button key={x.id} onClick={() => abrir(x.id)} className="relative min-h-[108px] rounded-2xl border border-slate-200 bg-white p-4 text-left transition hover:border-[color:var(--sno-acento)]">
+          <button key={x.id} onClick={() => (x.id === 'recuerdo' ? (quedanFotos ? setCamara(true) : abrir('album')) : abrir(x.id))}
+            className={`relative min-h-[108px] rounded-2xl border p-4 text-left transition hover:border-[color:var(--sno-acento)] ${x.destacada ? 'border-[color:var(--sno-acento)] bg-[color:var(--sno-acento-fondo)]' : 'border-slate-200 bg-white'}`}>
             {x.pendiente && <span className="absolute right-3.5 top-3.5 h-2.5 w-2.5 rounded-full bg-[color:var(--sno-acento)]" aria-label="Te falta algo aquí" />}
             <span className="block pr-4 text-[18px] font-bold leading-tight">{x.titulo}</span>
             <span className={`mt-2 block text-[15px] leading-snug ${x.pendiente ? 'font-semibold text-[color:var(--sno-acento-2)]' : 'text-slate-500'}`}>{x.estado}</span>
@@ -88,6 +96,7 @@ export default function EventoParticipante({ ev, token, bloqueos, hoy, deseo, ot
         ))}
       </div>
       <p className="mt-6 flex items-center gap-1.5 text-[12px] text-slate-400"><Lock size={13} />Tu calendario es privado. El punto naranja marca lo que te falta.</p>
+      {camara && <Camara quedan={quedanFotos} onFoto={alTomar} cerrar={() => { setCamara(false); recargar() }} />}
     </div>
   )
 }
@@ -137,8 +146,9 @@ function tarjetas(ev) {
 
   if (ev.fotos_max) {
     const fotos = ev.fotos || []
-    const mias = fotos.filter(f => f.mia).length
-    t.push({ id: 'album', titulo: 'Álbum', estado: mias < ev.fotos_max ? `📷 Te ${ev.fotos_max - mias === 1 ? 'queda 1 foto' : `quedan ${ev.fotos_max - mias} fotos`}` : `${fotos.length} ${fotos.length === 1 ? 'foto' : 'fotos'} en el álbum`, pendiente: false })
+    const quedan = Math.max(0, ev.fotos_max - fotos.filter(f => f.mia).length)
+    t.push({ id: 'recuerdo', titulo: '📸 Crea tu recuerdo', estado: quedan ? `Te ${quedan === 1 ? 'queda 1 foto' : `quedan ${quedan} fotos`}` : 'Ya usaste tus fotos', pendiente: quedan > 0, destacada: true })
+    t.push({ id: 'album', titulo: 'Álbum del evento', estado: fotos.length ? `${fotos.length} ${fotos.length === 1 ? 'foto' : 'fotos'}` : 'Todavía sin fotos', pendiente: false })
   }
 
   const r = calcularReparto((ev.reparto || []).map(p => ({ ...p, pagado: Number(p.pagado) })))

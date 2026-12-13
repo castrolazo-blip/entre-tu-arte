@@ -41,7 +41,7 @@ export default function Album({ ev, invitados, alCambiar }) {
     <div className="space-y-4">
       <section className={ui.tarjeta}>
         <h2 className="flex items-center gap-2 text-lg font-bold"><Images size={20} className="text-teal-700" />Álbum del evento</h2>
-        <p className="mt-1 text-sm text-slate-500">Cada invitado toma sus fotos con la cámara de la app («Registrar el evento»), como una cámara desechable; caen en este álbum, todos lo ven y pueden guardar las fotos en su teléfono.</p>
+        <p className="mt-1 text-sm text-slate-500">Cada invitado toma sus fotos con la cámara de la app («Crea tu recuerdo»), como una cámara desechable; caen en este álbum, todos lo ven y pueden guardar las fotos en su teléfono.</p>
         <label htmlFor="album-max" className={`${ui.etiqueta} mt-4`}>Fotos por persona (tomas de la cámara)</label>
         <div className="mt-1.5 flex flex-wrap gap-2">
           <select id="album-max" value={max} onChange={e => setMax(Number(e.target.value))} className="h-12 rounded-2xl border border-slate-200 bg-slate-50 px-4 text-[15px] font-semibold">

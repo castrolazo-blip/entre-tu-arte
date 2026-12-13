@@ -38,9 +38,9 @@ export default function AlbumParticipante({ ev, token, recargar }) {
   return (
     <div className="space-y-4">
       <div className={ui.tarjeta}>
-        <p className="text-[15px] text-slate-500">Cada quien tiene <b className="text-slate-700">{ev.fotos_max} {ev.fotos_max === 1 ? 'foto' : 'fotos'}</b> para registrar el evento con la cámara, como una cámara desechable. Cada toma cae aquí, en el álbum de todos.</p>
+        <p className="text-[15px] text-slate-500">Cada quien tiene <b className="text-slate-700">{ev.fotos_max} {ev.fotos_max === 1 ? 'foto' : 'fotos'}</b> para crear tu recuerdo con la cámara, como una cámara desechable. Cada toma cae aquí, en el álbum de todos.</p>
         <button onClick={() => setCamara(true)} disabled={!quedan} className={`${ui.btn} mt-4 h-14 w-full text-base`}>
-          <Camera size={19} />{quedan ? `Registrar el evento (te ${quedan === 1 ? 'queda 1 foto' : `quedan ${quedan} fotos`})` : 'Ya usaste todas tus fotos'}
+          <Camera size={19} />{quedan ? `Crea tu recuerdo (te ${quedan === 1 ? 'queda 1 foto' : `quedan ${quedan} fotos`})` : 'Ya usaste todas tus fotos'}
         </button>
       </div>
 

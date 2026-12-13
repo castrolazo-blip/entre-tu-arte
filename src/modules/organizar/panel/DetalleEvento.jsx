@@ -518,7 +518,7 @@ function tarjetasAdmin(ev, d, calculo, r) {
   t.push({ id: 'rifa', titulo: rifas.length > 1 ? 'Rifas' : 'Rifa', estado: !rifas.length ? 'Sacar ganador' : ultima.responsables[0] ? `Ganó: ${nombre(ultima.responsables[0])}` : 'Sin ganador', pendiente: false })
 
   const nFotos = (r.fotos || []).length
-  t.push({ id: 'album', titulo: 'Álbum', estado: ev.fotos_max == null ? 'Abrir álbum de fotos' : `${nFotos} ${nFotos === 1 ? 'foto' : 'fotos'} · máx. ${ev.fotos_max} c/u`, pendiente: false })
+  t.push({ id: 'album', titulo: 'Álbum del evento', estado: ev.fotos_max == null ? 'Abrir álbum de fotos' : `${nFotos} ${nFotos === 1 ? 'foto' : 'fotos'} · máx. ${ev.fotos_max} c/u`, pendiente: false })
 
   const total = (r.encargos || []).reduce((s, i) => s + Object.values(i.gastos || {}).reduce((x, g) => x + aCentavos(g), 0), 0)
   t.push({ id: 'cuenta', titulo: 'La cuenta', estado: total ? `${dinero(total)} en gastos` : 'Sin gastos todavía', pendiente: false })
