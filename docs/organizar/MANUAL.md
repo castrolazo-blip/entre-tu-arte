@@ -74,6 +74,14 @@ Todos los invitados ven el premio y su resultado: «¡Sos el ganador!», «¡Seg
 No usa tablas nuevas: cada rifa se guarda como un encargo con detalle `rifa|N|+ids` o `rifa|N|-ids` (primeros 8
 caracteres de cada persona incluida o excluida) y el ganador como su responsable. Se puede volver a rifar o borrar.
 
+## Álbum de fotos (dentro de cada evento)
+Panel › evento › **Álbum**: abrir el álbum y elegir cuántas fotos sube cada persona (1 a 20); se puede cerrar.
+Cada invitado toma sus fotos con la cámara de la app («Registrar el evento», como una cámara desechable; si el navegador no deja usarla, se abre la cámara del teléfono, nunca la galería; se achican a 2000 px); todos ven el álbum con el nombre de quien
+subió cada una y las guardan en su teléfono («Guardar en mi teléfono» abre el menú de compartir; en computadora
+se descargan). El organizador puede borrar fotos y descargarlas todas en .zip. Las fotos se guardan en el
+almacenamiento público «sno-fotos»; el público solo puede subir a eventos con álbum abierto y la base valida el
+máximo por persona. Base de datos: `supabase/migrations/20261214000000_album_fotos.sql`.
+
 ## Privacidad
 `sno_bloqueos` y `sno_votos` no tienen ninguna regla de lectura: nadie los lee directamente, ni siquiera el
 administrador. Cada participante recibe solo lo suyo y el administrador solo conteos (cuántos pueden cada día,
