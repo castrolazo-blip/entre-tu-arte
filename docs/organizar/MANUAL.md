@@ -82,6 +82,15 @@ se descargan). El organizador puede borrar fotos y descargarlas todas en .zip. L
 almacenamiento público «sno-fotos»; el público solo puede subir a eventos con álbum abierto y la base valida el
 máximo por persona. Base de datos: `supabase/migrations/20261214000000_album_fotos.sql`.
 
+## Juegos: Bingo «El que se duerme pierde» (dentro de cada evento)
+
+- El organizador abre **🎮 Juegos** en el evento y es el anfitrión: elige la figura (tablero lleno, L, X, línea horizontal o vertical, 4 esquinas, cruz, diagonal), el premio, si canta a mano o automático (3, 5, 7 o 10 s), la voz (femenina, masculina o sin voz), el tiempo para cantar ¡BINGO! (3, 5 o 10 s), el castigo por bingo falso y frases propias.
+- Cada invitado entra con su enlace a **🎮 Juegos** y recibe un cartón distinto (75 números, centro libre). Marca a mano; la app lleva la cuenta de todos los cartones.
+- Al completar la figura empieza un reloj oculto: si canta a tiempo, todas las pantallas muestran «¡Laura ganó!». Si no, «¡Laura se durmió y perdió!» con una frase al azar, y el juego sigue.
+- Bingo falso: «¡Bingo falso de Ricky!» y, con el castigo activado, se queda dos rondas sin marcar.
+- **Modo TV:** el enlace «Modo TV» del panel se abre en el navegador de la tele: bola grande, tablero de 75 y los carteles. «Activar voz» hace que la tele cante los números.
+- Funciona en vivo (Supabase Realtime), sin tablas nuevas ni SQL. La partida vive en el teléfono del anfitrión: si recarga la página, sigue donde iba.
+
 ## Privacidad
 `sno_bloqueos` y `sno_votos` no tienen ninguna regla de lectura: nadie los lee directamente, ni siquiera el
 administrador. Cada participante recibe solo lo suyo y el administrador solo conteos (cuántos pueden cada día,
