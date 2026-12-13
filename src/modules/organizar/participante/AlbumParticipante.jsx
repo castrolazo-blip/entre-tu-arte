@@ -31,8 +31,8 @@ export default function AlbumParticipante({ ev, token, recargar }) {
   }
 
   async function quitar(f) {
-    if (!window.confirm('¿Quitar esta foto del álbum?')) return
-    try { await quitarMiFoto(token, f.id); setAbierta(null); recargar() } catch (e) { toast.error(mensajeError(e)) }
+    if (!window.confirm('¿Borrar esta foto del álbum? Recuperás esa toma para tomar otra.')) return
+    try { await quitarMiFoto(token, f.id); setAbierta(null); toast.success('Foto borrada: te queda una toma más'); recargar() } catch (e) { toast.error(mensajeError(e)) }
   }
 
   return (
@@ -51,10 +51,17 @@ export default function AlbumParticipante({ ev, token, recargar }) {
       {!fotos.length && <p className="text-sm text-slate-500">Todavía no hay fotos. ¡Tomá la primera! 📸</p>}
       <div className="grid grid-cols-3 gap-1.5">
         {fotos.map(f => (
-          <button key={f.id} onClick={() => setAbierta(f)} className="relative aspect-square overflow-hidden rounded-xl bg-slate-100">
-            <img src={urlAlbum(f.ruta)} alt={`Foto de ${f.de}`} loading="lazy" className="h-full w-full object-cover" />
-            <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 to-transparent px-1.5 pb-1 pt-4 text-left text-[11px] font-semibold text-white">{f.mia ? 'Vos' : f.de}</span>
-          </button>
+          <div key={f.id} className="relative aspect-square overflow-hidden rounded-xl bg-slate-100">
+            <button onClick={() => setAbierta(f)} className="block h-full w-full" aria-label={`Ver foto de ${f.mia ? 'vos' : f.de}`}>
+              <img src={urlAlbum(f.ruta)} alt={`Foto de ${f.de}`} loading="lazy" className="h-full w-full object-cover" />
+              <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 to-transparent px-1.5 pb-1 pt-4 text-left text-[11px] font-semibold text-white">{f.mia ? 'Vos' : f.de}</span>
+            </button>
+            {f.mia && (
+              <button onClick={() => quitar(f)} className="absolute right-1.5 top-1.5 grid h-8 w-8 place-items-center rounded-full bg-black/60 text-white backdrop-blur" aria-label="Borrar mi foto" title="Borrar mi foto">
+                <Trash2 size={15} />
+              </button>
+            )}
+          </div>
         ))}
       </div>
 
@@ -69,7 +76,7 @@ export default function AlbumParticipante({ ev, token, recargar }) {
           <img src={urlAlbum(abierta.ruta)} alt={`Foto de ${abierta.de}`} className="min-h-0 flex-1 object-contain" />
           <div className="flex gap-2 p-3" style={{ paddingBottom: 'calc(env(safe-area-inset-bottom, 0px) + 12px)' }}>
             <button disabled={guardando} onClick={() => guardar([urlAlbum(abierta.ruta)])} className={`${ui.btn} flex-1`}>{guardando ? <Loader2 size={18} className="animate-spin" /> : <Download size={18} />}Guardar en mi teléfono</button>
-            {abierta.mia && <button onClick={() => quitar(abierta)} className="grid h-12 w-12 place-items-center rounded-full border border-white/30 text-white" aria-label="Quitar mi foto"><Trash2 size={18} /></button>}
+            {abierta.mia && <button onClick={() => quitar(abierta)} className="grid h-12 w-12 place-items-center rounded-full border border-white/30 text-white" aria-label="Borrar mi foto"><Trash2 size={18} /></button>}
           </div>
         </div>
       )}
