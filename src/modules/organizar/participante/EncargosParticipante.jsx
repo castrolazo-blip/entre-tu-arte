@@ -13,6 +13,9 @@ export default function EncargosParticipante({ ev, token, recargar }) {
   if (!items.length) return null
   const mios = items.filter(i => i.responsables.some(r => r.yo))
   const cubiertos = items.filter(i => (i.cupos == null ? i.responsables.length > 0 : i.responsables.length >= i.cupos)).length
+  const estaCubierto = i => (i.cupos == null ? i.responsables.length > 0 : i.responsables.length >= i.cupos)
+  const faltanItems = items.filter(i => !estaCubierto(i))
+  const cubiertosItems = items.filter(estaCubierto)
 
   async function cambiar(i, tomar) {
     setOcupado(i.id)
@@ -26,8 +29,12 @@ export default function EncargosParticipante({ ev, token, recargar }) {
       <h3 className="flex items-center gap-2 text-lg font-bold"><ClipboardList size={20} className="text-teal-700" />Quién lleva qué</h3>
       <p className="mt-1 text-[14px] text-slate-600">{cubiertos} de {items.length} cubiertos. Apuntate en lo que podés llevar o hacer.</p>
       {mios.length > 0 && <p className="mt-3 rounded-2xl bg-teal-50 p-3 text-sm font-bold text-teal-900">Te toca: {mios.map(i => i.nombre).join(', ')}</p>}
-      <ul className="mt-3 divide-y divide-slate-100">
-        {items.map(i => {
+      {/* Primero lo que falta quién lo lleve; después lo que ya está cubierto */}
+      {[['Falta quién lo lleve', faltanItems], ['Ya cubierto', cubiertosItems]].filter(([, l]) => l.length).map(([titulo, lista]) => (
+        <div key={titulo} className="mt-4">
+          <p className={`text-[12px] font-bold uppercase tracking-[0.14em] ${titulo === 'Ya cubierto' ? 'text-slate-500' : 'text-[color:var(--sno-acento-2)]'}`}>{titulo} ({lista.length})</p>
+          <ul className="divide-y divide-slate-100">
+            {lista.map(i => {
           const yo = i.responsables.some(r => r.yo)
           const lleno = i.cupos != null && i.responsables.length >= i.cupos
           const falta = i.cupos == null ? 0 : i.cupos - i.responsables.length
@@ -49,8 +56,10 @@ export default function EncargosParticipante({ ev, token, recargar }) {
               {yo && <MiGasto i={i} token={token} recargar={recargar} />}
             </li>
           )
-        })}
-      </ul>
+            })}
+          </ul>
+        </div>
+      ))}
     </div>
   )
 }
