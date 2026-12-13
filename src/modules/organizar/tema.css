@@ -36,7 +36,7 @@
 
 /* Bordes */
 .sno .border-slate-100, .sno .border-slate-200, .sno .border-slate-300 { border-color: var(--sno-borde); }
-.sno .divide-slate-100 > * + * { border-color: var(--sno-borde); }
+.sno .divide-slate-100 > :not([hidden]) ~ :not([hidden]) { border-color: var(--sno-borde); }
 
 /* Acento: el verde azulado pasa a naranja */
 .sno .bg-teal-700, .sno .bg-teal-600 { background-color: var(--sno-acento); color: #160a05; }
