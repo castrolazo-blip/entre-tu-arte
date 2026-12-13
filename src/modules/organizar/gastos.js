@@ -1,6 +1,8 @@
 // Reparto de gastos. Todo en centavos para no perder ni un centavo al dividir.
 export const aCentavos = x => Math.round(Number(x || 0) * 100)
 export const dinero = c => `$${(Math.abs(c) / 100).toFixed(2)}`
+// «−$5.00» (pone) · «+$10.00» (le devuelven) · «$0.00» (a mano)
+export const conSigno = c => `${c > 0 ? '+' : c < 0 ? '−' : ''}${dinero(c)}`
 
 // personas: [{ id, nombre, paga, pagado (en dólares) }]
 // → { total, cuota, pagan, saldos: { id: centavos (+ le deben / − debe) }, transferencias: [{ de, a, monto }] }
