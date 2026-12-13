@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import toast from 'react-hot-toast'
 import { Camera, Loader2, Download, Trash2, X } from 'lucide-react'
 import { ui } from '../marca.jsx'
@@ -30,9 +30,20 @@ export default function AlbumParticipante({ ev, token, recargar }) {
     finally { setGuardando(false) }
   }
 
+  // Confirmación dentro de la app (sin ventanas del navegador, que algunos teléfonos no muestran):
+  // primer toque → «¿Borrar?», segundo toque → borra; a los 4 s vuelve a su estado normal
+  const [confirmando, setConfirmando] = useState(null)
+  const [borrando, setBorrando] = useState(null)
+  useEffect(() => { if (!confirmando) return; const t = setTimeout(() => setConfirmando(null), 4000); return () => clearTimeout(t) }, [confirmando])
+  function tocarBorrar(f) {
+    if (borrando) return
+    if (confirmando === f.id) { setConfirmando(null); quitar(f) } else setConfirmando(f.id)
+  }
+
   async function quitar(f) {
-    if (!window.confirm('¿Borrar esta foto del álbum? Recuperás esa toma para tomar otra.')) return
-    try { await quitarMiFoto(token, f.id); setAbierta(null); toast.success('Foto borrada: te queda una toma más'); recargar() } catch (e) { toast.error(mensajeError(e)) }
+    setBorrando(f.id)
+    try { await quitarMiFoto(token, f.id); setAbierta(null); toast.success('Foto borrada: te queda una toma más'); await recargar() } catch (e) { toast.error(mensajeError(e)) }
+    finally { setBorrando(null) }
   }
 
   return (
@@ -57,8 +68,9 @@ export default function AlbumParticipante({ ev, token, recargar }) {
               <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 to-transparent px-1.5 pb-1 pt-4 text-left text-[11px] font-semibold text-white">{f.mia ? 'Vos' : f.de}</span>
             </button>
             {f.mia && (
-              <button onClick={() => quitar(f)} className="absolute right-1.5 top-1.5 grid h-8 w-8 place-items-center rounded-full bg-black/60 text-white backdrop-blur" aria-label="Borrar mi foto" title="Borrar mi foto">
-                <Trash2 size={15} />
+              <button onClick={() => tocarBorrar(f)} aria-label={confirmando === f.id ? 'Confirmar borrar' : 'Borrar mi foto'} title="Borrar mi foto"
+                className={`absolute right-1.5 top-1.5 flex h-8 items-center justify-center gap-1 rounded-full text-[12px] font-bold text-white backdrop-blur ${confirmando === f.id ? 'bg-rose-600 px-2.5' : 'w-8 bg-black/60'}`}>
+                {borrando === f.id ? <Loader2 size={14} className="animate-spin" /> : <Trash2 size={15} />}{confirmando === f.id && '¿Borrar?'}
               </button>
             )}
           </div>
@@ -76,7 +88,12 @@ export default function AlbumParticipante({ ev, token, recargar }) {
           <img src={urlAlbum(abierta.ruta)} alt={`Foto de ${abierta.de}`} className="min-h-0 flex-1 object-contain" />
           <div className="flex gap-2 p-3" style={{ paddingBottom: 'calc(env(safe-area-inset-bottom, 0px) + 12px)' }}>
             <button disabled={guardando} onClick={() => guardar([urlAlbum(abierta.ruta)])} className={`${ui.btn} flex-1`}>{guardando ? <Loader2 size={18} className="animate-spin" /> : <Download size={18} />}Guardar en mi teléfono</button>
-            {abierta.mia && <button onClick={() => quitar(abierta)} className="grid h-12 w-12 place-items-center rounded-full border border-white/30 text-white" aria-label="Borrar mi foto"><Trash2 size={18} /></button>}
+            {abierta.mia && (
+              <button onClick={() => tocarBorrar(abierta)} aria-label={confirmando === abierta.id ? 'Confirmar borrar' : 'Borrar mi foto'}
+                className={`flex h-12 shrink-0 items-center justify-center gap-1.5 rounded-full font-bold text-white ${confirmando === abierta.id ? 'bg-rose-600 px-4' : 'w-12 border border-white/30'}`}>
+                {borrando === abierta.id ? <Loader2 size={18} className="animate-spin" /> : <Trash2 size={18} />}{confirmando === abierta.id && '¿Borrar?'}
+              </button>
+            )}
           </div>
         </div>
       )}
