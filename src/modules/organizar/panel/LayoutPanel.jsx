@@ -3,7 +3,7 @@ import { Navigate, NavLink, Outlet } from 'react-router-dom'
 import { CalendarRange, Users, LogOut, Loader2 } from 'lucide-react'
 import { useAuth } from '../../auth/AuthContext.jsx'
 import { esAdmin } from '../servicio.js'
-import { Marca, ui, useTituloApp } from '../marca.jsx'
+import { Marca, ui, useTituloApp, AvisoVersionNueva } from '../marca.jsx'
 
 export default function LayoutPanel() {
   const { usuario, cargando, salir } = useAuth()
@@ -52,6 +52,7 @@ export default function LayoutPanel() {
       <main className="mx-auto max-w-5xl px-4 py-6 pb-20">
         <Outlet />
       </main>
+      <AvisoVersionNueva />
     </div>
   )
 }
