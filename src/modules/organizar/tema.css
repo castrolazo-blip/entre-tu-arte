@@ -1,0 +1,75 @@
+/* ════════════════════════════════════════════════════════════════════════════
+   Si nos organizamos! · tema oscuro con acento naranja
+   Todo vive bajo .sno (el contenedor de la app). Además de los colores propios,
+   reasigna las utilidades claras que usan los componentes existentes (bg-white,
+   text-slate-*, teal…) para que todo el módulo cambie de look sin reescribirlo.
+   ════════════════════════════════════════════════════════════════════════════ */
+.sno {
+  --sno-fondo: #0e0e0e;
+  --sno-tarjeta: #1b1b1b;
+  --sno-tarjeta-2: #242424;
+  --sno-borde: #2d2d2d;
+  --sno-texto: #f3f1ee;
+  --sno-suave: #a8a4a0;
+  --sno-tenue: #6f6b67;
+  --sno-acento: #e8673c;
+  --sno-acento-2: #f08a63;
+  --sno-acento-fondo: rgba(232, 103, 60, 0.14);
+  background: var(--sno-fondo);
+  color: var(--sno-texto);
+  color-scheme: dark;
+}
+
+/* Superficies */
+.sno .bg-white { background-color: var(--sno-tarjeta); }
+.sno .bg-slate-50, .sno .bg-slate-100 { background-color: var(--sno-tarjeta-2); }
+.sno .bg-slate-200, .sno .bg-slate-300 { background-color: #333; }
+.sno .hover\:bg-slate-50:hover { background-color: var(--sno-tarjeta-2); }
+.sno .focus\:bg-white:focus { background-color: var(--sno-tarjeta); }
+.sno [class*="shadow-"] { box-shadow: none; }
+
+/* Texto */
+.sno .text-slate-900, .sno .text-slate-800, .sno .text-slate-700 { color: var(--sno-texto); }
+.sno .text-slate-600, .sno .text-slate-500 { color: var(--sno-suave); }
+.sno .text-slate-400, .sno .text-slate-300 { color: var(--sno-tenue); }
+.sno ::placeholder { color: var(--sno-tenue); }
+
+/* Bordes */
+.sno .border-slate-100, .sno .border-slate-200, .sno .border-slate-300 { border-color: var(--sno-borde); }
+.sno .divide-slate-100 > * + * { border-color: var(--sno-borde); }
+
+/* Acento: el verde azulado pasa a naranja */
+.sno .bg-teal-700, .sno .bg-teal-600 { background-color: var(--sno-acento); color: #160a05; }
+.sno .hover\:bg-teal-800:hover { background-color: #d45a30; }
+.sno .bg-teal-50 { background-color: var(--sno-acento-fondo); }
+.sno .text-teal-700, .sno .text-teal-800, .sno .text-teal-900 { color: var(--sno-acento-2); }
+.sno .border-teal-700, .sno .focus\:border-teal-700:focus, .sno .hover\:border-teal-700:hover { border-color: var(--sno-acento); }
+.sno .border-teal-700\/25 { border-color: rgba(232, 103, 60, 0.35); }
+.sno .ring-teal-700\/30, .sno .ring-teal-700\/20, .sno .hover\:ring-teal-700\/20:hover { --tw-ring-color: rgba(232, 103, 60, 0.4); }
+.sno .hover\:text-teal-800:hover { color: var(--sno-acento-2); }
+.sno .accent-teal-700 { accent-color: var(--sno-acento); }
+.sno .to-teal-700 { --tw-gradient-to: #8a2f12 var(--tw-gradient-to-position); }
+.sno .bg-teal-700 .text-white, .sno .bg-teal-700.text-white { color: #160a05; }
+
+/* Colores de estado sobre fondo oscuro */
+.sno .bg-emerald-50, .sno .bg-emerald-100, .sno .bg-emerald-50\/60, .sno .bg-emerald-50\/50 { background-color: rgba(16, 185, 129, 0.14); }
+.sno .text-emerald-700, .sno .text-emerald-800, .sno .text-emerald-900 { color: #4ade80; }
+.sno .border-emerald-200, .sno .ring-emerald-200 { border-color: rgba(74, 222, 128, 0.35); --tw-ring-color: rgba(74, 222, 128, 0.35); }
+.sno .bg-amber-50, .sno .bg-amber-100 { background-color: rgba(245, 158, 11, 0.14); }
+.sno .text-amber-700, .sno .text-amber-800, .sno .text-amber-900 { color: #fbbf24; }
+.sno .border-amber-300 { border-color: rgba(251, 191, 36, 0.45); }
+.sno .bg-rose-50, .sno .bg-rose-100 { background-color: rgba(244, 63, 94, 0.14); }
+.sno .text-rose-600, .sno .text-rose-700, .sno .text-rose-800, .sno .text-rose-900 { color: #fb7185; }
+.sno .bg-sky-50, .sno .bg-sky-100 { background-color: rgba(56, 189, 248, 0.13); }
+.sno .text-sky-700, .sno .text-sky-800, .sno .text-sky-900, .sno .text-sky-900\/80 { color: #7dd3fc; }
+.sno .border-sky-300 { border-color: rgba(125, 211, 252, 0.4); }
+.sno .bg-violet-100 { background-color: rgba(167, 139, 250, 0.16); }
+.sno .text-violet-700, .sno .text-violet-800 { color: #c4b5fd; }
+.sno .bg-fuchsia-50\/60 { background-color: rgba(217, 70, 239, 0.12); }
+.sno .border-fuchsia-200 { border-color: rgba(232, 121, 249, 0.35); }
+.sno .text-fuchsia-700 { color: #f0abfc; }
+.sno .bg-lime-100 { background-color: rgba(163, 230, 53, 0.16); }
+.sno .text-lime-900 { color: #bef264; }
+
+/* Calendario: días disponibles en oscuro */
+.sno .ring-emerald-200 { --tw-ring-color: rgba(74, 222, 128, 0.35); }

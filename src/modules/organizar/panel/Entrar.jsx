@@ -36,8 +36,8 @@ export default function Entrar() {
   }
 
   return (
-    <div className={`${ui.fondo} flex items-center justify-center bg-teal-700 p-5`}>
-      <form onSubmit={onSubmit} className="w-full max-w-sm rounded-[28px] bg-white p-8">
+    <div className={`${ui.fondo} flex items-center justify-center p-5`}>
+      <form onSubmit={onSubmit} className="w-full max-w-sm rounded-[28px] border border-slate-200 bg-white p-8">
         <Marca />
         <h1 className="mt-7 text-2xl font-bold">Administración</h1>
         <p className="mt-1.5 text-sm text-slate-500">Los participantes no necesitan entrar aquí: usan su enlace privado.</p>

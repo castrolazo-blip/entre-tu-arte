@@ -1,7 +1,10 @@
 import { useMemo, useState } from 'react'
 import toast from 'react-hot-toast'
-import { ArrowLeft, Check, Lock, MapPin, CalendarPlus, Download, Loader2, Vote, PartyPopper, Clock } from 'lucide-react'
-import { ui, ChipEstado } from '../marca.jsx'
+import { ArrowLeft, Check, Lock, CalendarPlus, Download, Loader2, Vote, PartyPopper, Clock } from 'lucide-react'
+import { ui } from '../marca.jsx'
+import { FondoFoto } from '../FotoEvento.jsx'
+import { esRifa } from '../rifas.js'
+import { calcularReparto, conSigno, dinero } from '../gastos.js'
 import Calendario from '../Calendario.jsx'
 import AmigoParticipante from './AmigoParticipante.jsx'
 import EncargosParticipante from './EncargosParticipante.jsx'
@@ -9,34 +12,134 @@ import ComidaParticipante from './ComidaParticipante.jsx'
 import GastosParticipante from './GastosParticipante.jsx'
 import RifasParticipante from './RifasParticipante.jsx'
 import { bloquear, desbloquear, marcarListo, votar, mensajeError } from '../servicio.js'
-import { fechasEvento, periodo, diasTexto, horario, fechaLarga, choca, textoBloqueo, enlaceGoogle, descargarIcs, hhmm } from '../fechas.js'
+import { fechasEvento, periodo, horario, fechaLarga, fechaCorta, choca, textoBloqueo, enlaceGoogle, descargarIcs, hhmm } from '../fechas.js'
 
-export default function EventoParticipante({ ev, token, bloqueos, hoy, deseo, otros = [], onBloqueos, recargar, volver }) {
-  return (
-    <div className="space-y-4">
-      <div className={ui.tarjeta}>
-        <button onClick={volver} className="mb-3 inline-flex items-center gap-1.5 text-sm font-semibold text-slate-500"><ArrowLeft size={16} />Mis eventos</button>
-        <ChipEstado estado={ev.estado} />
-        <h2 className="mt-2 text-[22px] font-bold leading-tight">{ev.titulo}</h2>
-        <div className="mt-3 flex flex-wrap gap-2 text-[13px] font-semibold text-slate-600">
-          <span className="rounded-full bg-slate-100 px-3 py-1.5">{periodo(ev.desde, ev.hasta)}</span>
-          <span className="rounded-full bg-slate-100 px-3 py-1.5">{horario(ev)}</span>
-          <span className="rounded-full bg-slate-100 px-3 py-1.5">{diasTexto(ev.dias)}</span>
-        </div>
-        {ev.lugar && <p className="mt-3 flex items-center gap-1.5 text-sm text-slate-600"><MapPin size={15} />{ev.lugar}</p>}
-        {ev.descripcion && <p className="mt-3 whitespace-pre-line text-[15px] text-slate-700">{ev.descripcion}</p>}
+const ESTADO_HERO = {
+  disponibilidad: 'Buscando la fecha', votacion: 'Votando la fecha', cerrada: 'Votación cerrada', confirmado: 'Fecha confirmada',
+}
+const DIAS_CORTOS = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb']
+const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre']
+const fechaHero = f => { const d = new Date(`${f}T12:00:00`); return `${DIAS_CORTOS[d.getDay()]}, ${d.getDate()} de ${MESES[d.getMonth()]}` }
+
+// Vista del evento para el invitado: foto grande, datos clave y «Organizar el plan» en tarjetas.
+// Cada tarjeta abre su sección (seccion = fecha | comida | lleva | cuenta | rifa | amigo).
+export default function EventoParticipante({ ev, token, bloqueos, hoy, deseo, otros = [], onBloqueos, recargar, volver, seccion, abrir, irCalendario, misPlanes = 1 }) {
+  const t = tarjetas(ev, bloqueos)
+  if (seccion && t.some(x => x.id === seccion)) {
+    return (
+      <div className="space-y-4">
+        <button onClick={() => abrir(null)} className="inline-flex items-center gap-1.5 text-sm font-semibold text-slate-500"><ArrowLeft size={16} />{ev.titulo}</button>
+        {seccion === 'fecha' && <>
+          {ev.estado === 'disponibilidad' && <Disponibilidad ev={ev} token={token} bloqueos={bloqueos} hoy={hoy} otros={otros} onBloqueos={onBloqueos} recargar={recargar} />}
+          {(ev.estado === 'votacion' || ev.estado === 'cerrada') && <Votacion ev={ev} token={token} bloqueos={bloqueos} recargar={recargar} />}
+          {ev.estado === 'confirmado' && <Confirmado ev={ev} />}
+        </>}
+        {seccion === 'comida' && <ComidaParticipante ev={ev} token={token} recargar={recargar} />}
+        {seccion === 'lleva' && <EncargosParticipante ev={ev} token={token} recargar={recargar} />}
+        {seccion === 'cuenta' && <GastosParticipante ev={ev} />}
+        {seccion === 'rifa' && <RifasParticipante ev={ev} />}
+        {seccion === 'amigo' && ev.amigo && <AmigoParticipante s={ev.amigo} token={token} deseo={deseo} recargar={recargar} />}
       </div>
+    )
+  }
 
-      {ev.estado === 'disponibilidad' && <Disponibilidad ev={ev} token={token} bloqueos={bloqueos} hoy={hoy} otros={otros} onBloqueos={onBloqueos} recargar={recargar} />}
-      {(ev.estado === 'votacion' || ev.estado === 'cerrada') && <Votacion ev={ev} token={token} bloqueos={bloqueos} recargar={recargar} />}
-      {ev.estado === 'confirmado' && <Confirmado ev={ev} />}
-      <ComidaParticipante ev={ev} token={token} recargar={recargar} />
-      <EncargosParticipante ev={ev} token={token} recargar={recargar} />
-      <GastosParticipante ev={ev} />
-      <RifasParticipante ev={ev} />
-      {ev.amigo && <AmigoParticipante s={ev.amigo} token={token} deseo={deseo} recargar={recargar} />}
+  const invitados = (ev.reparto || []).length
+  const accion = accionPrincipal(ev)
+  return (
+    <div>
+      {/* Hero con la foto del evento */}
+      <section className="relative -mx-4 overflow-hidden sm:mx-0 sm:rounded-3xl">
+        <FondoFoto eventoId={ev.id} />
+        <div className="relative flex min-h-[440px] flex-col justify-end px-5 pb-6 pt-28">
+          <p className="flex items-center gap-2 text-[12px] font-bold uppercase tracking-[0.18em] text-white/90">
+            <span className="h-2.5 w-2.5 rounded-full bg-[color:var(--sno-acento)]" />{ESTADO_HERO[ev.estado] || ''}
+          </p>
+          <h1 className="mt-3 text-[40px] font-bold leading-[0.98] tracking-[-0.035em] text-white [text-wrap:balance]">{ev.titulo}</h1>
+          <p className="mt-4 text-[17px] font-semibold text-white">
+            {ev.estado === 'confirmado' && ev.fecha_elegida ? fechaHero(ev.fecha_elegida) : periodo(ev.desde, ev.hasta)}
+            <span className="mx-2 text-white/50">/</span>{horario(ev)}
+          </p>
+          {ev.lugar && <p className="mt-1 text-white/80">{ev.lugar}</p>}
+          <div className="mt-6 grid grid-cols-2 gap-3">
+            {accion.enlace
+              ? <a href={accion.enlace} target="_blank" rel="noreferrer" className="inline-flex h-14 items-center justify-center rounded-2xl bg-[color:var(--sno-acento)] px-3 text-center text-[16px] font-bold text-[#160a05]">{accion.texto}</a>
+              : <button onClick={() => abrir(accion.seccion)} className="inline-flex h-14 items-center justify-center rounded-2xl bg-[color:var(--sno-acento)] px-3 text-center text-[16px] font-bold text-[#160a05]">{accion.texto}</button>}
+            <button onClick={volver} className="inline-flex h-14 items-center justify-center rounded-2xl border border-white/30 bg-black/30 px-3 text-[16px] font-bold text-white backdrop-blur">Mis planes ({misPlanes})</button>
+          </div>
+        </div>
+      </section>
+
+      <div className="flex items-center justify-between border-b border-slate-200 py-5">
+        <p className="text-[17px]"><b>{invitados}</b> <span className="text-slate-500">{invitados === 1 ? 'invitado' : 'invitados'}</span></p>
+        <button onClick={irCalendario} className="text-[17px] font-semibold text-[color:var(--sno-acento)]">Mi calendario</button>
+      </div>
+      {ev.descripcion && <p className="mt-5 whitespace-pre-line text-[15px] text-slate-500">{ev.descripcion}</p>}
+
+      <h2 className="mt-7 text-[28px] font-bold tracking-[-0.03em]">Organizar el plan</h2>
+      <div className="mt-4 grid grid-cols-2 gap-3">
+        {t.map(x => (
+          <button key={x.id} onClick={() => abrir(x.id)} className="relative min-h-[108px] rounded-2xl border border-slate-200 bg-white p-4 text-left transition hover:border-[color:var(--sno-acento)]">
+            {x.pendiente && <span className="absolute right-3.5 top-3.5 h-2.5 w-2.5 rounded-full bg-[color:var(--sno-acento)]" aria-label="Te falta algo aquí" />}
+            <span className="block pr-4 text-[18px] font-bold leading-tight">{x.titulo}</span>
+            <span className={`mt-2 block text-[15px] leading-snug ${x.pendiente ? 'font-semibold text-[color:var(--sno-acento-2)]' : 'text-slate-500'}`}>{x.estado}</span>
+          </button>
+        ))}
+      </div>
+      <p className="mt-6 flex items-center gap-1.5 text-[12px] text-slate-400"><Lock size={13} />Tu calendario es privado. El punto naranja marca lo que te falta.</p>
     </div>
   )
+}
+
+// Botón principal del hero según el momento del evento
+function accionPrincipal(ev) {
+  if (ev.estado === 'disponibilidad') return { texto: ev.respondio ? 'Ver mis fechas' : 'Marcar mis fechas', seccion: 'fecha' }
+  if (ev.estado === 'votacion') return { texto: ev.mi_voto ? 'Ver mi voto' : 'Votar la fecha', seccion: 'fecha' }
+  if (ev.estado === 'confirmado' && ev.fecha_elegida) return { texto: 'Agregar al calendario', enlace: enlaceGoogle(ev, ev.fecha_elegida) }
+  return { texto: 'Ver la fecha', seccion: 'fecha' }
+}
+
+// Tarjetas de «Organizar el plan»: solo las que el organizador activó
+function tarjetas(ev) {
+  const t = []
+  const fecha = ev.estado === 'disponibilidad' ? (ev.respondio ? ['Ya marcaste tus fechas', false] : ['Marcá cuándo no podés', true])
+    : ev.estado === 'votacion' ? (ev.mi_voto ? [`Votaste: ${fechaCorta(ev.mi_voto)}`, false] : ['¡Votá la fecha!', true])
+    : ev.estado === 'cerrada' ? ['Esperando la confirmación', false]
+    : ['Ver calendario', false]
+  t.push({ id: 'fecha', titulo: 'Fecha y hora', estado: fecha[0], pendiente: fecha[1] })
+
+  const c = ev.comida
+  if (c?.modo) {
+    const abierta = Object.values(c).find(q => q.estado === 'abierta' && !q.mi_voto)
+    const decidido = c.menu?.estado === 'cerrada' ? c.menu.resultado : c.modo.estado === 'cerrada' ? c.modo.resultado : null
+    t.push({ id: 'comida', titulo: '¿Qué comemos?', estado: abierta ? '¡Votá!' : decidido || 'En votación', pendiente: !!abierta })
+  }
+
+  const items = (ev.encargos || []).filter(i => !esRifa(i))
+  if (items.length) {
+    const mios = items.filter(i => i.responsables.some(r => r.yo))
+    const faltan = items.filter(i => (i.cupos == null ? !i.responsables.length : i.responsables.length < i.cupos)).length
+    t.push({ id: 'lleva', titulo: '¿Quién lleva qué?', estado: mios.length ? `Llevás: ${mios.map(i => i.nombre).join(', ')}` : faltan ? `${faltan} ${faltan === 1 ? 'pendiente' : 'pendientes'}` : 'Todo cubierto ✓', pendiente: !mios.length && faltan > 0 })
+  }
+
+  if (ev.amigo) {
+    const a = ev.amigo
+    t.push({ id: 'amigo', titulo: 'Amigo secreto', estado: a.estado !== 'sorteado' ? 'Todavía no se sortea' : a.visto ? 'Ver a quién te tocó' : '¡Descubrí a quién te tocó!', pendiente: a.estado === 'sorteado' && !a.visto })
+  }
+
+  const rifas = (ev.encargos || []).filter(esRifa)
+  if (rifas.length) {
+    const gane = rifas.some(r => r.responsables.some(x => x.yo))
+    const ultima = rifas[rifas.length - 1]
+    t.push({ id: 'rifa', titulo: rifas.length > 1 ? 'Rifas' : 'Rifa', estado: gane ? '🏆 ¡Sos el ganador!' : ultima.responsables[0] ? `Ganó: ${ultima.responsables[0].nombre}` : 'Todavía no se rifa', pendiente: false })
+  }
+
+  const r = calcularReparto((ev.reparto || []).map(p => ({ ...p, pagado: Number(p.pagado) })))
+  if (r.total) {
+    const yo = (ev.reparto || []).find(p => p.yo)
+    const mio = yo ? r.saldos[yo.id] || 0 : 0
+    t.push({ id: 'cuenta', titulo: 'La cuenta', estado: yo ? `Tu total: ${conSigno(mio)}` : `${dinero(r.total)} en gastos`, pendiente: mio < 0 })
+  }
+  return t
 }
 
 // ── Paso 1: marcar cuándo NO puede ──────────────────────────────────────────
@@ -206,13 +309,13 @@ function Votacion({ ev, token, bloqueos, recargar }) {
 // ── Paso 3: fecha confirmada ─────────────────────────────────────────────────
 function Confirmado({ ev }) {
   return (
-    <div className="rounded-3xl bg-teal-700 p-6 text-white">
-      <p className="flex items-center gap-2 text-sm font-bold uppercase tracking-wide text-white/80"><PartyPopper size={18} />¡Fecha confirmada!</p>
-      <p className="mt-3 text-[26px] font-bold leading-tight">{fechaLarga(ev.fecha_elegida)}</p>
-      <p className="mt-1 text-white/85">{horario(ev)}{ev.lugar ? ` · ${ev.lugar}` : ''}</p>
+    <div className="rounded-3xl border border-slate-200 bg-white p-6">
+      <p className="flex items-center gap-2 text-[12px] font-bold uppercase tracking-[0.18em] text-[color:var(--sno-acento-2)]"><PartyPopper size={17} />Fecha confirmada</p>
+      <p className="mt-3 text-[28px] font-bold leading-tight tracking-[-0.03em]">{fechaLarga(ev.fecha_elegida)}</p>
+      <p className="mt-1 text-slate-500">{horario(ev)}{ev.lugar ? ` · ${ev.lugar}` : ''}</p>
       <div className="mt-5 grid gap-2 sm:grid-cols-2">
-        <a href={enlaceGoogle(ev, ev.fecha_elegida)} target="_blank" rel="noreferrer" className="inline-flex h-12 items-center justify-center gap-2 rounded-full bg-white font-semibold text-teal-800"><CalendarPlus size={18} />Google Calendar</a>
-        <button onClick={() => descargarIcs(ev, ev.fecha_elegida)} className="inline-flex h-12 items-center justify-center gap-2 rounded-full border border-white/40 font-semibold"><Download size={18} />iPhone / Outlook</button>
+        <a href={enlaceGoogle(ev, ev.fecha_elegida)} target="_blank" rel="noreferrer" className="inline-flex h-12 items-center justify-center gap-2 rounded-2xl bg-[color:var(--sno-acento)] font-bold text-[#160a05]"><CalendarPlus size={18} />Google Calendar</a>
+        <button onClick={() => descargarIcs(ev, ev.fecha_elegida)} className="inline-flex h-12 items-center justify-center gap-2 rounded-2xl border border-slate-200 font-semibold"><Download size={18} />iPhone / Outlook</button>
       </div>
     </div>
   )

@@ -36,16 +36,16 @@ export default function LayoutPanel() {
     )
   }
 
-  const enlace = ({ isActive }) => `flex h-10 items-center gap-2 rounded-full px-4 text-sm font-bold transition ${isActive ? 'bg-white text-teal-800' : 'text-white/85 hover:bg-white/10'}`
+  const enlace = ({ isActive }) => `flex h-10 items-center gap-2 rounded-full px-4 text-sm font-bold transition ${isActive ? 'bg-[color:var(--sno-acento)] text-[#160a05]' : 'text-[color:var(--sno-suave)] hover:bg-white/10'}`
   return (
     <div className={ui.fondo}>
-      <header className="sticky top-0 z-20 bg-teal-700 text-white shadow">
+      <header className="sticky top-0 z-20 border-b border-slate-200 bg-[#0e0e0e]/90 backdrop-blur" style={{ paddingTop: 'env(safe-area-inset-top, 0px)' }}>
         <div className="mx-auto flex max-w-5xl flex-wrap items-center gap-3 px-4 py-3">
-          <NavLink to="/organizar/panel" end><Marca claro chica /></NavLink>
+          <NavLink to="/organizar/panel" end><Marca chica /></NavLink>
           <nav className="ml-auto flex items-center gap-1">
             <NavLink to="/organizar/panel" end className={enlace}><CalendarRange size={17} /><span className="hidden sm:inline">Eventos</span></NavLink>
             <NavLink to="/organizar/panel/participantes" className={enlace}><Users size={17} /><span className="hidden sm:inline">Participantes</span></NavLink>
-            <button onClick={salir} className="grid h-10 w-10 place-items-center rounded-full text-white/85 hover:bg-white/10" aria-label="Cerrar sesión" title="Cerrar sesión"><LogOut size={18} /></button>
+            <button onClick={salir} className="grid h-10 w-10 place-items-center rounded-full text-[color:var(--sno-suave)] hover:bg-white/10" aria-label="Cerrar sesión" title="Cerrar sesión"><LogOut size={18} /></button>
           </nav>
         </div>
       </header>
