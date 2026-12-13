@@ -138,7 +138,7 @@ function tarjetas(ev) {
   if (ev.fotos_max) {
     const fotos = ev.fotos || []
     const mias = fotos.filter(f => f.mia).length
-    t.push({ id: 'album', titulo: 'Álbum', estado: fotos.length ? `${fotos.length} ${fotos.length === 1 ? 'foto' : 'fotos'}${mias < ev.fotos_max ? ` · subí ${ev.fotos_max - mias === 1 ? '1 más' : `${ev.fotos_max - mias} más`}` : ''}` : `Subí hasta ${ev.fotos_max} ${ev.fotos_max === 1 ? 'foto' : 'fotos'}`, pendiente: false })
+    t.push({ id: 'album', titulo: 'Álbum', estado: mias < ev.fotos_max ? `📷 Te ${ev.fotos_max - mias === 1 ? 'queda 1 foto' : `quedan ${ev.fotos_max - mias} fotos`}` : `${fotos.length} ${fotos.length === 1 ? 'foto' : 'fotos'} en el álbum`, pendiente: false })
   }
 
   const r = calcularReparto((ev.reparto || []).map(p => ({ ...p, pagado: Number(p.pagado) })))

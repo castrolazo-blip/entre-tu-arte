@@ -280,7 +280,7 @@ export async function quitarFotoEvento(eventoId) {
 export const BUCKET_FOTOS = 'sno-fotos'
 export const urlAlbum = ruta => supabase.storage.from(BUCKET_FOTOS).getPublicUrl(ruta).data.publicUrl
 
-// Invitado: achica, sube y registra (la base valida invitación y máximo)
+// Invitado: achica, sube y registra la foto tomada con la cámara (la base valida invitación y máximo)
 export async function subirFotoAlbum(token, eventoId, file) {
   const blob = await achicar(file, 2000)
   const ruta = `eventos/${eventoId}/${crypto.randomUUID()}.jpg`

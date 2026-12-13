@@ -4,28 +4,21 @@ import { Camera, Loader2, Download, Trash2, X } from 'lucide-react'
 import { ui } from '../marca.jsx'
 import { subirFotoAlbum, quitarMiFoto, urlAlbum, mensajeError } from '../servicio.js'
 import { guardarEnTelefono } from '../guardarFotos.js'
+import Camara from './Camara.jsx'
 
-// Álbum compartido del evento: cada quien sube hasta N fotos y todos las ven y las pueden guardar
+// Álbum compartido del evento: cada quien tiene N tomas con la cámara de la app; todos las ven y las pueden guardar
 export default function AlbumParticipante({ ev, token, recargar }) {
-  const [subiendo, setSubiendo] = useState(null)   // «2 de 3» mientras sube
-  const [abierta, setAbierta] = useState(null)
+    const [abierta, setAbierta] = useState(null)
   const [guardando, setGuardando] = useState(false)
   const fotos = ev.fotos || []
   const mias = fotos.filter(f => f.mia).length
   const quedan = Math.max(0, (ev.fotos_max || 0) - mias)
 
-  async function elegir(e) {
-    const lista = [...(e.target.files || [])].filter(f => f.type.startsWith('image/')); e.target.value = ''
-    if (!lista.length) return
-    const tomar = lista.slice(0, quedan)
-    if (lista.length > quedan) toast(`Solo podés subir ${quedan} más: se suben las primeras ${quedan}.`, { icon: 'ℹ️' })
-    let bien = 0
-    for (const [i, f] of tomar.entries()) {
-      setSubiendo(`${i + 1} de ${tomar.length}`)
-      try { await subirFotoAlbum(token, ev.id, f); bien++ } catch (err) { toast.error(mensajeError(err)); break }
-    }
-    setSubiendo(null)
-    if (bien) { toast.success(bien === 1 ? '¡Foto subida al álbum!' : `¡${bien} fotos subidas al álbum!`); recargar() }
+  const [camara, setCamara] = useState(false)
+  // Cada toma se sube sola al álbum; si falla, avisa y no cuenta
+  async function alTomar(blob) {
+    try { await subirFotoAlbum(token, ev.id, blob); recargar() }
+    catch (err) { toast.error(mensajeError(err)); throw err }
   }
 
   async function guardar(urls) {
@@ -45,19 +38,17 @@ export default function AlbumParticipante({ ev, token, recargar }) {
   return (
     <div className="space-y-4">
       <div className={ui.tarjeta}>
-        <p className="text-[15px] text-slate-500">Cada quien puede subir hasta <b className="text-slate-700">{ev.fotos_max} {ev.fotos_max === 1 ? 'foto' : 'fotos'}</b>. Todos las ven aquí y las pueden guardar en su teléfono.</p>
-        <label className={`${ui.btn} mt-4 h-14 w-full cursor-pointer text-base ${!quedan || subiendo ? 'pointer-events-none opacity-50' : ''}`}>
-          {subiendo ? <Loader2 size={19} className="animate-spin" /> : <Camera size={19} />}
-          {subiendo ? `Subiendo ${subiendo}…` : quedan ? `Subir fotos (te ${quedan === 1 ? 'queda 1' : `quedan ${quedan}`})` : 'Ya subiste tus fotos'}
-          <input id="subir-fotos" type="file" accept="image/*" multiple onChange={elegir} disabled={!quedan || !!subiendo} className="sr-only" />
-        </label>
+        <p className="text-[15px] text-slate-500">Cada quien tiene <b className="text-slate-700">{ev.fotos_max} {ev.fotos_max === 1 ? 'foto' : 'fotos'}</b> para registrar el evento con la cámara, como una cámara desechable. Cada toma cae aquí, en el álbum de todos.</p>
+        <button onClick={() => setCamara(true)} disabled={!quedan} className={`${ui.btn} mt-4 h-14 w-full text-base`}>
+          <Camera size={19} />{quedan ? `Registrar el evento (te ${quedan === 1 ? 'queda 1 foto' : `quedan ${quedan} fotos`})` : 'Ya usaste todas tus fotos'}
+        </button>
       </div>
 
       <div className="flex items-center justify-between gap-2">
         <p className="text-[17px] font-bold">{fotos.length} {fotos.length === 1 ? 'foto' : 'fotos'}</p>
         {fotos.length > 0 && <button disabled={guardando} onClick={() => guardar(fotos.map(f => urlAlbum(f.ruta)))} className={ui.btnMini}>{guardando ? <Loader2 size={14} className="animate-spin" /> : <Download size={14} />}Guardar todas</button>}
       </div>
-      {!fotos.length && <p className="text-sm text-slate-500">Todavía nadie subió fotos. ¡Sé el primero! 📸</p>}
+      {!fotos.length && <p className="text-sm text-slate-500">Todavía no hay fotos. ¡Tomá la primera! 📸</p>}
       <div className="grid grid-cols-3 gap-1.5">
         {fotos.map(f => (
           <button key={f.id} onClick={() => setAbierta(f)} className="relative aspect-square overflow-hidden rounded-xl bg-slate-100">
@@ -66,6 +57,8 @@ export default function AlbumParticipante({ ev, token, recargar }) {
           </button>
         ))}
       </div>
+
+      {camara && <Camara quedan={quedan} onFoto={alTomar} cerrar={() => { setCamara(false); recargar() }} />}
 
       {abierta && (
         <div className="fixed inset-0 z-50 flex flex-col bg-black/95" role="dialog" aria-label="Foto">
