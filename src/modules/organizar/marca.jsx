@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { recargarFresca } from '../../components/ErrorBoundary.jsx'
 
 // Si nos organizamos! · identidad propia (independiente de Entre tu Arte)
 export const NOMBRE_APP = 'Si nos organizamos!'
@@ -68,7 +69,7 @@ export function AvisoVersionNueva() {
     <div className="fixed inset-x-0 bottom-0 z-40 px-4 pt-3" style={{ paddingBottom: 'calc(env(safe-area-inset-bottom, 0px) + 12px)' }}>
       <div className="mx-auto flex max-w-xl items-center gap-3 rounded-2xl bg-[color:var(--sno-acento)] p-3 pl-4 text-[#160a05] shadow-2xl">
         <p className="flex-1 text-sm font-bold">Hay una versión nueva de la app</p>
-        <button onClick={() => window.location.reload()} className="h-10 shrink-0 rounded-xl bg-[#160a05] px-4 text-sm font-bold text-white">Actualizar</button>
+        <button onClick={recargarFresca} className="h-10 shrink-0 rounded-xl bg-[#160a05] px-4 text-sm font-bold text-white">Actualizar</button>
       </div>
     </div>
   )

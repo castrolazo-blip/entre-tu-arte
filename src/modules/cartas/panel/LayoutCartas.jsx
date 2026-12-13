@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { recargarFresca } from '../../../components/ErrorBoundary.jsx'
 import { Link, NavLink, Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { LayoutDashboard, CalendarHeart, Users, Inbox, BellRing, Printer, Settings, LogOut, RefreshCw, ArrowLeft, HeartHandshake, Home } from 'lucide-react'
 import { useAuth } from '../../auth/AuthContext.jsx'
@@ -113,7 +114,7 @@ export default function LayoutCartas() {
         {versionNueva && (
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-[20px] bg-oro-claro p-3 text-sm">
             <span><b>Hay una versión nueva del panel.</b> Actualiza para usarla.</span>
-            <button onClick={() => window.location.reload()} className="h-10 rounded-full bg-vino px-5 font-semibold text-white">Actualizar ahora</button>
+            <button onClick={recargarFresca} className="h-10 rounded-full bg-vino px-5 font-semibold text-white">Actualizar ahora</button>
           </div>
         )}
         {retiro && (
