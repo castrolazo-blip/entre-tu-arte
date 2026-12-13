@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import toast from 'react-hot-toast'
-import { X, ArrowLeft, Pencil, Loader2, MessageCircle, Copy, Check, Vote, Trophy, CalendarPlus, RotateCcw, Ban, Trash2, List, CalendarDays, Lock, ExternalLink } from 'lucide-react'
+import { Camera, X, ArrowLeft, Pencil, Loader2, MessageCircle, Copy, Check, Vote, Trophy, CalendarPlus, RotateCcw, Ban, Trash2, List, CalendarDays, Lock, ExternalLink } from 'lucide-react'
 import { ui, ChipEstado } from '../marca.jsx'
 import Calendario from '../Calendario.jsx'
 import AmigoSecreto from './AmigoSecreto.jsx'
@@ -9,7 +9,9 @@ import Encargados from './Encargados.jsx'
 import QueComemos from './QueComemos.jsx'
 import Rifas from './Rifas.jsx'
 import { FondoFoto } from '../FotoEvento.jsx'
-import { subirFotoEvento, quitarFotoEvento } from '../servicio.js'
+import { subirFotoEvento, quitarFotoEvento, resultadosComida, encargosDe, amigoDeEvento } from '../servicio.js'
+import { esRifa } from '../rifas.js'
+import { dinero, aCentavos } from '../gastos.js'
 import { cargarEvento, actualizarEvento, abrirVotacion, borrarEvento, mensajeError } from '../servicio.js'
 import { periodo, diasTexto, horario, fechaLarga, fechaCorta, diaSemana, DIAS, enlaceGoogle, hace } from '../fechas.js'
 import { enlacePersonal, urlWhatsApp, mensajesPara, textoStatus, textoInvitacionGeneral, diasPendientes } from '../whatsapp.js'
@@ -24,6 +26,20 @@ export default function DetalleEvento() {
   const [trabajando, setTrabajando] = useState(false)
   const [seleccion, setSeleccion] = useState(null)   // fechas elegidas para votar
   const [vista, setVista] = useState('lista')
+  const [params, setParams] = useSearchParams()
+  const seccion = params.get('s')
+  const abrir = x => { const p = new URLSearchParams(params); if (x) p.set('s', x); else p.delete('s'); setParams(p); window.scrollTo({ top: 0 }) }
+  const [fotoV, setFotoV] = useState(() => String(Date.now()))
+  const [resumen, setResumen] = useState({})
+  // Datos para el resumen de cada tarjeta (se refrescan al volver de una sección)
+  useEffect(() => {
+    if (seccion) return
+    let vivo = true
+    const ok = pr => pr.catch(() => null)
+    Promise.all([ok(resultadosComida(id)), ok(encargosDe(id)), ok(amigoDeEvento(id))])
+      .then(([comida, encargos, amigo]) => { if (vivo) setResumen({ comida, encargos, amigo }) })
+    return () => { vivo = false }
+  }, [id, seccion])
 
   const recargar = useCallback(async () => {
     try { setD(await cargarEvento(id)); setError('') } catch (e) { setError(mensajeError(e)) }
@@ -85,49 +101,32 @@ export default function DetalleEvento() {
     ejecutar(() => actualizarEvento(ev.id, { estado, ...extra }))
   }
 
-  return (
-    <div className="space-y-4">
-      <Link to="/organizar/panel" className="inline-flex items-center gap-1.5 text-sm font-semibold text-slate-500"><ArrowLeft size={16} />Eventos</Link>
+  const tarjetas = tarjetasAdmin(ev, d, calculo, resumen)
+  const actual = seccion && tarjetas.find(x => x.id === seccion)
 
-      {/* Encabezado */}
-      <section className={ui.tarjeta}>
-        <div className="flex flex-wrap items-start gap-3">
-          <div className="min-w-0 flex-1 basis-64">
-            <ChipEstado estado={ev.estado} />
-            <h1 className="mt-2 text-[26px] font-bold leading-tight">{ev.titulo}</h1>
-            <p className="mt-1 text-slate-500">{periodo(ev.desde, ev.hasta)} · {diasTexto(ev.dias)} · {horario(ev)}{ev.lugar ? ` · ${ev.lugar}` : ''}</p>
-            {ev.fecha_limite && <p className="mt-1 text-sm font-semibold text-amber-700">Plazo para responder: {fechaLarga(ev.fecha_limite, { mayus: false })}</p>}
-          </div>
-          <div className="flex flex-wrap gap-1.5">
-            <InvitacionGeneral ev={ev} />
-            <FotoDelEvento ev={ev} />
-            <Link to={`/organizar/panel/evento/${ev.id}/editar`} className={ui.btnMini}><Pencil size={14} />Editar</Link>
-          </div>
-        </div>
-        <div className="mt-4 grid grid-cols-3 gap-2 text-center">
-          <Dato valor={`${respondieron}/${n}`} texto="respondieron" />
-          <Dato valor={todos.length} texto={todos.length === 1 ? 'fecha en que todos pueden' : 'fechas en que todos pueden'} />
-          <Dato valor={ev.estado === 'votacion' || ev.estado === 'cerrada' ? `${d.invitados.filter(i => i.voto).length}/${n}` : '—'} texto="votaron" />
-        </div>
-      </section>
-
+  if (actual) {
+    return (
+      <div className="space-y-4">
+        <button onClick={() => abrir(null)} className="inline-flex items-center gap-1.5 text-sm font-semibold text-slate-500"><ArrowLeft size={16} />{ev.titulo}</button>
+        {seccion === 'invitados' && <>
       {/* Status: quién ya actualizó y quién no */}
       {ev.estado !== 'cancelado' && ev.estado !== 'confirmado' && <Status ev={ev} invitados={d.invitados} />}
-
-      {/* Confirmado */}
+      {/* Invitados */}
+      <Invitados ev={ev} invitados={d.invitados} />
+        </>}
+        {seccion === 'fecha' && <>
       {ev.estado === 'confirmado' && (
-        <section className="rounded-3xl bg-teal-700 p-6 text-white">
-          <p className="text-sm font-bold uppercase tracking-wide text-white/80">Fecha confirmada</p>
-          <p className="mt-2 text-[26px] font-bold">{fechaLarga(ev.fecha_elegida)}</p>
-          <p className="text-white/85">{horario(ev)}{ev.lugar ? ` · ${ev.lugar}` : ''}</p>
+        <section className="rounded-3xl border border-slate-200 bg-white p-6">
+          <p className="text-[12px] font-bold uppercase tracking-[0.18em] text-[color:var(--sno-acento-2)]">Fecha confirmada</p>
+          <p className="mt-2 text-[28px] font-bold tracking-[-0.03em]">{fechaLarga(ev.fecha_elegida)}</p>
+          <p className="text-slate-500">{horario(ev)}{ev.lugar ? ` · ${ev.lugar}` : ''}</p>
           <div className="mt-4 flex flex-wrap gap-2">
-            <a href={enlaceGoogle(ev, ev.fecha_elegida)} target="_blank" rel="noreferrer" className="inline-flex h-11 items-center gap-2 rounded-full bg-white px-5 text-sm font-semibold text-teal-800"><CalendarPlus size={17} />Agregar a mi calendario</a>
-            <button disabled={trabajando} onClick={() => cambiarEstado('cerrada', '¿Quitar la confirmación? El evento vuelve a «votación cerrada».', { fecha_elegida: null })} className="inline-flex h-11 items-center gap-2 rounded-full border border-white/40 px-5 text-sm font-semibold"><RotateCcw size={16} />Deshacer</button>
+            <a href={enlaceGoogle(ev, ev.fecha_elegida)} target="_blank" rel="noreferrer" className={ui.btn}><CalendarPlus size={17} />Agregar a mi calendario</a>
+            <button disabled={trabajando} onClick={() => cambiarEstado('cerrada', '¿Quitar la confirmación? El evento vuelve a «votación cerrada».', { fecha_elegida: null })} className={ui.btnSuave}><RotateCcw size={16} />Deshacer</button>
           </div>
-          <p className="mt-4 text-sm text-white/80">Mandá la invitación al grupo con «Invitación al grupo» (arriba), o a cada invitado con «Avisar fecha» de la lista.</p>
+          <p className="mt-4 text-sm text-slate-500">Mandá la invitación al grupo con «Invitación al grupo», o a cada invitado con «Avisar fecha» en «Invitados».</p>
         </section>
       )}
-
       {/* Votación */}
       {(ev.estado === 'votacion' || ev.estado === 'cerrada') && (
         <Votacion ev={ev} d={d} n={n} trabajando={trabajando} confirmarFecha={confirmarFecha} votar={votar}
@@ -135,7 +134,6 @@ export default function DetalleEvento() {
           reabrir={() => cambiarEstado('votacion')}
           volverADisponibilidad={() => cambiarEstado('disponibilidad', '¿Volver a recoger disponibilidad? Los votos de esta ronda se conservan, pero la votación se cierra.')} />
       )}
-
       {/* Resultados */}
       {ev.estado !== 'cancelado' && (
         <section className={ui.tarjeta}>
@@ -197,22 +195,60 @@ export default function DetalleEvento() {
           )}
         </section>
       )}
+        </>}
+        {seccion === 'comida' && <QueComemos ev={ev} numInvitados={d.invitados.length} />}
+        {seccion === 'lleva' && <Encargados ev={ev} invitados={d.invitados} parte="lista" />}
+        {seccion === 'cuenta' && <Encargados ev={ev} invitados={d.invitados} parte="cuenta" />}
+        {seccion === 'rifa' && <Rifas ev={ev} invitados={d.invitados} />}
+        {seccion === 'amigo' && <AmigoSecreto ev={ev} invitados={d.invitados} />}
+      </div>
+    )
+  }
 
-      {/* Invitados */}
-      <Invitados ev={ev} invitados={d.invitados} />
+  return (
+    <div>
+      <Link to="/organizar/panel" className="mb-3 inline-flex items-center gap-1.5 text-sm font-semibold text-slate-500"><ArrowLeft size={16} />Mis planes</Link>
 
-      {/* ¿Qué comemos? */}
-      {ev.estado !== 'cancelado' && <QueComemos ev={ev} numInvitados={d.invitados.length} />}
+      {/* Foto grande con los datos clave */}
+      <section className="relative -mx-4 overflow-hidden sm:mx-0 sm:rounded-3xl">
+        <FondoFoto eventoId={ev.id} version={fotoV} />
+        <div className="absolute right-3 top-3 z-10"><FotoDelEvento ev={ev} onCambio={() => setFotoV(String(Date.now()))} /></div>
+        <div className="relative flex min-h-[420px] flex-col justify-end px-5 pb-6 pt-24">
+          <p className="flex items-center gap-2 text-[12px] font-bold uppercase tracking-[0.18em] text-white/90">
+            <span className="h-2.5 w-2.5 rounded-full bg-[color:var(--sno-acento)]" />{ESTADO_HERO[ev.estado] || ''}
+          </p>
+          <h1 className="mt-3 text-[40px] font-bold leading-[0.98] tracking-[-0.035em] text-white [text-wrap:balance]">{ev.titulo}</h1>
+          <p className="mt-4 text-[17px] font-semibold text-white">
+            {ev.estado === 'confirmado' && ev.fecha_elegida ? fechaLarga(ev.fecha_elegida) : `${periodo(ev.desde, ev.hasta)} · ${diasTexto(ev.dias)}`}
+            <span className="mx-2 text-white/50">/</span>{horario(ev)}
+          </p>
+          {ev.lugar && <p className="mt-1 text-white/80">{ev.lugar}</p>}
+          {ev.fecha_limite && ev.estado === 'disponibilidad' && <p className="mt-1 text-sm font-semibold text-[color:var(--sno-acento-2)]">Plazo para responder: {fechaLarga(ev.fecha_limite, { mayus: false })}</p>}
+          <div className="mt-6 grid grid-cols-2 gap-3">
+            <a href={`https://wa.me/?text=${encodeURIComponent(textoInvitacionGeneral(ev))}`} target="_blank" rel="noreferrer" className="inline-flex h-14 items-center justify-center rounded-2xl bg-[color:var(--sno-acento)] px-3 text-center text-[16px] font-bold text-[#160a05]">Invitación al grupo</a>
+            <Link to={`/organizar/panel/evento/${ev.id}/editar`} className="inline-flex h-14 items-center justify-center rounded-2xl border border-white/30 bg-black/30 px-3 text-[16px] font-bold text-white backdrop-blur">Editar plan</Link>
+          </div>
+        </div>
+      </section>
 
-      {/* Quién lleva qué */}
-      {ev.estado !== 'cancelado' && <Encargados ev={ev} invitados={d.invitados} />}
+      <div className="flex items-center justify-between border-b border-slate-200 py-5">
+        <p className="text-[17px]"><b>{respondieron} de {n}</b> <span className="text-slate-500">respondieron</span></p>
+        <button onClick={() => abrir('invitados')} className="text-[17px] font-semibold text-[color:var(--sno-acento)]">Invitados ({n})</button>
+      </div>
 
-      {/* Rifas */}
-      {ev.estado !== 'cancelado' && <Rifas ev={ev} invitados={d.invitados} />}
+      <h2 className="mt-7 text-[28px] font-bold tracking-[-0.03em]">Organizar el plan</h2>
+      <div className="mt-4 grid grid-cols-2 gap-3">
+        {tarjetas.map(x => (
+          <button key={x.id} onClick={() => abrir(x.id)} className="relative min-h-[108px] rounded-2xl border border-slate-200 bg-white p-4 text-left transition hover:border-[color:var(--sno-acento)]">
+            {x.pendiente && <span className="absolute right-3.5 top-3.5 h-2.5 w-2.5 rounded-full bg-[color:var(--sno-acento)]" aria-label="Pendiente" />}
+            <span className="block pr-4 text-[18px] font-bold leading-tight">{x.titulo}</span>
+            <span className={`mt-2 block text-[15px] leading-snug ${x.pendiente ? 'font-semibold text-[color:var(--sno-acento-2)]' : 'text-slate-500'}`}>{x.estado}</span>
+          </button>
+        ))}
+      </div>
+      <p className="mt-4 text-[12px] text-slate-400">El punto naranja marca lo que te toca hacer a vos.</p>
 
-      {/* Amigo secreto (dentro del evento) */}
-      {ev.estado !== 'cancelado' && <AmigoSecreto ev={ev} invitados={d.invitados} />}
-
+      <div className="mt-8">
       {/* Más acciones */}
       <section className="flex flex-wrap gap-2">
         {ev.estado !== 'cancelado'
@@ -223,6 +259,7 @@ export default function DetalleEvento() {
           try { await borrarEvento(ev.id); toast.success('Evento eliminado'); navigate('/organizar/panel', { replace: true }) } catch (e) { toast.error(mensajeError(e)) }
         }} className={`${ui.btnMini} text-rose-700`}><Trash2 size={14} />Eliminar</button>
       </section>
+      </div>
     </div>
   )
 }
@@ -414,30 +451,68 @@ function InvitacionGeneral({ ev }) {
 }
 
 // Foto del evento: la ven los invitados arriba de su enlace (si no hay, un degradado)
-function FotoDelEvento({ ev }) {
-  const [version, setVersion] = useState(() => String(Date.now()))
+function FotoDelEvento({ ev, onCambio }) {
   const [subiendo, setSubiendo] = useState(false)
   async function elegir(e) {
     const f = e.target.files?.[0]; e.target.value = ''
     if (!f) return
     if (!f.type.startsWith('image/')) { toast.error('Elegí una imagen (JPG o PNG)'); return }
     setSubiendo(true)
-    try { await subirFotoEvento(ev.id, f); setVersion(String(Date.now())); toast.success('Foto lista: los invitados la ven en su enlace') }
+    try { await subirFotoEvento(ev.id, f); onCambio?.(); toast.success('Foto lista: los invitados la ven en su enlace') }
     catch (err) { toast.error(/row-level|permission|403|unauthorized/i.test(String(err?.message)) ? 'Tu cuenta no puede subir fotos aquí' : 'No se pudo subir la foto. Intentá de nuevo.') }
     finally { setSubiendo(false) }
   }
   async function quitar() {
     if (!window.confirm('¿Quitar la foto del evento? Se verá un fondo de color.')) return
-    try { await quitarFotoEvento(ev.id); setVersion(String(Date.now())); toast.success('Foto quitada') } catch { toast.error('No se pudo quitar la foto') }
+    try { await quitarFotoEvento(ev.id); onCambio?.(); toast.success('Foto quitada') } catch { toast.error('No se pudo quitar la foto') }
   }
+  const boton = 'inline-flex h-10 items-center gap-1.5 rounded-full border border-white/25 bg-black/45 px-3.5 text-[13px] font-semibold text-white backdrop-blur'
   return (
-    <span className="inline-flex items-center gap-1.5">
-      <span className="relative h-9 w-14 overflow-hidden rounded-lg border border-slate-200"><FondoFoto eventoId={ev.id} version={version} /></span>
-      <label className={`${ui.btnMini} cursor-pointer`}>
-        {subiendo ? <Loader2 size={14} className="animate-spin" /> : null}{subiendo ? 'Subiendo…' : 'Foto'}
+    <span className="flex items-center gap-1.5">
+      <label className={`${boton} cursor-pointer`}>
+        {subiendo ? <Loader2 size={15} className="animate-spin" /> : <Camera size={15} />}{subiendo ? 'Subiendo…' : 'Foto'}
         <input id="foto-evento" type="file" accept="image/*" onChange={elegir} disabled={subiendo} className="sr-only" />
       </label>
-      <button onClick={quitar} className={ui.btnMini} title="Quitar foto" aria-label="Quitar foto"><X size={14} /></button>
+      <button onClick={quitar} className={`${boton} px-2.5`} title="Quitar foto" aria-label="Quitar foto"><X size={15} /></button>
     </span>
   )
+}
+
+const ESTADO_HERO = { disponibilidad: 'Buscando la fecha', votacion: 'Votando la fecha', cerrada: 'Votación cerrada', confirmado: 'Fecha confirmada', cancelado: 'Cancelado' }
+
+// Tarjetas de «Organizar el plan» para el organizador, con su resumen
+function tarjetasAdmin(ev, d, calculo, r) {
+  const n = d.invitados.length
+  const { respondieron, todos } = calculo
+  const votaron = d.invitados.filter(i => i.voto).length
+  const t = [{ id: 'invitados', titulo: 'Invitados', estado: `${respondieron} de ${n} respondieron`, pendiente: ev.estado === 'disponibilidad' && respondieron < n }]
+  const fecha = ev.estado === 'confirmado' ? [fechaCorta(ev.fecha_elegida), false]
+    : ev.estado === 'votacion' ? [`${votaron} de ${n} votaron`, false]
+    : ev.estado === 'cerrada' ? ['Elegí la fecha ganadora', true]
+    : ev.estado === 'cancelado' ? ['Cancelado', false]
+    : [todos.length ? `${todos.length} ${todos.length === 1 ? 'fecha' : 'fechas'} en que todos pueden` : 'Ver resultados', respondieron === n && n > 0]
+  t.push({ id: 'fecha', titulo: 'Fecha y hora', estado: fecha[0], pendiente: fecha[1] })
+  if (ev.estado === 'cancelado') return t
+
+  const c = r.comida || {}
+  const comida = c.menu?.estado === 'cerrada' ? c.menu.resultado : c.menu ? `Menú: ${c.menu.votaron} de ${n} votaron`
+    : c.modo?.estado === 'cerrada' ? c.modo.resultado : c.modo ? `${c.modo.votaron} de ${n} votaron` : 'Sin decidir'
+  t.push({ id: 'comida', titulo: '¿Qué comemos?', estado: comida, pendiente: !c.modo })
+
+  const items = (r.encargos || []).filter(i => !esRifa(i))
+  const faltan = items.filter(i => (i.cupos == null ? !i.responsables.length : i.responsables.length < i.cupos)).length
+  t.push({ id: 'lleva', titulo: '¿Quién lleva qué?', estado: !items.length ? 'Armá la lista' : faltan ? `${faltan} ${faltan === 1 ? 'pendiente' : 'pendientes'}` : 'Todo cubierto ✓', pendiente: !items.length || faltan > 0 })
+
+  const a = r.amigo
+  const vistos = a ? a.participantes.filter(p => p.visto_en).length : 0
+  t.push({ id: 'amigo', titulo: 'Amigo secreto', estado: !a ? 'Sin activar' : a.estado !== 'sorteado' ? 'Hacer el sorteo' : `${vistos} de ${a.participantes.length} ya vieron`, pendiente: !!a && a.estado !== 'sorteado' })
+
+  const rifas = (r.encargos || []).filter(esRifa)
+  const ultima = rifas[rifas.length - 1]
+  const nombre = id => (d.invitados.find(i => i.persona_id === id)?.nombre || '').split(' ')[0]
+  t.push({ id: 'rifa', titulo: rifas.length > 1 ? 'Rifas' : 'Rifa', estado: !rifas.length ? 'Sacar ganador' : ultima.responsables[0] ? `Ganó: ${nombre(ultima.responsables[0])}` : 'Sin ganador', pendiente: false })
+
+  const total = (r.encargos || []).reduce((s, i) => s + Object.values(i.gastos || {}).reduce((x, g) => x + aCentavos(g), 0), 0)
+  t.push({ id: 'cuenta', titulo: 'La cuenta', estado: total ? `${dinero(total)} en gastos` : 'Sin gastos todavía', pendiente: false })
+  return t
 }

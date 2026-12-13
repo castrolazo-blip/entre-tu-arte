@@ -23,7 +23,8 @@ function SelectorCupos({ id, valor, minimo = 0, onChange, disabled }) {
 const sinEmoji = t => t.replace(/^[^\p{L}\p{N}]+/u, '').trim().toLowerCase()
 
 // «Quién lleva qué» dentro del evento: lista con cupos, asignación y status para el grupo
-export default function Encargados({ ev, invitados }) {
+// parte: 'lista' (quién lleva qué) · 'cuenta' (reparto de gastos) · sin parte = las dos
+export default function Encargados({ ev, invitados, parte }) {
   const [items, setItems] = useState(null)
   const [paga, setPaga] = useState({})
   const [nuevo, setNuevo] = useState('')
@@ -52,6 +53,20 @@ export default function Encargados({ ev, invitados }) {
 
   async function copiar() {
     try { await navigator.clipboard.writeText(texto); setCopiado(true); setTimeout(() => setCopiado(false), 1500) } catch { toast.error('No se pudo copiar') }
+  }
+
+  const resumen = (
+    <ResumenGastos ev={ev} items={items} invitados={invitados} paga={paga} ocupado={ocupado}
+      alternarPaga={(pid, v) => { setPaga(x => ({ ...x, [pid]: v })); hacer(() => cambiarPaga(ev.id, pid, v)) }} />
+  )
+  if (parte === 'cuenta') {
+    const hayGastos = items.some(i => Object.values(i.gastos || {}).some(g => g != null))
+    return (
+      <section className={ui.tarjeta}>
+        <h2 className="flex items-center gap-2 text-lg font-bold"><Wallet size={20} className="text-teal-700" />La cuenta</h2>
+        {hayGastos ? resumen : <p className="mt-2 text-sm text-slate-500">Todavía nadie anotó gastos. Cada quien anota lo que gastó en su enlace, junto a lo que lleva; vos también podés anotarlo en «¿Quién lleva qué?» tocando «+ $» junto al nombre.</p>}
+      </section>
+    )
   }
 
   return (
@@ -114,8 +129,7 @@ export default function Encargados({ ev, invitados }) {
         <SelectorCupos id="cupos-nuevo" valor={cuposNuevo} onChange={setCuposNuevo} />
         <button disabled={ocupado || nuevo.trim().length < 2} className={`${ui.btn} shrink-0 px-4`} aria-label="Agregar">{ocupado ? <Loader2 size={18} className="animate-spin" /> : <Plus size={18} />}</button>
       </form>
-      <ResumenGastos ev={ev} items={items} invitados={invitados} paga={paga} ocupado={ocupado}
-        alternarPaga={(pid, v) => { setPaga(x => ({ ...x, [pid]: v })); hacer(() => cambiarPaga(ev.id, pid, v)) }} />
+      {parte !== 'lista' && resumen}
 
       {sugeridos.length > 0 && (
         <div className="mt-3">

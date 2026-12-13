@@ -43,7 +43,7 @@ export default function LayoutPanel() {
         <div className="mx-auto flex max-w-5xl flex-wrap items-center gap-3 px-4 py-3">
           <NavLink to="/organizar/panel" end><Marca chica /></NavLink>
           <nav className="ml-auto flex items-center gap-1">
-            <NavLink to="/organizar/panel" end className={enlace}><CalendarRange size={17} /><span className="hidden sm:inline">Eventos</span></NavLink>
+            <NavLink to="/organizar/panel" end className={enlace}><CalendarRange size={17} /><span className="hidden sm:inline">Planes</span></NavLink>
             <NavLink to="/organizar/panel/participantes" className={enlace}><Users size={17} /><span className="hidden sm:inline">Participantes</span></NavLink>
             <button onClick={salir} className="grid h-10 w-10 place-items-center rounded-full text-[color:var(--sno-suave)] hover:bg-white/10" aria-label="Cerrar sesión" title="Cerrar sesión"><LogOut size={18} /></button>
           </nav>
