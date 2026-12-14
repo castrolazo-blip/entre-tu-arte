@@ -24,7 +24,7 @@ export const nombreDe = (s, id) => s.jugadores?.find(j => j.id === id)?.nombre |
 export function Reloj({ seg, grande = false }) {
   const urgente = seg <= 5
   return (
-    <span className={`inline-grid place-items-center rounded-full font-black tabular-nums ${urgente ? 'bg-rose-600 text-white' : 'bg-[color:var(--sno-acento)] text-[#160a05]'} ${grande ? 'h-40 w-40 text-[72px]' : 'h-16 w-16 text-[28px]'}`}>{seg}</span>
+    <span className={`inline-grid shrink-0 place-items-center rounded-full font-black tabular-nums ${urgente ? 'bg-rose-600 text-white' : 'bg-[color:var(--sno-acento)] text-[#160a05]'} ${grande ? 'h-40 w-40 text-[72px]' : 'h-16 w-16 text-[28px]'}`}>{seg}</span>
   )
 }
 

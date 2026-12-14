@@ -99,6 +99,20 @@ máximo por persona. Base de datos: `supabase/migrations/20261214000000_album_fo
 - **Pista:** después de las rondas elegidas (5 por defecto), en su turno puede pedir una pista por ronda. La app sortea la pregunta y quién la contesta; esa persona ve la marca en su pantalla. El turno se alarga para escuchar la respuesta.
 - **¿Hay TV?** «Sin TV» (por defecto): todo se ve en los teléfonos y el del organizador anuncia en voz alta turnos, pistas y quién adivinó. «Con TV»: la TV muestra el turno, el reloj, la pista y los que ya adivinaron, nunca la marca de quien está jugando. El juego termina cuando queda uno sin adivinar.
 
+## Juegos: El impostor
+
+- Categorías: Lugares de El Salvador, Comidas, Personajes famosos, Objetos, Situaciones comprometedoras, Solo para adultos o todas mezcladas. Tiempo por pista (10, 15 o 20 s) y vueltas antes de votar (1, 2 o 3). Mínimo 3 jugadores.
+- Todos ven la misma palabra (tapada hasta que la tocan) menos uno, que ve «🤫 Sos el impostor», la categoría y una **idea vaga** (por ejemplo «Algo que suena» para «Guitarra»; se puede apagar en la configuración).
+- Por turnos, cada uno dice una pista en voz alta; puede escribirla si quiere y toca «Listo».
+- Después todos votan en su teléfono (nadie ve a quién votó cada uno hasta el final). Empate o inocente expulsado: gana el impostor. Si descubren al impostor, tiene 20 s para elegir la palabra entre 6 opciones; si acierta, se salva.
+- Marcador de la noche: el grupo suma 1 punto cada uno cuando gana; el impostor suma 3.
+
+## Juegos: El más rápido
+
+- Categorías: Cultura general, El Salvador, Música, Deportes, Cine y TV o todas mezcladas. 5, 10 o 15 preguntas de 10, 15 o 20 s.
+- La misma pregunta aparece en todos los teléfonos con 4 opciones de colores. Acertar da 500 puntos y hasta 500 más según la rapidez.
+- Después de cada pregunta se ve la respuesta correcta y la tabla de posiciones; a los 7 s pasa sola a la siguiente (o con «Siguiente»).
+
 ## Juegos: modo prueba (para probar solo)
 
 - En la configuración de cada juego: **«¿Vos también jugás?» → «Sí, juego como …»** y **«Sumar 3 jugadores de prueba (bots)»**. Con eso alcanza un solo teléfono.

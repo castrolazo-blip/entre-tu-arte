@@ -8,6 +8,8 @@ import { useEstadoJuego } from './Jugador.jsx'
 import { Bola, Tablero, MiniFigura, Cartel } from './piezas.jsx'
 import { useRestante, nombreDe, Reloj, TarjetaPista, Podio } from './JuegoMarca.jsx'
 import { categoria, revelar } from './marcas.js'
+import { TvImpostor } from './JuegoImpostor.jsx'
+import { TvRapido } from './JuegoRapido.jsx'
 
 // Modo TV: se abre en el navegador de la tele (o una compu conectada). Solo mira y, si querés, canta.
 export default function Tv() {
@@ -21,6 +23,16 @@ export default function Tv() {
 
   const { estado: s, canal } = useEstadoJuego(eventoId, {
     estado: e => {
+      if (e.juego === 'impostor' || e.juego === 'rapido') {
+        if (sonidoRef.current) {
+          if (e.banner && e.banner.t !== previo.current.banner) hablar(e.banner.titulo, 'mujer')
+          else if (e.turno && e.turno.n !== previo.current.turno) {
+            hablar(e.juego === 'rapido' ? e.pregunta : e.fase === 'votacion' ? '¡A votar!' : e.fase === 'pistas' ? `Turno de ${nombreDe(e, e.turno.id)}` : '', 'mujer')
+          }
+        }
+        previo.current = { banner: e.banner?.t || null, turno: e.turno?.n }
+        return
+      }
       if (e.juego === 'marca') {
         if (sonidoRef.current) {
           if (e.banner && e.banner.t !== previo.current.banner) hablar(e.banner.titulo, 'mujer')
@@ -58,6 +70,8 @@ export default function Tv() {
 
       {!eventoId ? <p className="m-auto text-xl text-slate-500">Falta el evento en el enlace.</p>
         : s?.juego === 'marca' ? <TvMarca s={s} />
+        : s?.juego === 'impostor' ? <TvImpostor s={s} />
+        : s?.juego === 'rapido' ? <TvRapido s={s} />
         : !s || s.fase === 'config' ? (
           <div className="m-auto text-center">
             <p className="text-[110px] leading-none">🎱</p>
