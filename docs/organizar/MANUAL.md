@@ -132,6 +132,12 @@ En la sección Juegos (panel e invitados) está «🏆 Resumen y ranking»: **Es
 con sus ganadores) e **Histórico** (todas las noches; cada invitado ve las noches donde estuvo invitado).
 «Enviar resumen al grupo» arma el mensaje para WhatsApp.
 
+## Acceso directo en el teléfono
+En «Mis planes» (participantes y panel) aparece «Tenelo a un toque → Crear acceso directo». En Android abre el
+aviso de instalar; en iPhone muestra los pasos (Compartir → Agregar a inicio). El ícono «Organizamos» abre
+directo en el enlace privado de cada quien. En el panel, la primera vez desde el ícono se inicia sesión de nuevo.
+La tarjeta se puede cerrar con la ✕ y no aparece cuando ya se abrió desde el ícono.
+
 ## Privacidad
 `sno_bloqueos` y `sno_votos` no tienen ninguna regla de lectura: nadie los lee directamente, ni siquiera el
 administrador. Cada participante recibe solo lo suyo y el administrador solo conteos (cuántos pueden cada día,

@@ -18,6 +18,8 @@ function pagina(titulo, descripcion) {
     .replace(/<meta property="og:url"[^>]*>\n?\s*/, '')
     .replace(/<meta property="og:image"[^>]*>\n?\s*/, '')
     .replace(/<script type="application\/ld\+json">.*?<\/script>\n?\s*/s, '')
+    // Acceso directo en la pantalla de inicio: ícono propio y pantalla completa (el manifiesto lo arma la app)
+    .replace(/<link rel="apple-touch-icon"[^>]*>/, '<link rel="apple-touch-icon" href="/organizar/apple-touch-icon.png" />\n    <meta name="apple-mobile-web-app-capable" content="yes" />\n    <meta name="mobile-web-app-capable" content="yes" />\n    <meta name="apple-mobile-web-app-title" content="Organizamos" />\n    <meta name="apple-mobile-web-app-status-bar-style" content="black" />')
 }
 
 mkdirSync('dist/organizar', { recursive: true })

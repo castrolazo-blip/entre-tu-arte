@@ -9,6 +9,7 @@ import EventoParticipante from './EventoParticipante.jsx'
 import MiCalendario from './MiCalendario.jsx'
 import ListaDeseos from './ListaDeseos.jsx'
 import { esRifa } from '../rifas.js'
+import AccesoDirecto from '../AccesoDirecto.jsx'
 
 const CLAVE = 'sno_enlace'
 
@@ -43,6 +44,11 @@ export default function Participante() {
     document.addEventListener('visibilitychange', alVolver)
     return () => document.removeEventListener('visibilitychange', alVolver)
   }, [recargar])
+
+  // El enlace privado siempre en la dirección: así el acceso directo del teléfono lo guarda
+  useEffect(() => {
+    if (token && !params.get('c') && !previa) { const p = new URLSearchParams(params); p.set('c', token); setParams(p, { replace: true }) }
+  }, [token, params, previa, setParams])
 
   const ir = (cambios) => {
     const p = new URLSearchParams(params)
@@ -91,6 +97,7 @@ export default function Participante() {
           <>
             <h1 className="pt-7 text-[34px] font-bold leading-none tracking-[-0.035em]">Hola, {datos.nombre.split(' ')[0]}</h1>
             <p className="mt-2 text-slate-500">Marcá solo cuándo <b className="text-slate-700">no</b> podés. Nosotros hacemos el resto.</p>
+            {!previa && <div className="mt-5"><AccesoDirecto clave="mi" id="/organizar/mi" ruta={`/organizar/mi?c=${encodeURIComponent(token)}`} texto="Guardá tu enlace en la pantalla de inicio y entrá como a una app, sin buscarlo en WhatsApp." /></div>}
             <div className="mb-5 mt-6 grid grid-cols-2 gap-1 rounded-2xl border border-slate-200 bg-white p-1">
               {[['eventos', `Mis planes (${datos.eventos.length})`, ListChecks], ['calendario', 'Mi calendario', CalendarDays]].map(([k, t, Icono]) => (
                 <button key={k} onClick={() => ir({ v: k === 'eventos' ? null : k })}
