@@ -80,7 +80,7 @@ export default function Jugador({ ev }) {
 const INFO = {
   bingo: { emoji: '🎱', titulo: 'Bingo «El que se duerme pierde»' },
   marca: { emoji: '🏷️', titulo: 'Adivina la marca', reglas: s => `Vas a tener una marca secreta (${categoria(s.categoria).nombre.toLowerCase()}): todos la ven menos vos. En tu turno (${s.turnoSeg} s) preguntá cosas de sí o no. Después de ${s.pistaDesde} rondas podés pedir una pista.` },
-  impostor: { emoji: '🕵️', titulo: 'El impostor', reglas: s => `Todos van a ver la misma palabra (${categoriaImpostor(s.categoria).nombre.toLowerCase()}) menos uno: el impostor. En tu turno decí una pista de una palabra (${s.pistaSeg} s). Después de ${s.vueltas} ${s.vueltas === 1 ? 'vuelta' : 'vueltas'}, todos votan quién disimula.` },
+  impostor: { emoji: '🕵️', titulo: 'El impostor', reglas: s => `Todos van a ver la misma palabra (${categoriaImpostor(s.categoria).nombre.toLowerCase()}) menos uno: el impostor. En tu turno escribí una pista de una palabra y decila en voz alta${s.pistaSeg ? ` (${s.pistaSeg} s)` : ', sin apuro'}. Después de ${s.vueltas} ${s.vueltas === 1 ? 'vuelta' : 'vueltas'}, todos votan quién disimula.` },
   rapido: { emoji: '⚡', titulo: 'El más rápido', reglas: s => `${s.cantidad} preguntas de ${categoriaRapido(s.categoria).nombre.toLowerCase()}, ${s.seg} s cada una. Acertar da 500 puntos y hasta 500 más por rapidez.` },
 }
 

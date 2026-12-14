@@ -6,7 +6,7 @@ import { categoria, revelar } from './marcas.js'
 // Segundos que le quedan al turno. El anfitrión manda cuántos milisegundos faltaban;
 // cada pantalla cuenta desde que le llegó (así no importa si los relojes no coinciden).
 export function useRestante(s) {
-  const fin = useMemo(() => (s?.turno && !s.pausa ? Date.now() + s.turno.restanMs : null), [s])
+  const fin = useMemo(() => (s?.turno && !s.pausa && s.turno.restanMs != null ? Date.now() + s.turno.restanMs : null), [s])
   const [, tic] = useState(0)
   useEffect(() => {
     if (!fin) return
