@@ -9,7 +9,7 @@ import Encargados from './Encargados.jsx'
 import QueComemos from './QueComemos.jsx'
 import Rifas from './Rifas.jsx'
 import Album from './Album.jsx'
-import Anfitrion from '../juegos/Anfitrion.jsx'
+import Juegos from '../juegos/Juegos.jsx'
 import { FondoFoto } from '../FotoEvento.jsx'
 import { subirFotoEvento, quitarFotoEvento, resultadosComida, encargosDe, amigoDeEvento, fotosDe } from '../servicio.js'
 import { esRifa } from '../rifas.js'
@@ -204,7 +204,7 @@ export default function DetalleEvento() {
         {seccion === 'rifa' && <Rifas ev={ev} invitados={d.invitados} />}
         {seccion === 'amigo' && <AmigoSecreto ev={ev} invitados={d.invitados} />}
         {seccion === 'album' && <Album ev={ev} invitados={d.invitados} alCambiar={recargar} />}
-        {seccion === 'juegos' && <Anfitrion ev={ev} />}
+        {seccion === 'juegos' && <Juegos ev={ev} invitados={d.invitados} />}
       </div>
     )
   }
@@ -522,7 +522,7 @@ function tarjetasAdmin(ev, d, calculo, r) {
   const nFotos = (r.fotos || []).length
   t.push({ id: 'album', titulo: 'Álbum del evento', estado: ev.fotos_max == null ? 'Abrir álbum de fotos' : `${nFotos} ${nFotos === 1 ? 'foto' : 'fotos'} · máx. ${ev.fotos_max} c/u`, pendiente: false })
 
-  t.push({ id: 'juegos', titulo: '🎮 Juegos', estado: 'Bingo con Modo TV', pendiente: false })
+  t.push({ id: 'juegos', titulo: '🎮 Juegos', estado: 'Bingo · Adivina la marca', pendiente: false })
 
   const total = (r.encargos || []).reduce((s, i) => s + Object.values(i.gastos || {}).reduce((x, g) => x + aCentavos(g), 0), 0)
   t.push({ id: 'cuenta', titulo: 'La cuenta', estado: total ? `${dinero(total)} en gastos` : 'Sin gastos todavía', pendiente: false })

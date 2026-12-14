@@ -1,0 +1,167 @@
+import { useEffect, useMemo, useRef, useState } from 'react'
+import toast from 'react-hot-toast'
+import { X, Lightbulb, SkipForward } from 'lucide-react'
+import { categoria, revelar } from './marcas.js'
+
+// Segundos que le quedan al turno. El anfitrión manda cuántos milisegundos faltaban;
+// cada pantalla cuenta desde que le llegó (así no importa si los relojes no coinciden).
+export function useRestante(s) {
+  const fin = useMemo(() => (s?.turno && !s.pausa ? Date.now() + s.turno.restanMs : null), [s])
+  const [, tic] = useState(0)
+  useEffect(() => {
+    if (!fin) return
+    const t = setInterval(() => tic(x => x + 1), 250)
+    return () => clearInterval(t)
+  }, [fin])
+  if (!s?.turno) return 0
+  if (s.pausa) return Math.ceil(s.turno.restanMs / 1000)
+  return Math.max(0, Math.ceil((fin - Date.now()) / 1000))
+}
+
+export const nombreDe = (s, id) => s.jugadores?.find(j => j.id === id)?.nombre || '¿?'
+
+// Reloj del turno
+export function Reloj({ seg, grande = false }) {
+  const urgente = seg <= 5
+  return (
+    <span className={`inline-grid place-items-center rounded-full font-black tabular-nums ${urgente ? 'bg-rose-600 text-white' : 'bg-[color:var(--sno-acento)] text-[#160a05]'} ${grande ? 'h-40 w-40 text-[72px]' : 'h-16 w-16 text-[28px]'}`}>{seg}</span>
+  )
+}
+
+// Pista en curso: quién la contesta y qué pregunta. A quien contesta le recordamos la marca.
+export function TarjetaPista({ s, yoId, grande = false }) {
+  const p = s.pista
+  if (!p || p.para !== s.turno?.id || s.fase !== 'jugando') return null
+  const contesto = p.de === yoId
+  return (
+    <div className={`rounded-3xl border-2 border-[#f2b134] bg-[#2a2210] p-5 text-[#fbe7b5] ${grande ? 'text-center' : ''}`}>
+      <p className={`flex items-center gap-2 font-bold uppercase tracking-[0.14em] text-[#f2b134] ${grande ? 'justify-center text-2xl' : 'text-[12px]'}`}><Lightbulb size={grande ? 28 : 16} />Pista para {nombreDe(s, p.para)}</p>
+      <p className={`mt-2 font-bold ${grande ? 'text-5xl' : 'text-[20px]'}`}>{contesto ? 'Te toca contestar a vos:' : `Contesta ${nombreDe(s, p.de)}:`}</p>
+      <p className={`mt-1 font-semibold ${grande ? 'text-4xl' : 'text-[17px]'}`}>{p.pregunta}</p>
+      {contesto && <p className="mt-3 rounded-2xl bg-black/30 p-3 text-[15px]">Su marca es <b className="text-[18px] text-white">{revelar(s.marcas[p.para])}</b>. ¡No la digás!</p>}
+    </div>
+  )
+}
+
+// Vista de juego para cualquier jugador (también el anfitrión cuando juega).
+// accion(tipo, datos): 'adivino' {id} · 'pista' · 'pasar'
+export default function PartidaMarca({ s, yoId, accion }) {
+  const [abierto, setAbierto] = useState(null)
+  const seg = useRestante(s)
+  const miTurno = s.fase === 'jugando' && s.turno?.id === yoId
+  const pistaLista = miTurno && s.ronda > s.pistaDesde && s.pistas?.[yoId] !== s.ronda
+  // Aviso con vibración cuando empieza mi turno
+  const avisoPrevio = useRef(s.aviso?.t)
+  useEffect(() => {
+    if (s.aviso && s.aviso.t !== avisoPrevio.current) toast(s.aviso.texto, { id: 'sno-aviso-turno', duration: 3500 })
+    avisoPrevio.current = s.aviso?.t
+  }, [s.aviso])
+  const turnoPrevio = useRef(null)
+  useEffect(() => {
+    if (miTurno && turnoPrevio.current !== s.turno.n) navigator.vibrate?.([120, 80, 120])
+    turnoPrevio.current = s.turno?.n
+  }, [miTurno, s.turno?.n])
+
+  return (
+    <div className="space-y-4">
+      {s.fase === 'jugando' && (
+        <section className={`flex items-center gap-4 rounded-3xl border p-4 ${miTurno ? 'border-[color:var(--sno-acento)] bg-[color:var(--sno-acento-fondo)]' : 'border-slate-200 bg-white'}`}>
+          <Reloj seg={seg} />
+          <div className="min-w-0 flex-1">
+            <p className="text-[12px] font-bold uppercase tracking-[0.14em] text-slate-500">Ronda {s.ronda}{s.pausa ? ' · en pausa' : ''}</p>
+            <p className="text-[24px] font-black leading-tight">{miTurno ? '¡Es tu turno!' : `Turno de ${nombreDe(s, s.turno.id)}`}</p>
+            <p className="text-[14px] text-slate-500">{miTurno ? 'Preguntá cosas de sí o no para descubrir tu marca.' : 'Tocá su nombre para ver su marca y contestale.'}</p>
+          </div>
+        </section>
+      )}
+
+      {miTurno && (
+        <div className="grid grid-cols-2 gap-2">
+          <button onClick={() => accion('pista')} disabled={!pistaLista}
+            className="flex h-14 items-center justify-center gap-2 rounded-2xl border-2 border-[#f2b134] font-bold text-[#f2b134] disabled:border-slate-200 disabled:text-slate-400">
+            <Lightbulb size={18} />{pistaLista ? 'Pedir pista' : s.pistas?.[yoId] === s.ronda ? 'Pista usada' : `Pista desde ronda ${s.pistaDesde + 1}`}
+          </button>
+          <button onClick={() => accion('pasar')} className="flex h-14 items-center justify-center gap-2 rounded-2xl border border-slate-200 font-bold"><SkipForward size={18} />Terminar mi turno</button>
+        </div>
+      )}
+
+      <TarjetaPista s={s} yoId={yoId} />
+
+      {s.fase === 'fin' && <Podio s={s} />}
+
+      <section>
+        <p className="mb-2 flex items-baseline justify-between text-[13px] font-bold text-slate-500">
+          <span>Jugadores · {categoria(s.categoria).nombre}</span>
+          <span>{s.adivinaron.length} de {s.orden.length} adivinaron</span>
+        </p>
+        <div className="grid grid-cols-2 gap-2.5">
+          {s.orden.map(id => {
+            const adivino = s.adivinaron.find(a => a.id === id)
+            const yo = id === yoId
+            const enTurno = s.fase === 'jugando' && s.turno?.id === id
+            const oculto = yo && !adivino && s.fase !== 'fin'
+            return (
+              <button key={id} onClick={() => !oculto && setAbierto(id)} disabled={oculto}
+                className={`relative min-h-[84px] rounded-2xl border-2 p-3 text-left transition active:scale-[0.98] ${enTurno ? 'border-[color:var(--sno-acento)] bg-[color:var(--sno-acento-fondo)]' : 'border-slate-200 bg-white'}`}>
+                {enTurno && <span className="absolute right-2.5 top-2.5 rounded-full bg-[color:var(--sno-acento)] px-2 py-0.5 text-[10px] font-black uppercase text-[#160a05]">En turno</span>}
+                <span className="block pr-14 text-[19px] font-black leading-tight">{yo ? `${nombreDe(s, id)} (vos)` : nombreDe(s, id)}</span>
+                <span className="mt-1 block text-[13px] font-semibold text-slate-500">
+                  {adivino || s.fase === 'fin' ? <>{adivino ? '✅ ' : ''}{revelar(s.marcas[id])}</> : oculto ? '❓ Tu marca es secreta' : 'Tocá para ver su marca'}
+                </span>
+              </button>
+            )
+          })}
+        </div>
+      </section>
+
+      {abierto && <VerMarca s={s} id={abierto} cerrar={() => setAbierto(null)} adivino={() => { accion('adivino', { id: abierto }); setAbierto(null) }} />}
+    </div>
+  )
+}
+
+// La marca de alguien en grande, con «¡Adivinó!» si es su turno
+function VerMarca({ s, id, cerrar, adivino }) {
+  const [seguro, setSeguro] = useState(false)
+  const yaAdivino = s.adivinaron.some(a => a.id === id)
+  const puede = s.fase === 'jugando' && s.turno?.id === id && !yaAdivino
+  useEffect(() => { if (!seguro) return; const t = setTimeout(() => setSeguro(false), 3000); return () => clearTimeout(t) }, [seguro])
+  return (
+    <div className="fixed inset-0 z-40 flex flex-col items-center justify-center bg-[#0e0e0e]/95 p-6 text-center backdrop-blur" onClick={cerrar}>
+      <div className="w-full max-w-sm" onClick={e => e.stopPropagation()}>
+        <p className="text-[15px] font-bold uppercase tracking-[0.18em] text-slate-400">La marca de {nombreDe(s, id)}</p>
+        <p className="mt-4 break-words text-[52px] font-black leading-[0.95] tracking-[-0.03em] text-[color:var(--sno-acento-2)]">{revelar(s.marcas[id])}</p>
+        {puede && (
+          <button onClick={() => (seguro ? adivino() : setSeguro(true))}
+            className={`mt-10 h-16 w-full rounded-2xl text-[20px] font-black ${seguro ? 'bg-emerald-500 text-[#05210f]' : 'bg-[color:var(--sno-acento)] text-[#160a05]'}`}>
+            {seguro ? 'Tocá otra vez para confirmar' : `✅ ¡${nombreDe(s, id)} adivinó!`}
+          </button>
+        )}
+        <button onClick={cerrar} className="mx-auto mt-5 flex items-center gap-1.5 rounded-full border border-white/25 px-5 py-2.5 font-bold text-white"><X size={16} />Cerrar</button>
+      </div>
+    </div>
+  )
+}
+
+export function Podio({ s, grande = false }) {
+  const faltan = s.orden.filter(id => !s.adivinaron.some(a => a.id === id))
+  const medallas = ['🥇', '🥈', '🥉']
+  return (
+    <section className={`rounded-3xl border border-[color:var(--sno-acento)] bg-[color:var(--sno-acento-fondo)] p-5 ${grande ? 'text-3xl' : ''}`}>
+      <p className={`font-black ${grande ? 'text-5xl' : 'text-[24px]'}`}>🏁 Resultados</p>
+      <ol className="mt-3 space-y-1.5">
+        {s.adivinaron.map((a, i) => (
+          <li key={a.id} className="flex items-baseline gap-2">
+            <span className="w-8 shrink-0">{medallas[i] || `${i + 1}.`}</span>
+            <b>{nombreDe(s, a.id)}</b>
+            <span className="text-slate-500">· {revelar(s.marcas[a.id])} · ronda {a.ronda}</span>
+          </li>
+        ))}
+        {faltan.map(id => (
+          <li key={id} className="flex items-baseline gap-2">
+            <span className="w-8 shrink-0">🐢</span><b>{nombreDe(s, id)}</b><span className="text-slate-500">· no adivinó ({revelar(s.marcas[id])})</span>
+          </li>
+        ))}
+      </ol>
+    </section>
+  )
+}

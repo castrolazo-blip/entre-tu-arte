@@ -166,15 +166,12 @@ export default function Anfitrion({ ev }) {
   return (
     <div className="space-y-4">
       <div>
-        <p className="text-[12px] font-bold uppercase tracking-[0.18em] text-[color:var(--sno-acento-2)]">🎮 Juegos</p>
-        <h2 className="mt-1 text-[30px] font-bold leading-tight tracking-[-0.03em]">Bingo «El que se duerme pierde»</h2>
+        <h2 className="text-[30px] font-bold leading-tight tracking-[-0.03em]">Bingo «El que se duerme pierde»</h2>
         <p className="mt-1 text-[15px] text-slate-500">Cada invitado juega desde su teléfono con su enlace (tarjeta «🎮 Juegos»). Si completa la figura y no canta ¡BINGO! a tiempo, pierde.</p>
       </div>
 
       <div className="flex flex-wrap items-center gap-2 text-[13px]">
-        <span className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 font-semibold ${canal.conectado ? 'bg-emerald-50 text-emerald-800' : 'bg-amber-50 text-amber-800'}`}>
-          <span className={`h-2 w-2 rounded-full ${canal.conectado ? 'bg-emerald-500' : 'bg-amber-500'}`} />{canal.conectado ? 'En vivo' : 'Conectando…'}
-        </span>
+        <EnVivo conectado={canal.conectado} />
         <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 px-3 py-1.5 font-semibold"><Users size={14} />{jugadores.length} {jugadores.length === 1 ? 'jugador' : 'jugadores'}</span>
         <ModoTv url={urlTv} />
       </div>
@@ -187,7 +184,15 @@ export default function Anfitrion({ ev }) {
   )
 }
 
-function ModoTv({ url }) {
+export function EnVivo({ conectado }) {
+  return (
+    <span className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 font-semibold ${conectado ? 'bg-emerald-50 text-emerald-800' : 'bg-amber-50 text-amber-800'}`}>
+      <span className={`h-2 w-2 rounded-full ${conectado ? 'bg-emerald-500' : 'bg-amber-500'}`} />{conectado ? 'En vivo' : 'Conectando…'}
+    </span>
+  )
+}
+
+export function ModoTv({ url }) {
   const [ok, setOk] = useState(false)
   async function copiar() {
     try { await navigator.clipboard.writeText(url); setOk(true); setTimeout(() => setOk(false), 2000) }
@@ -201,7 +206,7 @@ function ModoTv({ url }) {
   )
 }
 
-function Opciones({ titulo, valor, opciones, cambiar }) {
+export function Opciones({ titulo, valor, opciones, cambiar }) {
   return (
     <div>
       <p className="mb-2 text-[13px] font-bold text-slate-500">{titulo}</p>

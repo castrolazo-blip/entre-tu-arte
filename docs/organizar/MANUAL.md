@@ -91,6 +91,14 @@ máximo por persona. Base de datos: `supabase/migrations/20261214000000_album_fo
 - **Modo TV:** el enlace «Modo TV» del panel se abre en el navegador de la tele: bola grande, tablero de 75 y los carteles. «Activar voz» hace que la tele cante los números.
 - Funciona en vivo (Supabase Realtime), sin tablas nuevas ni SQL. La partida vive en el teléfono del anfitrión: si recarga la página, sigue donde iba.
 
+## Juegos: Adivina la marca
+
+- En **🎮 Juegos** el organizador elige **Adivina la marca**: categoría (todas, comida y bebida, tecnología, ropa y deporte, autos, de El Salvador), tiempo por turno (20, 30, 45 o 60 s) y desde qué ronda se puede pedir pista (3, 5 o 7). Si también juega, elige «Sí, juego como …» y en su pantalla no ve su marca.
+- Cada jugador recibe una marca secreta. En su teléfono ve el tablero con los nombres de todos: tocar un nombre muestra esa marca en grande; la suya dice «❓ Tu marca es secreta».
+- En su turno pregunta cosas de sí o no. Cuando acierta, cualquiera abre su nombre y toca «✅ ¡Adivinó!» dos veces; sale el cartel para todos y el turno pasa.
+- **Pista:** después de las rondas elegidas (5 por defecto), en su turno puede pedir una pista por ronda. La app sortea la pregunta y quién la contesta; esa persona ve la marca en su pantalla. El turno se alarga para escuchar la respuesta.
+- Termina cuando queda uno sin adivinar. La TV muestra el turno, el reloj, la pista y los que ya adivinaron, nunca la marca de quien está jugando.
+
 ## Privacidad
 `sno_bloqueos` y `sno_votos` no tienen ninguna regla de lectura: nadie los lee directamente, ni siquiera el
 administrador. Cada participante recibe solo lo suyo y el administrador solo conteos (cuántos pueden cada día,

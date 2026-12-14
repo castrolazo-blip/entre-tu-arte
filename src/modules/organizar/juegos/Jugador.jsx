@@ -4,6 +4,8 @@ import { Loader2 } from 'lucide-react'
 import { carton, modo, letra } from './bingo.js'
 import { useCanalJuego } from './canal.js'
 import { Bola, Carton, MiniFigura, Cartel } from './piezas.jsx'
+import PartidaMarca from './JuegoMarca.jsx'
+import { categoria } from './marcas.js'
 
 // Estado del juego que manda el anfitrión (para invitados y la TV)
 export function useEstadoJuego(eventoId, extra = {}) {
@@ -44,15 +46,25 @@ export default function Jugador({ ev }) {
   }, [yo, canal])
 
   if (!yo) return <p className="rounded-2xl border border-slate-200 p-5 text-center text-slate-500">No encontramos tu lugar en este evento.</p>
+  const marca = s?.juego === 'marca'
+  if (marca && s.fase !== 'config') {
+    return (
+      <>
+        <PartidaMarca s={s} yoId={yo.id} accion={(tipo, datos = {}) => canal.enviar('accion', { tipo, de: yo.id, ...datos })} />
+        <Cartel banner={s.banner} />
+      </>
+    )
+  }
   if (!s || s.fase === 'config') {
     return (
       <div className="rounded-3xl border border-slate-200 bg-white p-6 text-center">
-        <p className="text-[48px]">🎱</p>
-        <p className="mt-2 text-[24px] font-bold">Bingo «El que se duerme pierde»</p>
+        <p className="text-[48px]">{marca ? '🏷️' : s ? '🎱' : '🎮'}</p>
+        <p className="mt-2 text-[24px] font-bold">{marca ? 'Adivina la marca' : s ? 'Bingo «El que se duerme pierde»' : 'Juegos'}</p>
         <p className="mt-2 text-[15px] text-slate-500">
           {!s && !esperando ? <Loader2 className="mx-auto animate-spin" /> : s ? `Ya estás en la sala, ${yo.nombre}. Esperá a que el anfitrión empiece.` : 'El anfitrión todavía no abrió el juego. Quedate en esta pantalla: se abre solo.'}
         </p>
-        {s && <Reglas s={s} />}
+        {s && !marca && <Reglas s={s} />}
+        {marca && <p className="mt-5 rounded-2xl bg-slate-50 p-4 text-left text-[14px] text-slate-600">Vas a tener una marca secreta ({categoria(s.categoria).nombre.toLowerCase()}): todos la ven menos vos. En tu turno ({s.turnoSeg} s) preguntá cosas de sí o no. Después de {s.pistaDesde} rondas podés pedir una pista.</p>}
       </div>
     )
   }

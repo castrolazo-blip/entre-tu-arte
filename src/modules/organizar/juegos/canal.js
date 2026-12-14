@@ -13,7 +13,7 @@ export function useCanalJuego(eventoId, handlers) {
   useEffect(() => {
     if (!eventoId) return
     const ch = supabase.channel(`sno-juego-${eventoId}`, { config: { broadcast: { self: false } } })
-    for (const ev of ['estado', 'hola', 'bingo', 'pedir', 'aviso']) {
+    for (const ev of ['estado', 'hola', 'bingo', 'pedir', 'aviso', 'accion']) {
       ch.on('broadcast', { event: ev }, ({ payload }) => ref.current[ev]?.(payload || {}))
     }
     ch.subscribe(s => {

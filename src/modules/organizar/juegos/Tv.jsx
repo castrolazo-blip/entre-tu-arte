@@ -6,6 +6,8 @@ import { modo, letra } from './bingo.js'
 import { hablar, textoBola } from './canal.js'
 import { useEstadoJuego } from './Jugador.jsx'
 import { Bola, Tablero, MiniFigura, Cartel } from './piezas.jsx'
+import { useRestante, nombreDe, Reloj, TarjetaPista, Podio } from './JuegoMarca.jsx'
+import { categoria, revelar } from './marcas.js'
 
 // Modo TV: se abre en el navegador de la tele (o una compu conectada). Solo mira y, si querés, canta.
 export default function Tv() {
@@ -19,6 +21,15 @@ export default function Tv() {
 
   const { estado: s, canal } = useEstadoJuego(eventoId, {
     estado: e => {
+      if (e.juego === 'marca') {
+        if (sonidoRef.current) {
+          if (e.banner && e.banner.t !== previo.current.banner) hablar(e.banner.titulo, 'mujer')
+          else if (e.turno && e.turno.n !== previo.current.turno) hablar(`Turno de ${nombreDe(e, e.turno.id)}`, 'mujer')
+          else if (e.pista && e.pista.t !== previo.current.pista) hablar(`Pista. Contesta ${nombreDe(e, e.pista.de)}: ${e.pista.pregunta}`, 'mujer')
+        }
+        previo.current = { banner: e.banner?.t || null, turno: e.turno?.n, pista: e.pista?.t }
+        return
+      }
       const ultimo = e.cantados?.[e.cantados.length - 1]
       if (sonidoRef.current && e.voz !== 'no') {
         if (e.banner && e.banner.t !== previo.current.banner) hablar(e.banner.tipo === 'gano' ? `¡Bingo! ${e.banner.titulo}` : e.banner.titulo, e.voz)
@@ -46,6 +57,7 @@ export default function Tv() {
       </header>
 
       {!eventoId ? <p className="m-auto text-xl text-slate-500">Falta el evento en el enlace.</p>
+        : s?.juego === 'marca' ? <TvMarca s={s} />
         : !s || s.fase === 'config' ? (
           <div className="m-auto text-center">
             <p className="text-[110px] leading-none">🎱</p>
@@ -70,6 +82,46 @@ export default function Tv() {
           </div>
         )}
       {s && <Cartel banner={s.banner} premio={s.premio} cerrable={false} grande />}
+    </div>
+  )
+}
+
+// Adivina la marca en la tele: turno, reloj, pista y quiénes ya adivinaron (nunca la marca de quien juega)
+function TvMarca({ s }) {
+  const seg = useRestante(s)
+  if (s.fase === 'config') {
+    return (
+      <div className="m-auto text-center">
+        <p className="text-[110px] leading-none">🏷️</p>
+        <h1 className="mt-6 text-[64px] font-black leading-none tracking-[-0.04em]">Adivina la marca</h1>
+        <p className="mt-3 text-[30px] font-bold text-[color:var(--sno-acento-2)]">{categoria(s.categoria).nombre}</p>
+        <p className="mt-8 text-2xl text-slate-500">Abrí tu enlace en el teléfono y tocá <b className="text-white">🎮 Juegos</b></p>
+        {s.jugadores?.length > 0 && <p className="mx-auto mt-6 max-w-4xl text-xl text-slate-400">En la sala: {s.jugadores.map(j => j.nombre).join(' · ')}</p>}
+      </div>
+    )
+  }
+  return (
+    <div className="mt-6 grid flex-1 items-center gap-10 lg:grid-cols-[1fr,1fr]">
+      <div className="space-y-8 text-center">
+        {s.fase === 'jugando' ? <>
+          <p className="text-3xl font-bold uppercase tracking-[0.18em] text-slate-500">Ronda {s.ronda}{s.pausa ? ' · pausa' : ''}</p>
+          <p className="text-[88px] font-black leading-none tracking-[-0.04em]">Turno de {nombreDe(s, s.turno.id)}</p>
+          <Reloj seg={seg} grande />
+          <TarjetaPista s={s} grande />
+        </> : <Podio s={s} grande />}
+      </div>
+      <div className="grid grid-cols-2 gap-4">
+        {s.orden.map(id => {
+          const a = s.adivinaron.find(x => x.id === id)
+          const turno = s.fase === 'jugando' && s.turno?.id === id
+          return (
+            <div key={id} className={`rounded-3xl border-4 p-5 ${turno ? 'border-[color:var(--sno-acento)] bg-[color:var(--sno-acento-fondo)]' : 'border-white/10'}`}>
+              <p className="text-4xl font-black">{nombreDe(s, id)}</p>
+              <p className="mt-1 text-2xl text-slate-400">{a ? `✅ ${revelar(s.marcas[id])}` : s.fase === 'fin' ? `🐢 ${revelar(s.marcas[id])}` : turno ? '🤔 Preguntando…' : '❓'}</p>
+            </div>
+          )
+        })}
+      </div>
     </div>
   )
 }
