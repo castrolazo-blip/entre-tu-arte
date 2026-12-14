@@ -102,7 +102,7 @@ máximo por persona. Base de datos: `supabase/migrations/20261214000000_album_fo
 ## Juegos: El impostor
 
 - Categorías: Lugares de El Salvador, Comidas, Personajes famosos, Objetos, Situaciones comprometedoras, Solo para adultos o todas mezcladas. Tiempo por pista (10, 15 o 20 s) y vueltas antes de votar (1, 2 o 3). Mínimo 3 jugadores.
-- Todos ven la misma palabra (tapada hasta que la tocan) menos uno, que ve «🤫 Sos el impostor» y la categoría.
+- Todos ven la misma palabra (tapada hasta que la tocan) menos uno, que ve «🤫 Sos el impostor», la categoría y una **idea vaga** (por ejemplo «Algo que suena» para «Guitarra»; se puede apagar en la configuración).
 - Por turnos, cada uno dice una pista en voz alta; puede escribirla si quiere y toca «Listo».
 - Después todos votan en su teléfono (nadie ve a quién votó cada uno hasta el final). Empate o inocente expulsado: gana el impostor. Si descubren al impostor, tiene 20 s para elegir la palabra entre 6 opciones; si acierta, se salva.
 - Marcador de la noche: el grupo suma 1 punto cada uno cuando gana; el impostor suma 3.

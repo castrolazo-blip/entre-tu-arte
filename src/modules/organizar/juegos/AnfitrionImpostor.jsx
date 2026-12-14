@@ -12,7 +12,7 @@ import { ModoTv, Opciones, EnVivo, PreguntaTv, TambienJuego, ModoPrueba } from '
 
 const VOTO_SEG = 40
 const ULTIMA_SEG = 20
-const INICIAL = { juego: 'impostor', fase: 'config', categoria: 'todas', pistaSeg: 15, vueltas: 2, tv: false, vozAqui: true, yo: '', jugadores: {}, marcador: {} }
+const INICIAL = { juego: 'impostor', fase: 'config', categoria: 'todas', pistaSeg: 15, vueltas: 2, conIdea: true, tv: false, vozAqui: true, yo: '', jugadores: {}, marcador: {} }
 
 function publico(g) {
   const turno = g.turno && { id: g.turno.id, n: g.turno.n, restanMs: Math.max(0, g.turno.hasta - Date.now()) }
@@ -21,6 +21,7 @@ function publico(g) {
     jugadores: Object.entries(g.jugadores).map(([id, j]) => ({ id, nombre: j.nombre, bot: esBot(id) })),
     hayBots: Object.keys(g.jugadores).some(esBot), orden: g.orden || [], vuelta: g.vuelta, turno, pistas: g.pistas || [],
     votaron: Object.keys(g.votos || {}), palabra: g.palabra ? ocultar(g.palabra.p) : '', catPalabra: g.palabra?.cat || '',
+    idea: g.palabra && g.conIdea !== false ? ocultar(g.palabra.idea) : '',
     impostor: g.impostor ? ocultar(g.impostor) : '', opciones: g.fase === 'ultima' ? g.opciones : [],
     resultado: g.fase === 'fin' ? g.resultado : null, marcador: g.marcador || {}, banner: g.banner || null,
   }
@@ -153,7 +154,7 @@ export default function AnfitrionImpostor({ ev, invitados }) {
     limpiar()
     Object.assign(x, {
       fase: 'pistas', partida: semillaMarca(), orden: barajar(ids), idx: 0, vuelta: 1, pistas: [], votos: {}, banner: null,
-      palabra: { p: w.p, c: w.c, cat: cat.nombre }, impostor: alAzar(ids), resultado: null, turno: null,
+      palabra: { p: w.p, c: w.c, idea: w.idea, cat: cat.nombre }, impostor: alAzar(ids), resultado: null, turno: null,
     })
     nuevoTurno()
     listo()
@@ -196,6 +197,8 @@ export default function AnfitrionImpostor({ ev, invitados }) {
             <Opciones titulo="Categoría" valor={s.categoria} opciones={[TODAS_IMPOSTOR, ...CATEGORIAS_IMPOSTOR].map(c => [c.id, c.nombre])} cambiar={v => cambiar(x => { x.categoria = v })} />
             <Opciones titulo="Tiempo para cada pista" valor={s.pistaSeg} opciones={[[10, '10 s'], [15, '15 s'], [20, '20 s']]} cambiar={v => cambiar(x => { x.pistaSeg = v })} />
             <Opciones titulo="Vueltas de pistas antes de votar" valor={s.vueltas} opciones={[[1, '1 vuelta'], [2, '2 vueltas'], [3, '3 vueltas']]} cambiar={v => cambiar(x => { x.vueltas = v })} />
+            <Opciones titulo="Idea vaga para el impostor" valor={s.conIdea !== false} opciones={[[true, 'Sí, una pista general'], [false, 'No, solo la categoría']]} cambiar={v => cambiar(x => { x.conIdea = v })} />
+            <p className="-mt-3 text-[12px] text-slate-500">Ejemplo: si la palabra es «Guitarra», el impostor ve «Algo que suena».</p>
             <TambienJuego s={s} cambiar={cambiar} invitados={invitados} nota="Si jugás, tu palabra aparece tapada aquí mismo." />
             <ModoPrueba s={s} cambiar={cambiar} />
           </section>

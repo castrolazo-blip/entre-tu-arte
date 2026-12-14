@@ -28,7 +28,7 @@ function Resultado({ s, grande = false }) {
   return (
     <section className={`rounded-3xl border p-5 ${r.ganador === 'grupo' ? 'border-emerald-500/50 bg-emerald-50' : 'border-rose-500/50 bg-rose-50'} ${grande ? 'text-center' : ''}`}>
       <p className={`font-black ${grande ? 'text-6xl' : 'text-[26px]'}`}>{r.ganador === 'grupo' ? '🎉 Ganó el grupo' : '🕵️ Ganó el impostor'}</p>
-      <p className={`mt-2 ${grande ? 'text-3xl' : 'text-[16px]'}`}>La palabra era <b>«{revelar(s.palabra)}»</b>. El impostor: <b>{nombreDe(s, imp)}</b>.</p>
+      <p className={`mt-2 ${grande ? 'text-3xl' : 'text-[16px]'}`}>La palabra era <b>«{revelar(s.palabra)}»</b>. El impostor: <b>{nombreDe(s, imp)}</b>{s.idea ? <>, que solo sabía «{revelar(s.idea)}»</> : null}.</p>
       {r.votos && Object.keys(r.votos).length > 0 && (
         <div className={`mt-3 grid gap-1 ${grande ? 'text-2xl' : 'text-[14px]'} text-slate-600`}>
           {Object.entries(r.votos).map(([de, a]) => <span key={de}>{nombreDe(s, de)} votó por <b>{nombreDe(s, a)}</b>{a === imp ? ' ✓' : ''}</span>)}
@@ -61,7 +61,8 @@ export default function PartidaImpostor({ s, yoId, accion, puedeVerSecreto = fal
             <span className="block">
               <span className="block text-[46px] leading-none">🤫</span>
               <span className="mt-2 block text-[28px] font-black">Sos el impostor</span>
-              <span className="mt-1 block text-[15px] text-slate-500">Categoría: <b>{s.catPalabra}</b>. Disimulá y adiviná la palabra.</span>
+              {s.idea && <span className="mx-auto mt-3 block max-w-xs rounded-2xl bg-[color:var(--sno-acento-fondo)] px-4 py-3 text-[18px] font-bold text-[color:var(--sno-acento-2)]">💡 Idea vaga: {revelar(s.idea)}</span>}
+              <span className="mt-2 block text-[15px] text-slate-500">Categoría: <b>{s.catPalabra}</b>. Disimulá y adiviná la palabra.</span>
               <span className="mt-3 flex items-center justify-center gap-1.5 text-[13px] text-slate-400"><EyeOff size={14} />Tocá para tapar</span>
             </span>
           ) : (
