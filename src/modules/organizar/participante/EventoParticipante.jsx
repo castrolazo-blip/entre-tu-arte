@@ -14,6 +14,7 @@ import RifasParticipante from './RifasParticipante.jsx'
 import AlbumParticipante from './AlbumParticipante.jsx'
 import Camara from './Camara.jsx'
 import Jugador from '../juegos/Jugador.jsx'
+import { ResumenMio } from '../juegos/Resumen.jsx'
 import { bloquear, desbloquear, marcarListo, votar, mensajeError, subirFotoAlbum } from '../servicio.js'
 import { fechasEvento, periodo, horario, fechaLarga, fechaCorta, choca, textoBloqueo, enlaceGoogle, descargarIcs, hhmm } from '../fechas.js'
 
@@ -48,7 +49,7 @@ export default function EventoParticipante({ ev, token, bloqueos, hoy, deseo, ot
         {seccion === 'cuenta' && <GastosParticipante ev={ev} />}
         {seccion === 'rifa' && <RifasParticipante ev={ev} />}
         {seccion === 'album' && ev.fotos_max && <AlbumParticipante ev={ev} token={token} recargar={recargar} />}
-        {seccion === 'juegos' && <Jugador ev={ev} />}
+        {seccion === 'juegos' && <><Jugador ev={ev} /><div className="mt-4"><ResumenMio ev={ev} token={token} /></div></>}
         {seccion === 'amigo' && ev.amigo && <AmigoParticipante s={ev.amigo} token={token} deseo={deseo} recargar={recargar} />}
       </div>
     )
@@ -153,7 +154,7 @@ function tarjetas(ev) {
     t.push({ id: 'album', titulo: 'Álbum del evento', estado: fotos.length ? `${fotos.length} ${fotos.length === 1 ? 'foto' : 'fotos'}` : 'Todavía sin fotos', pendiente: false })
   }
 
-  t.push({ id: 'juegos', titulo: '🎮 Juegos', estado: 'Bingo · Adivina la marca', pendiente: false })
+  t.push({ id: 'juegos', titulo: '🎮 Juegos', estado: 'Bingo, marca, impostor, rápido · ranking', pendiente: false })
 
   const r = calcularReparto((ev.reparto || []).map(p => ({ ...p, pagado: Number(p.pagado) })))
   if (r.total) {

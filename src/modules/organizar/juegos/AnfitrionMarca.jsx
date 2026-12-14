@@ -7,6 +7,7 @@ import { Cartel } from './piezas.jsx'
 import PartidaMarca from './JuegoMarca.jsx'
 import { ModoTv, Opciones, EnVivo, PreguntaTv, TambienJuego, ModoPrueba } from './Anfitrion.jsx'
 import { esBot, azar, entre, acierta, pistaDeBot } from './bots.js'
+import { useRegistrarPartida } from './registro.js'
 
 const INICIAL = { juego: 'marca', fase: 'config', categoria: 'todas', turnoSeg: 30, pistaDesde: 5, yo: '', jugadores: {}, tv: false, vozAqui: true }
 const clave = id => `sno-marca-${id}`
@@ -184,6 +185,7 @@ export default function AnfitrionMarca({ ev, invitados }) {
   }, [])
 
   const s = g.current
+  useRegistrarPartida(ev, s)
   const dicho = useRef({ turno: s.turno?.n, banner: s.banner?.t, pista: s.pista?.t })
   useEffect(() => {
     const d = dicho.current

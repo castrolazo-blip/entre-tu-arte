@@ -123,6 +123,15 @@ máximo por persona. Base de datos: `supabase/migrations/20261214000000_album_fo
 - **Adivina la marca:** los bots toman su turno solos, piden pista y adivinan con más chance a medida que pasan las rondas. Como no pueden contestarte de viva voz, en tu turno escribís tu respuesta y la app te dice si acertaste. Si una pista le toca a un bot, te da la inicial y el número de letras.
 - Quitá los bots con «Quitar los jugadores de prueba» antes de jugar en serio.
 
+## Juegos: resumen de la noche y ranking
+Requiere ejecutar una vez `supabase/migrations/20261215000000_juegos_ranking.sql` en el SQL Editor.
+Cada partida que termina (Bingo con ganador, Marca, Impostor, Más rápido) se guarda sola desde el panel.
+Las partidas con bots (modo prueba) no cuentan. Puntos: ganar 5, segundo 3, tercero 1 (Marca y Más rápido);
+Bingo 5 al ganador; Impostor: 3 al impostor si gana, 1 a cada uno del grupo si lo descubren.
+En la sección Juegos (panel e invitados) está «🏆 Resumen y ranking»: **Esta noche** (ranking y cada partida
+con sus ganadores) e **Histórico** (todas las noches; cada invitado ve las noches donde estuvo invitado).
+«Enviar resumen al grupo» arma el mensaje para WhatsApp.
+
 ## Privacidad
 `sno_bloqueos` y `sno_votos` no tienen ninguna regla de lectura: nadie los lee directamente, ni siquiera el
 administrador. Cada participante recibe solo lo suyo y el administrador solo conteos (cuántos pueden cada día,
