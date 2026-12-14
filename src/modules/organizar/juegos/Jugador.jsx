@@ -5,6 +5,10 @@ import { carton, modo, letra } from './bingo.js'
 import { useCanalJuego } from './canal.js'
 import { Bola, Carton, MiniFigura, Cartel, Tablero } from './piezas.jsx'
 import PartidaMarca from './JuegoMarca.jsx'
+import PartidaImpostor from './JuegoImpostor.jsx'
+import PartidaRapido from './JuegoRapido.jsx'
+import { categoriaImpostor } from './impostor.js'
+import { categoriaRapido } from './rapido.js'
 import { categoria } from './marcas.js'
 
 // Estado del juego que manda el anfitrión (para invitados y la TV)
@@ -46,29 +50,38 @@ export default function Jugador({ ev }) {
   }, [yo, canal])
 
   if (!yo) return <p className="rounded-2xl border border-slate-200 p-5 text-center text-slate-500">No encontramos tu lugar en este evento.</p>
-  const marca = s?.juego === 'marca'
-  if (marca && s.fase !== 'config') {
+  const accion = (tipo, datos = {}) => canal.enviar('accion', { tipo, de: yo.id, ...datos })
+  const Vista = { marca: PartidaMarca, impostor: PartidaImpostor, rapido: PartidaRapido }[s?.juego]
+  if (Vista && s.fase !== 'config') {
     return (
       <>
-        <PartidaMarca s={s} yoId={yo.id} accion={(tipo, datos = {}) => canal.enviar('accion', { tipo, de: yo.id, ...datos })} />
+        <Vista s={s} yoId={yo.id} accion={accion} />
         <Cartel banner={s.banner} />
       </>
     )
   }
+  const info = s && INFO[s.juego || 'bingo']
   if (!s || s.fase === 'config') {
     return (
       <div className="rounded-3xl border border-slate-200 bg-white p-6 text-center">
-        <p className="text-[48px]">{marca ? '🏷️' : s ? '🎱' : '🎮'}</p>
-        <p className="mt-2 text-[24px] font-bold">{marca ? 'Adivina la marca' : s ? 'Bingo «El que se duerme pierde»' : 'Juegos'}</p>
+        <p className="text-[48px]">{info?.emoji || '🎮'}</p>
+        <p className="mt-2 text-[24px] font-bold">{info?.titulo || 'Juegos'}</p>
         <p className="mt-2 text-[15px] text-slate-500">
           {!s && !esperando ? <Loader2 className="mx-auto animate-spin" /> : s ? `Ya estás en la sala, ${yo.nombre}. Esperá a que el anfitrión empiece.` : 'El anfitrión todavía no abrió el juego. Quedate en esta pantalla: se abre solo.'}
         </p>
-        {s && !marca && <Reglas s={s} />}
-        {marca && <p className="mt-5 rounded-2xl bg-slate-50 p-4 text-left text-[14px] text-slate-600">Vas a tener una marca secreta ({categoria(s.categoria).nombre.toLowerCase()}): todos la ven menos vos. En tu turno ({s.turnoSeg} s) preguntá cosas de sí o no. Después de {s.pistaDesde} rondas podés pedir una pista.</p>}
+        {info?.reglas ? <p className="mt-5 rounded-2xl bg-slate-50 p-4 text-left text-[14px] text-slate-600">{info.reglas(s)}</p> : s && <Reglas s={s} />}
       </div>
     )
   }
   return <PartidaBingo s={s} yo={yo} canal={canal} />
+}
+
+// Pantalla de espera de cada juego
+const INFO = {
+  bingo: { emoji: '🎱', titulo: 'Bingo «El que se duerme pierde»' },
+  marca: { emoji: '🏷️', titulo: 'Adivina la marca', reglas: s => `Vas a tener una marca secreta (${categoria(s.categoria).nombre.toLowerCase()}): todos la ven menos vos. En tu turno (${s.turnoSeg} s) preguntá cosas de sí o no. Después de ${s.pistaDesde} rondas podés pedir una pista.` },
+  impostor: { emoji: '🕵️', titulo: 'El impostor', reglas: s => `Todos van a ver la misma palabra (${categoriaImpostor(s.categoria).nombre.toLowerCase()}) menos uno: el impostor. En tu turno decí una pista de una palabra (${s.pistaSeg} s). Después de ${s.vueltas} ${s.vueltas === 1 ? 'vuelta' : 'vueltas'}, todos votan quién disimula.` },
+  rapido: { emoji: '⚡', titulo: 'El más rápido', reglas: s => `${s.cantidad} preguntas de ${categoriaRapido(s.categoria).nombre.toLowerCase()}, ${s.seg} s cada una. Acertar da 500 puntos y hasta 500 más por rapidez.` },
 }
 
 function Reglas({ s }) {
