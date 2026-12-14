@@ -3,7 +3,7 @@ import toast from 'react-hot-toast'
 import { Loader2 } from 'lucide-react'
 import { carton, modo, letra } from './bingo.js'
 import { useCanalJuego } from './canal.js'
-import { Bola, Carton, MiniFigura, Cartel } from './piezas.jsx'
+import { Bola, Carton, MiniFigura, Cartel, Tablero } from './piezas.jsx'
 import PartidaMarca from './JuegoMarca.jsx'
 import { categoria } from './marcas.js'
 
@@ -129,6 +129,12 @@ function Partida({ s, yo, canal }) {
       {dormido && jugando && <p className="rounded-2xl bg-[#232859] p-3 text-center text-[14px] font-bold text-[#d6d9ff]">😴 Te dormiste: esta partida ya no podés ganar. ¡Atento a la próxima!</p>}
 
       <Carton cart={cart} marcas={marcas} tocar={tocar} bloqueado={castigado || !jugando} />
+      {!s.tv && s.cantados.length > 0 && (
+        <details className="rounded-2xl border border-slate-200 bg-white p-3">
+          <summary className="cursor-pointer text-[14px] font-bold">Ver los {s.cantados.length} números que salieron</summary>
+          <div className="mt-3"><Tablero cantados={s.cantados} /></div>
+        </details>
+      )}
 
       {jugando ? (
         <button onClick={bingo} disabled={castigado || dormido}

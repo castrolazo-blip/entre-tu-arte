@@ -1,13 +1,13 @@
 import { useEffect, useReducer, useRef } from 'react'
-import { Play, Pause, SkipForward, Square, RotateCcw, Users } from 'lucide-react'
+import { Play, Pause, SkipForward, Square, RotateCcw, Users, Volume2, VolumeX } from 'lucide-react'
 import { ui } from '../marca.jsx'
 import { CATEGORIAS, TODAS, PREGUNTAS_PISTA, FRASES_ULTIMO, alAzar, barajar, repartir, ocultar, semillaMarca } from './marcas.js'
-import { useCanalJuego } from './canal.js'
+import { useCanalJuego, hablar } from './canal.js'
 import { Cartel } from './piezas.jsx'
 import PartidaMarca from './JuegoMarca.jsx'
 import { ModoTv, Opciones, EnVivo } from './Anfitrion.jsx'
 
-const INICIAL = { juego: 'marca', fase: 'config', categoria: 'todas', turnoSeg: 30, pistaDesde: 5, yo: '', jugadores: {} }
+const INICIAL = { juego: 'marca', fase: 'config', categoria: 'todas', turnoSeg: 30, pistaDesde: 5, yo: '', jugadores: {}, tv: false, vozAqui: true }
 const clave = id => `sno-marca-${id}`
 function leer(id) {
   try { const g = JSON.parse(localStorage.getItem(clave(id))); if (g?.fase) return g } catch { /* sin memoria */ }
@@ -18,7 +18,7 @@ const primerNombre = s => (s || '').trim().split(/\s+/)[0] || 'Alguien'
 function publico(g) {
   const turno = g.turno && { id: g.turno.id, n: g.turno.n, restanMs: g.pausa != null ? g.pausa : Math.max(0, g.turno.hasta - Date.now()) }
   return {
-    juego: 'marca', partida: g.partida, fase: g.fase, categoria: g.categoria, turnoSeg: g.turnoSeg, pistaDesde: g.pistaDesde,
+    juego: 'marca', partida: g.partida, fase: g.fase, categoria: g.categoria, turnoSeg: g.turnoSeg, pistaDesde: g.pistaDesde, tv: !!g.tv,
     ronda: g.ronda, orden: g.orden || [], adivinaron: g.adivinaron || [], turno, pausa: g.pausa != null, pista: g.pista || null,
     pistas: g.pistas || {}, banner: g.banner || null, aviso: g.aviso || null,
     marcas: Object.fromEntries(Object.entries(g.marcas || {}).map(([id, m]) => [id, ocultar(m)])),
@@ -150,6 +150,16 @@ export default function AnfitrionMarca({ ev, invitados }) {
   }, [])
 
   const s = g.current
+  const dicho = useRef({ turno: s.turno?.n, banner: s.banner?.t, pista: s.pista?.t })
+  useEffect(() => {
+    const d = dicho.current
+    if (s.fase !== 'config' && s.vozAqui !== false) {
+      if (s.banner && s.banner.t !== d.banner) hablar(`${s.banner.titulo} ${s.banner.frase || ''}`, 'mujer')
+      else if (s.pista && s.pista.t !== d.pista) hablar(`Pista para ${nombre(s.pista.para)}. Contesta ${nombre(s.pista.de)}: ${s.pista.pregunta}`, 'mujer')
+      else if (s.fase === 'jugando' && s.turno && s.turno.n !== d.turno) hablar(`Turno de ${nombre(s.turno.id)}`, 'mujer')
+    }
+    dicho.current = { turno: s.turno?.n, banner: s.banner?.t, pista: s.pista?.t }
+  })
   const jugadores = Object.entries(s.jugadores)
   const urlTv = `${window.location.origin}${import.meta.env.BASE_URL}organizar/tv?e=${ev.id}`
   const vista = s.fase !== 'config' ? publico(s) : null
@@ -163,7 +173,7 @@ export default function AnfitrionMarca({ ev, invitados }) {
       <div className="flex flex-wrap items-center gap-2 text-[13px]">
         <EnVivo conectado={canal.conectado} />
         <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 px-3 py-1.5 font-semibold"><Users size={14} />{jugadores.length} {jugadores.length === 1 ? 'jugador' : 'jugadores'}</span>
-        <ModoTv url={urlTv} />
+        {s.tv && <ModoTv url={urlTv} />}
       </div>
 
       {s.fase === 'config' ? (
@@ -172,6 +182,8 @@ export default function AnfitrionMarca({ ev, invitados }) {
             <Opciones titulo="Categoría de marcas" valor={s.categoria} opciones={[TODAS, ...CATEGORIAS].map(c => [c.id, c.nombre])} cambiar={v => cambiar(x => { x.categoria = v })} />
             <Opciones titulo="Tiempo por turno" valor={s.turnoSeg} opciones={[[20, '20 s'], [30, '30 s'], [45, '45 s'], [60, '60 s']]} cambiar={v => cambiar(x => { x.turnoSeg = v })} />
             <Opciones titulo="Pista: se puede pedir después de" valor={s.pistaDesde} opciones={[[3, '3 rondas'], [5, '5 rondas'], [7, '7 rondas']]} cambiar={v => cambiar(x => { x.pistaDesde = v })} />
+            <Opciones titulo="¿Hay TV?" valor={!!s.tv} opciones={[[false, 'Sin TV'], [true, 'Con TV']]} cambiar={v => cambiar(x => { x.tv = v; if (!v) x.vozAqui = true })} />
+            <p className="-mt-3 text-[12px] text-slate-500">{s.tv ? 'Abrí «Modo TV» en la tele: muestra el turno, el reloj y la pista (nunca la marca de quien juega).' : 'Todo se ve en los teléfonos y el tuyo anuncia en voz alta los turnos, las pistas y quién adivinó.'}</p>
             <label className="block">
               <span className="mb-2 block text-[13px] font-bold text-slate-500">¿Vos también jugás?</span>
               <select className={ui.campo} value={s.yo} onChange={e => cambiar(x => { x.yo = e.target.value })}>
@@ -192,6 +204,7 @@ export default function AnfitrionMarca({ ev, invitados }) {
         <>
           {s.fase === 'jugando' && (
             <div className="flex flex-wrap gap-2">
+              <button onClick={() => cambiar(x => { x.vozAqui = !x.vozAqui })} className={ui.btnMini}>{s.vozAqui ? <><Volume2 size={14} />Voz aquí: sí</> : <><VolumeX size={14} />Voz aquí: no</>}</button>
               <button onClick={pausar} className={ui.btnMini}>{s.pausa != null ? <><Play size={14} />Seguir</> : <><Pause size={14} />Pausar</>}</button>
               <button onClick={() => accion('pasar', {})} className={ui.btnMini}><SkipForward size={14} />Pasar turno</button>
               <button onClick={() => window.confirm('¿Terminar el juego ahora?') && cambiar(() => terminar())} className={ui.btnMini}><Square size={13} />Terminar</button>

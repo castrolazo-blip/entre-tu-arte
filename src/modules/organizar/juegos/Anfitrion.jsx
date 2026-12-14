@@ -9,7 +9,7 @@ import { Bola, Tablero, MiniFigura, Cartel } from './piezas.jsx'
 // Margen por la demora de la red: el aviso del invitado tarda un poco en llegar
 const MARGEN_RED = 800
 const CONFIG_INICIAL = {
-  modo: 'horizontal', premio: '', velocidad: 5, auto: false, voz: 'mujer', vozAqui: true,
+  modo: 'horizontal', premio: '', velocidad: 5, auto: false, voz: 'mujer', vozAqui: true, tv: false,
   ventanaSeg: 5, castigo: true, frasesDormido: '', frasesFalso: '',
 }
 
@@ -24,7 +24,7 @@ function publico(g) {
   return {
     juego: 'bingo', partida: g.partida, fase: g.fase, modo: g.modo, premio: g.premio, semilla: g.semilla,
     cantados: g.cantados, ganador: g.ganador || null, banner: g.banner || null, castigados: g.castigados || {},
-    dormidos: Object.keys(g.dormidos || {}), voz: g.voz, velocidad: g.velocidad, auto: g.auto,
+    dormidos: Object.keys(g.dormidos || {}), voz: g.voz, tv: !!g.tv, velocidad: g.velocidad, auto: g.auto,
     jugadores: Object.entries(g.jugadores || {}).map(([id, j]) => ({ id, nombre: j.nombre })),
   }
 }
@@ -173,7 +173,7 @@ export default function Anfitrion({ ev }) {
       <div className="flex flex-wrap items-center gap-2 text-[13px]">
         <EnVivo conectado={canal.conectado} />
         <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 px-3 py-1.5 font-semibold"><Users size={14} />{jugadores.length} {jugadores.length === 1 ? 'jugador' : 'jugadores'}</span>
-        <ModoTv url={urlTv} />
+        {s.tv && <ModoTv url={urlTv} />}
       </div>
 
       {s.fase === 'config' && <Configurar s={s} cambiar={cambiar} empezar={empezar} jugadores={jugadores} />}
@@ -245,6 +245,8 @@ function Configurar({ s, cambiar, empezar, jugadores }) {
         </label>
         <Opciones titulo="Cantar los números" valor={s.auto} opciones={[[false, 'Yo los canto (manual)'], [true, 'Automático']]} cambiar={fijar('auto')} />
         {s.auto && <Opciones titulo="Velocidad" valor={s.velocidad} opciones={[[3, '3 s'], [5, '5 s'], [7, '7 s'], [10, '10 s']]} cambiar={fijar('velocidad')} />}
+        <Opciones titulo="¿Hay TV?" valor={!!s.tv} opciones={[[false, 'Sin TV'], [true, 'Con TV']]} cambiar={v => cambiar(x => { x.tv = v; if (!v) x.vozAqui = true })} />
+        <p className="-mt-3 text-[12px] text-slate-500">{s.tv ? 'Abrí «Modo TV» en la tele. Si la tele canta, apagá la voz de tu teléfono para que no suene doble.' : 'Tu teléfono canta los números en voz alta y cada invitado puede ver en el suyo los números que ya salieron.'}</p>
         <Opciones titulo="Voz del cantor" valor={s.voz} opciones={[['mujer', 'Femenina'], ['hombre', 'Masculina'], ['no', 'Sin voz']]} cambiar={fijar('voz')} />
         <Opciones titulo="Regla «el que se duerme pierde»: tiempo para cantar ¡BINGO!" valor={s.ventanaSeg} opciones={[[3, '3 s'], [5, '5 s'], [10, '10 s']]} cambiar={fijar('ventanaSeg')} />
         <Opciones titulo="Castigo por bingo falso (dos rondas sin marcar)" valor={s.castigo} opciones={[[true, 'Activado'], [false, 'Sin castigo']]} cambiar={fijar('castigo')} />
