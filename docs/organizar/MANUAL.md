@@ -14,6 +14,9 @@ Se puede ejecutar más de una vez. El administrador de Entre tu Arte queda como 
 ## Cómo funciona
 1. **Participantes**: se registran una sola vez con nombre y teléfono. Cada uno tiene un enlace privado,
    largo e imposible de adivinar. El botón 🔄 genera uno nuevo y el anterior deja de funcionar al instante.
+   **Agregar desde contactos** (en Participantes y en los invitados del evento): en Android abre la agenda
+   y se eligen varios a la vez; en iPhone se comparte el contacto como archivo .vcf y se sube. Antes de guardar
+   se ve la lista; los que ya están (mismo teléfono o nombre) se saltan. Desde el evento quedan invitados.
 2. **Evento**: nombre, período, días permitidos, horario («7:00 p. m. en adelante» o con hora final),
    fecha límite e invitados. Puede haber muchos eventos a la vez, cada uno con sus invitados.
 3. **Disponibilidad**: cada invitado abre su enlace y toca los días que **no** puede (solo a esa hora o todo el día),

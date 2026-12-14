@@ -4,6 +4,7 @@ import toast from 'react-hot-toast'
 import { ArrowLeft, Loader2, Search, UserPlus, Check } from 'lucide-react'
 import { ui } from '../marca.jsx'
 import { listarPersonas, guardarPersona, guardarEvento, invitadosDe, mensajeError } from '../servicio.js'
+import ImportarContactos from './ImportarContactos.jsx'
 import { supabase } from '../../../lib/supabase.js'
 import { hoyTexto, sumarDias, fechasEvento, hhmm } from '../fechas.js'
 
@@ -159,6 +160,7 @@ export default function FormEvento() {
             <input value={nueva.telefono} onChange={e => setNueva(n => ({ ...n, telefono: e.target.value }))} placeholder="Teléfono" inputMode="tel" className={ui.campo} />
             <button type="button" onClick={agregarPersona} className={`${ui.btnSuave} shrink-0`}>Agregar</button>
           </div>
+          <ImportarContactos className="mt-2" personas={personas} onAgregados={ps => { setPersonas(l => [...l, ...ps].sort((a, b) => a.nombre.localeCompare(b.nombre))); setInvitados(l => [...l, ...ps.map(p => p.id)]) }} />
         </div>
       </section>
 

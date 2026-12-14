@@ -3,6 +3,7 @@ import toast from 'react-hot-toast'
 import { UserPlus, Search, MessageCircle, Copy, Check, RefreshCw, Pencil, Trash2, Loader2, X, EyeOff, Eye } from 'lucide-react'
 import { ui } from '../marca.jsx'
 import { listarPersonas, guardarPersona, borrarPersona, nuevoEnlace, mensajeError } from '../servicio.js'
+import ImportarContactos from './ImportarContactos.jsx'
 import { enlacePersonal, urlWhatsApp, msgEnlaceGeneral } from '../whatsapp.js'
 
 // Agenda general de participantes: nombre y teléfono, una sola vez. Cada uno con su enlace privado.
@@ -67,6 +68,7 @@ export default function Personas() {
         <input value={nueva.telefono} onChange={e => setNueva(n => ({ ...n, telefono: e.target.value }))} placeholder="Teléfono (WhatsApp)" inputMode="tel" maxLength={30} className={ui.campo} />
         <button disabled={guardando} className={`${ui.btn} shrink-0`}>{guardando ? <Loader2 size={18} className="animate-spin" /> : <UserPlus size={18} />}Agregar</button>
       </form>
+      <ImportarContactos className="mt-3" personas={personas || []} onAgregados={ps => setPersonas(l => [...(l || []), ...ps].sort((a, b) => a.nombre.localeCompare(b.nombre)))} />
 
       {personas && personas.length > 6 && (
         <label className="relative mt-4 block">
