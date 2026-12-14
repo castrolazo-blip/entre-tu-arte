@@ -173,10 +173,10 @@ export default function Anfitrion({ ev }) {
       <div className="flex flex-wrap items-center gap-2 text-[13px]">
         <EnVivo conectado={canal.conectado} />
         <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 px-3 py-1.5 font-semibold"><Users size={14} />{jugadores.length} {jugadores.length === 1 ? 'jugador' : 'jugadores'}</span>
-        {s.tv && <ModoTv url={urlTv} />}
+        {s.tv && s.fase !== 'config' && <ModoTv url={urlTv} />}
       </div>
 
-      {s.fase === 'config' && <Configurar s={s} cambiar={cambiar} empezar={empezar} jugadores={jugadores} />}
+      {s.fase === 'config' && <Configurar s={s} cambiar={cambiar} empezar={empezar} jugadores={jugadores} urlTv={urlTv} />}
       {s.fase !== 'config' && <Partida s={s} cambiar={cambiar} cantar={cantar} terminar={terminar} jugadores={jugadores}
         nueva={() => cambiar(x => { x.fase = 'config'; x.banner = null; x.cantados = [] })} />}
       <Cartel banner={s.banner} premio={s.premio} />
@@ -220,10 +220,33 @@ export function Opciones({ titulo, valor, opciones, cambiar }) {
   )
 }
 
-function Configurar({ s, cambiar, empezar, jugadores }) {
+// Primera pregunta de cada juego: ¿se juega con tele o solo con los teléfonos?
+export function PreguntaTv({ s, cambiar, url, textoTv, textoSinTv }) {
+  const elegir = v => cambiar(x => { x.tv = v; if (!v) x.vozAqui = true })
+  return (
+    <section className={ui.tarjeta}>
+      <p className="text-[18px] font-bold">¿Hay TV?</p>
+      <div className="mt-3 grid grid-cols-2 gap-2.5">
+        {[[true, '📺', 'Sí, hay TV'], [false, '📱', 'No hay TV']].map(([v, icono, texto]) => (
+          <button key={String(v)} onClick={() => elegir(v)}
+            className={`flex h-20 flex-col items-center justify-center rounded-2xl border-2 text-[16px] font-bold transition ${!!s.tv === v ? 'border-[color:var(--sno-acento)] bg-[color:var(--sno-acento-fondo)] text-[color:var(--sno-acento-2)]' : 'border-slate-200 bg-white text-slate-600'}`}>
+            <span className="text-[26px] leading-none">{icono}</span><span className="mt-1">{texto}</span>
+          </button>
+        ))}
+      </div>
+      <p className="mt-3 text-[13px] text-slate-500">{s.tv ? textoTv : textoSinTv}</p>
+      {s.tv && <div className="mt-3"><ModoTv url={url} /></div>}
+    </section>
+  )
+}
+
+function Configurar({ s, cambiar, empezar, jugadores, urlTv }) {
   const fijar = k => v => cambiar(x => { x[k] = v })
   return (
     <div className="space-y-5">
+      <PreguntaTv s={s} cambiar={cambiar} url={urlTv}
+        textoTv="Abrí «Modo TV» en el navegador de la tele: bola grande y tablero. Si la tele canta, apagá la voz de tu teléfono para que no suene doble."
+        textoSinTv="Tu teléfono canta los números en voz alta y cada invitado puede ver en el suyo los números que ya salieron." />
       <section className={ui.tarjeta}>
         <p className="mb-3 text-[13px] font-bold text-slate-500">Modalidad (figura para ganar)</p>
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
@@ -245,8 +268,6 @@ function Configurar({ s, cambiar, empezar, jugadores }) {
         </label>
         <Opciones titulo="Cantar los números" valor={s.auto} opciones={[[false, 'Yo los canto (manual)'], [true, 'Automático']]} cambiar={fijar('auto')} />
         {s.auto && <Opciones titulo="Velocidad" valor={s.velocidad} opciones={[[3, '3 s'], [5, '5 s'], [7, '7 s'], [10, '10 s']]} cambiar={fijar('velocidad')} />}
-        <Opciones titulo="¿Hay TV?" valor={!!s.tv} opciones={[[false, 'Sin TV'], [true, 'Con TV']]} cambiar={v => cambiar(x => { x.tv = v; if (!v) x.vozAqui = true })} />
-        <p className="-mt-3 text-[12px] text-slate-500">{s.tv ? 'Abrí «Modo TV» en la tele. Si la tele canta, apagá la voz de tu teléfono para que no suene doble.' : 'Tu teléfono canta los números en voz alta y cada invitado puede ver en el suyo los números que ya salieron.'}</p>
         <Opciones titulo="Voz del cantor" valor={s.voz} opciones={[['mujer', 'Femenina'], ['hombre', 'Masculina'], ['no', 'Sin voz']]} cambiar={fijar('voz')} />
         <Opciones titulo="Regla «el que se duerme pierde»: tiempo para cantar ¡BINGO!" valor={s.ventanaSeg} opciones={[[3, '3 s'], [5, '5 s'], [10, '10 s']]} cambiar={fijar('ventanaSeg')} />
         <Opciones titulo="Castigo por bingo falso (dos rondas sin marcar)" valor={s.castigo} opciones={[[true, 'Activado'], [false, 'Sin castigo']]} cambiar={fijar('castigo')} />

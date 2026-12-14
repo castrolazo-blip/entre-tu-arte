@@ -5,7 +5,7 @@ import { CATEGORIAS, TODAS, PREGUNTAS_PISTA, FRASES_ULTIMO, alAzar, barajar, rep
 import { useCanalJuego, hablar } from './canal.js'
 import { Cartel } from './piezas.jsx'
 import PartidaMarca from './JuegoMarca.jsx'
-import { ModoTv, Opciones, EnVivo } from './Anfitrion.jsx'
+import { ModoTv, Opciones, EnVivo, PreguntaTv } from './Anfitrion.jsx'
 
 const INICIAL = { juego: 'marca', fase: 'config', categoria: 'todas', turnoSeg: 30, pistaDesde: 5, yo: '', jugadores: {}, tv: false, vozAqui: true }
 const clave = id => `sno-marca-${id}`
@@ -173,17 +173,18 @@ export default function AnfitrionMarca({ ev, invitados }) {
       <div className="flex flex-wrap items-center gap-2 text-[13px]">
         <EnVivo conectado={canal.conectado} />
         <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 px-3 py-1.5 font-semibold"><Users size={14} />{jugadores.length} {jugadores.length === 1 ? 'jugador' : 'jugadores'}</span>
-        {s.tv && <ModoTv url={urlTv} />}
+        {s.tv && s.fase !== 'config' && <ModoTv url={urlTv} />}
       </div>
 
       {s.fase === 'config' ? (
         <div className="space-y-5">
+          <PreguntaTv s={s} cambiar={cambiar} url={urlTv}
+            textoTv="Abrí «Modo TV» en el navegador de la tele: muestra el turno, el reloj y la pista (nunca la marca de quien juega)."
+            textoSinTv="Todo se ve en los teléfonos y el tuyo anuncia en voz alta los turnos, las pistas y quién adivinó." />
           <section className={`${ui.tarjeta} space-y-5`}>
             <Opciones titulo="Categoría de marcas" valor={s.categoria} opciones={[TODAS, ...CATEGORIAS].map(c => [c.id, c.nombre])} cambiar={v => cambiar(x => { x.categoria = v })} />
             <Opciones titulo="Tiempo por turno" valor={s.turnoSeg} opciones={[[20, '20 s'], [30, '30 s'], [45, '45 s'], [60, '60 s']]} cambiar={v => cambiar(x => { x.turnoSeg = v })} />
             <Opciones titulo="Pista: se puede pedir después de" valor={s.pistaDesde} opciones={[[3, '3 rondas'], [5, '5 rondas'], [7, '7 rondas']]} cambiar={v => cambiar(x => { x.pistaDesde = v })} />
-            <Opciones titulo="¿Hay TV?" valor={!!s.tv} opciones={[[false, 'Sin TV'], [true, 'Con TV']]} cambiar={v => cambiar(x => { x.tv = v; if (!v) x.vozAqui = true })} />
-            <p className="-mt-3 text-[12px] text-slate-500">{s.tv ? 'Abrí «Modo TV» en la tele: muestra el turno, el reloj y la pista (nunca la marca de quien juega).' : 'Todo se ve en los teléfonos y el tuyo anuncia en voz alta los turnos, las pistas y quién adivinó.'}</p>
             <label className="block">
               <span className="mb-2 block text-[13px] font-bold text-slate-500">¿Vos también jugás?</span>
               <select className={ui.campo} value={s.yo} onChange={e => cambiar(x => { x.yo = e.target.value })}>
