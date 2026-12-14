@@ -79,19 +79,19 @@ export default function PartidaImpostor({ s, yoId, accion, puedeVerSecreto = fal
 
       {s.fase === 'pistas' && (
         <section className={`flex items-center gap-4 rounded-3xl border p-4 ${miTurno ? 'border-[color:var(--sno-acento)] bg-[color:var(--sno-acento-fondo)]' : 'border-slate-200 bg-white'}`}>
-          <Reloj seg={seg} />
+          {s.turno.restanMs != null ? <Reloj seg={seg} /> : <span className="grid h-16 w-16 shrink-0 place-items-center rounded-full bg-[color:var(--sno-acento)] text-[28px]">✍️</span>}
           <div className="min-w-0 flex-1">
             <p className="text-[12px] font-bold uppercase tracking-[0.14em] text-slate-500">Vuelta {s.vuelta} de {s.vueltas}</p>
             <p className="text-[22px] font-black leading-tight">{miTurno ? '¡Tu turno!' : `Turno de ${nombreDe(s, s.turno.id)}`}</p>
-            <p className="text-[14px] text-slate-500">{miTurno ? 'Decí en voz alta una pista de una palabra.' : 'Escuchá su pista. ¿Le suena a la palabra?'}</p>
+            <p className="text-[14px] text-slate-500">{miTurno ? 'Escribí tu pista de una palabra y decila en voz alta.' : 'Está escribiendo su pista. Escuchala: ¿le suena a la palabra?'}</p>
           </div>
         </section>
       )}
       {miTurno && (
-        <form onSubmit={e => { e.preventDefault(); accion('pista', { texto: texto.trim().slice(0, 30) }); setTexto('') }} className="flex gap-2">
-          <input value={texto} onChange={e => setTexto(e.target.value)} maxLength={30} placeholder="Tu pista (opcional)"
-            className="h-12 min-w-0 flex-1 rounded-2xl border border-slate-200 bg-white px-4 text-[15px] outline-none focus:border-[color:var(--sno-acento)]" />
-          <button className="h-12 shrink-0 rounded-2xl bg-[color:var(--sno-acento)] px-4 font-bold text-[#160a05]">Listo</button>
+        <form onSubmit={e => { e.preventDefault(); if (texto.trim()) { accion('pista', { texto: texto.trim().slice(0, 30) }); setTexto('') } }} className="flex gap-2">
+          <input value={texto} onChange={e => setTexto(e.target.value)} maxLength={30} placeholder="Escribí tu pista" autoFocus
+            className="h-14 min-w-0 flex-1 rounded-2xl border-2 border-[color:var(--sno-acento)] bg-white px-4 text-[17px] outline-none" />
+          <button disabled={!texto.trim()} className="h-14 shrink-0 rounded-2xl bg-[color:var(--sno-acento)] px-5 text-[17px] font-bold text-[#160a05] disabled:opacity-40">Listo</button>
         </form>
       )}
 
@@ -171,7 +171,7 @@ export function TvImpostor({ s }) {
         {s.fase === 'pistas' && <>
           <p className="text-3xl font-bold uppercase tracking-[0.18em] text-slate-500">Vuelta {s.vuelta} de {s.vueltas}</p>
           <p className="text-[88px] font-black leading-none tracking-[-0.04em]">Turno de {nombreDe(s, s.turno.id)}</p>
-          <Reloj seg={seg} grande />
+          {s.turno.restanMs != null ? <Reloj seg={seg} grande /> : <p className="text-4xl text-slate-400">✍️ Escribiendo su pista…</p>}
         </>}
         {s.fase === 'votacion' && <>
           <p className="text-[80px] font-black leading-none">¿Quién es el impostor?</p>

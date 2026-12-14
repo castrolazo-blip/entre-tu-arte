@@ -12,10 +12,10 @@ import { ModoTv, Opciones, EnVivo, PreguntaTv, TambienJuego, ModoPrueba } from '
 
 const VOTO_SEG = 40
 const ULTIMA_SEG = 20
-const INICIAL = { juego: 'impostor', fase: 'config', categoria: 'todas', pistaSeg: 15, vueltas: 2, conIdea: true, tv: false, vozAqui: true, yo: '', jugadores: {}, marcador: {} }
+const INICIAL = { juego: 'impostor', fase: 'config', categoria: 'todas', pistaSeg: 0, vueltas: 2, conIdea: true, tv: false, vozAqui: true, yo: '', jugadores: {}, marcador: {} }
 
 function publico(g) {
-  const turno = g.turno && { id: g.turno.id, n: g.turno.n, restanMs: Math.max(0, g.turno.hasta - Date.now()) }
+  const turno = g.turno && { id: g.turno.id, n: g.turno.n, restanMs: g.turno.hasta ? Math.max(0, g.turno.hasta - Date.now()) : null }
   return {
     juego: 'impostor', partida: g.partida, fase: g.fase, categoria: g.categoria, pistaSeg: g.pistaSeg, vueltas: g.vueltas, tv: !!g.tv,
     jugadores: Object.entries(g.jugadores).map(([id, j]) => ({ id, nombre: j.nombre, bot: esBot(id) })),
@@ -41,16 +41,17 @@ export default function AnfitrionImpostor({ ev, invitados }) {
   function nuevoTurno() {
     const x = g.current
     const id = x.orden[x.idx]
-    x.turno = { id, n: (x.turno?.n || 0) + 1, hasta: Date.now() + x.pistaSeg * 1000 }
+    // Sin tiempo (0): el turno pasa cuando escribe su pista y toca «Listo»
+    x.turno = { id, n: (x.turno?.n || 0) + 1, hasta: x.pistaSeg ? Date.now() + x.pistaSeg * 1000 : null }
     armarFase()
   }
   function armarFase() {
     const x = g.current
     if (!x.turno || !['pistas', 'votacion', 'ultima'].includes(x.fase)) return
     const n = x.turno.n
-    const falta = x.turno.hasta - Date.now()
+    const falta = x.turno.hasta ? x.turno.hasta - Date.now() : Infinity
     if (x.fase === 'pistas') {
-      reloj('fase', falta, () => finTurno(n))
+      if (x.turno.hasta) reloj('fase', falta, () => finTurno(n))
       if (esBot(x.turno.id)) reloj('bot', Math.min(falta - 500, entre(2500, 5000)), () => accion({ tipo: 'pista', de: x.turno.id, texto: pistaBot(x.turno.id) }))
     }
     if (x.fase === 'votacion') {
@@ -66,7 +67,8 @@ export default function AnfitrionImpostor({ ev, invitados }) {
     const x = g.current
     if (id === x.impostor) return alAzar(PISTAS_VAGAS)
     const usadas = x.pistas.map(p => p.texto)
-    return alAzar(x.palabra.c.filter(c => !usadas.includes(c)).concat(usadas.length >= x.palabra.c.length ? x.palabra.c : []))
+    const libres = x.palabra.c.filter(c => !usadas.includes(c))
+    return alAzar(libres.length ? libres : x.palabra.c)
   }
   function votoBot(id) {
     const x = g.current
@@ -195,7 +197,7 @@ export default function AnfitrionImpostor({ ev, invitados }) {
             textoSinTv="Todo se ve en los teléfonos y el tuyo anuncia en voz alta los turnos y la votación." />
           <section className={`${ui.tarjeta} space-y-5`}>
             <Opciones titulo="Categoría" valor={s.categoria} opciones={[TODAS_IMPOSTOR, ...CATEGORIAS_IMPOSTOR].map(c => [c.id, c.nombre])} cambiar={v => cambiar(x => { x.categoria = v })} />
-            <Opciones titulo="Tiempo para cada pista" valor={s.pistaSeg} opciones={[[10, '10 s'], [15, '15 s'], [20, '20 s']]} cambiar={v => cambiar(x => { x.pistaSeg = v })} />
+            <Opciones titulo="Tiempo para cada pista" valor={s.pistaSeg} opciones={[[0, 'Sin tiempo'], [10, '10 s'], [15, '15 s'], [20, '20 s']]} cambiar={v => cambiar(x => { x.pistaSeg = v })} />
             <Opciones titulo="Vueltas de pistas antes de votar" valor={s.vueltas} opciones={[[1, '1 vuelta'], [2, '2 vueltas'], [3, '3 vueltas']]} cambiar={v => cambiar(x => { x.vueltas = v })} />
             <Opciones titulo="Idea vaga para el impostor" valor={s.conIdea !== false} opciones={[[true, 'Sí, una pista general'], [false, 'No, solo la categoría']]} cambiar={v => cambiar(x => { x.conIdea = v })} />
             <p className="-mt-3 text-[12px] text-slate-500">Ejemplo: si la palabra es «Guitarra», el impostor ve «Algo que suena».</p>
