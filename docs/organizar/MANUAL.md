@@ -88,8 +88,16 @@ máximo por persona. Base de datos: `supabase/migrations/20261214000000_album_fo
 - Cada invitado entra con su enlace a **🎮 Juegos** y recibe un cartón distinto (75 números, centro libre). Marca a mano; la app lleva la cuenta de todos los cartones.
 - Al completar la figura empieza un reloj oculto: si canta a tiempo, todas las pantallas muestran «¡Laura ganó!». Si no, «¡Laura se durmió y perdió!» con una frase al azar, y el juego sigue.
 - Bingo falso: «¡Bingo falso de Ricky!» y, con el castigo activado, se queda dos rondas sin marcar.
-- **Modo TV:** el enlace «Modo TV» del panel se abre en el navegador de la tele: bola grande, tablero de 75 y los carteles. «Activar voz» hace que la tele cante los números.
+- **¿Hay TV?** «Sin TV» (por defecto): tu teléfono canta y cada invitado puede ver en el suyo los números que salieron. «Con TV»: aparece el enlace «Modo TV»; el enlace se abre en el navegador de la tele: bola grande, tablero de 75 y los carteles. «Activar voz» hace que la tele cante los números.
 - Funciona en vivo (Supabase Realtime), sin tablas nuevas ni SQL. La partida vive en el teléfono del anfitrión: si recarga la página, sigue donde iba.
+
+## Juegos: Adivina la marca
+
+- En **🎮 Juegos** el organizador elige **Adivina la marca**: categoría (todas, comida y bebida, tecnología, ropa y deporte, autos, de El Salvador), tiempo por turno (20, 30, 45 o 60 s) y desde qué ronda se puede pedir pista (3, 5 o 7). Si también juega, elige «Sí, juego como …» y en su pantalla no ve su marca.
+- Cada jugador recibe una marca secreta. En su teléfono ve el tablero con los nombres de todos: tocar un nombre muestra esa marca en grande; la suya dice «❓ Tu marca es secreta».
+- En su turno pregunta cosas de sí o no. Cuando acierta, cualquiera abre su nombre y toca «✅ ¡Adivinó!» dos veces; sale el cartel para todos y el turno pasa.
+- **Pista:** después de las rondas elegidas (5 por defecto), en su turno puede pedir una pista por ronda. La app sortea la pregunta y quién la contesta; esa persona ve la marca en su pantalla. El turno se alarga para escuchar la respuesta.
+- **¿Hay TV?** «Sin TV» (por defecto): todo se ve en los teléfonos y el del organizador anuncia en voz alta turnos, pistas y quién adivinó. «Con TV»: la TV muestra el turno, el reloj, la pista y los que ya adivinaron, nunca la marca de quien está jugando. El juego termina cuando queda uno sin adivinar.
 
 ## Privacidad
 `sno_bloqueos` y `sno_votos` no tienen ninguna regla de lectura: nadie los lee directamente, ni siquiera el

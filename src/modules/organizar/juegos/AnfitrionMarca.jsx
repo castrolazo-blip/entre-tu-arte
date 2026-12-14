@@ -1,0 +1,221 @@
+import { useEffect, useReducer, useRef } from 'react'
+import { Play, Pause, SkipForward, Square, RotateCcw, Users, Volume2, VolumeX } from 'lucide-react'
+import { ui } from '../marca.jsx'
+import { CATEGORIAS, TODAS, PREGUNTAS_PISTA, FRASES_ULTIMO, alAzar, barajar, repartir, ocultar, semillaMarca } from './marcas.js'
+import { useCanalJuego, hablar } from './canal.js'
+import { Cartel } from './piezas.jsx'
+import PartidaMarca from './JuegoMarca.jsx'
+import { ModoTv, Opciones, EnVivo, PreguntaTv } from './Anfitrion.jsx'
+
+const INICIAL = { juego: 'marca', fase: 'config', categoria: 'todas', turnoSeg: 30, pistaDesde: 5, yo: '', jugadores: {}, tv: false, vozAqui: true }
+const clave = id => `sno-marca-${id}`
+function leer(id) {
+  try { const g = JSON.parse(localStorage.getItem(clave(id))); if (g?.fase) return g } catch { /* sin memoria */ }
+  return { ...INICIAL }
+}
+const primerNombre = s => (s || '').trim().split(/\s+/)[0] || 'Alguien'
+
+function publico(g) {
+  const turno = g.turno && { id: g.turno.id, n: g.turno.n, restanMs: g.pausa != null ? g.pausa : Math.max(0, g.turno.hasta - Date.now()) }
+  return {
+    juego: 'marca', partida: g.partida, fase: g.fase, categoria: g.categoria, turnoSeg: g.turnoSeg, pistaDesde: g.pistaDesde, tv: !!g.tv,
+    ronda: g.ronda, orden: g.orden || [], adivinaron: g.adivinaron || [], turno, pausa: g.pausa != null, pista: g.pista || null,
+    pistas: g.pistas || {}, banner: g.banner || null, aviso: g.aviso || null,
+    marcas: Object.fromEntries(Object.entries(g.marcas || {}).map(([id, m]) => [id, ocultar(m)])),
+    jugadores: Object.entries(g.jugadores || {}).map(([id, j]) => ({ id, nombre: j.nombre })),
+  }
+}
+
+// Anfitrión de «Adivina la marca». Si el organizador también juega, ve su propia partida sin su marca.
+export default function AnfitrionMarca({ ev, invitados }) {
+  const g = useRef(null)
+  if (!g.current) g.current = leer(ev.id)
+  const [, render] = useReducer(x => x + 1, 0)
+  const reloj = useRef(null)
+
+  const canal = useCanalJuego(ev.id, {
+    conectado: () => emitir(),
+    pedir: () => emitir(),
+    hola: ({ id, nombre }) => { if (id) { sumar(id, nombre); emitir() } },
+    accion: ({ tipo, de, id }) => accion(tipo, { de, id }),
+  })
+  function guardar() { try { localStorage.setItem(clave(ev.id), JSON.stringify(g.current)) } catch { /* sin memoria */ } }
+  function emitir() { canal.enviar('estado', publico(g.current)) }
+  function listo() { guardar(); render(); emitir() }
+  function cambiar(fn) { fn(g.current); listo() }
+  const nombre = id => g.current.jugadores[id]?.nombre || 'Alguien'
+
+  // Alguien entra a la sala (o llega tarde a una partida ya empezada)
+  function sumar(id, nombreCompleto) {
+    const s = g.current
+    const nuevo = !s.jugadores[id]
+    s.jugadores[id] = { nombre: primerNombre(nombreCompleto) }
+    if (s.fase === 'jugando' && !s.orden.includes(id)) {
+      s.orden.push(id)
+      Object.assign(s.marcas, repartir([id], s.categoria, Object.values(s.marcas)))
+    }
+    guardar()
+    if (nuevo) render()
+  }
+
+  function armar() {
+    clearTimeout(reloj.current)
+    const s = g.current
+    if (s.fase !== 'jugando' || s.pausa != null) return
+    const n = s.turno.n
+    reloj.current = setTimeout(() => finTurno(n, 'tiempo'), Math.max(0, s.turno.hasta - Date.now()))
+  }
+  function nuevoTurno(id) {
+    const s = g.current
+    s.turno = { id, n: (s.turno?.n || 0) + 1, hasta: Date.now() + s.turnoSeg * 1000 }
+    s.pausa = null
+    armar()
+  }
+  function finTurno(n, motivo) {
+    const s = g.current
+    if (s.fase !== 'jugando' || s.turno.n !== n) return
+    s.aviso = { t: Date.now(), texto: motivo === 'tiempo' ? `⏰ Se acabó el tiempo de ${nombre(s.turno.id)}` : motivo === 'salto' ? `Se saltó el turno de ${nombre(s.turno.id)}` : `${nombre(s.turno.id)} pasó el turno` }
+    avanzar()
+    listo()
+  }
+  const adivino = id => g.current.adivinaron.some(a => a.id === id)
+  function avanzar() {
+    const s = g.current
+    const faltan = s.orden.filter(id => !adivino(id))
+    if (faltan.length <= 1) return terminar(faltan[0])
+    const i = s.orden.indexOf(s.turno.id)
+    for (let j = 1; j <= s.orden.length; j++) {
+      const k = (i + j) % s.orden.length
+      if (adivino(s.orden[k])) continue
+      if (k <= i) s.ronda += 1
+      nuevoTurno(s.orden[k])
+      return
+    }
+  }
+  function terminar(ultimo) {
+    const s = g.current
+    clearTimeout(reloj.current)
+    s.fase = 'fin'; s.pausa = null
+    if (ultimo) s.banner = { tipo: 'ultimo', emoji: '🐢', t: Date.now(), titulo: `¡${nombre(ultimo)} se quedó sin adivinar!`, frase: `Era ${s.marcas[ultimo]}. ${alAzar(FRASES_ULTIMO)}` }
+  }
+
+  function accion(tipo, { de, id } = {}) {
+    const s = g.current
+    if (s.fase !== 'jugando') return
+    if (tipo === 'adivino') {
+      if (id !== s.turno.id || adivino(id)) return
+      s.adivinaron.push({ id, ronda: s.ronda })
+      const puesto = s.adivinaron.length
+      s.banner = { tipo: 'adivino', emoji: '🎯', t: Date.now(), titulo: `¡${nombre(id)} adivinó!`, frase: `Era ${s.marcas[id]}. ${puesto === 1 ? '¡Primer lugar!' : `Puesto ${puesto}`} · ronda ${s.ronda}.` }
+      avanzar()
+    } else if (tipo === 'pista') {
+      if (de !== s.turno.id || s.ronda <= s.pistaDesde || s.pistas[de] === s.ronda) return
+      const otros = s.orden.filter(x => x !== de)
+      s.pistas[de] = s.ronda
+      s.pista = { para: de, de: alAzar(otros), pregunta: alAzar(PREGUNTAS_PISTA), t: Date.now() }
+      // La pista le da tiempo extra para escuchar la respuesta
+      if (s.pausa == null) { s.turno.hasta = Math.max(s.turno.hasta, Date.now() + 20000); armar() }
+    } else if (tipo === 'pasar') {
+      if (de && de !== s.turno.id) return
+      finTurno(s.turno.n, de ? 'paso' : 'salto')
+      return
+    }
+    listo()
+  }
+
+  function empezar() {
+    const s = g.current
+    if (s.yo) sumar(s.yo, invitados.find(i => i.persona_id === s.yo)?.nombre)
+    const ids = Object.keys(s.jugadores)
+    if (ids.length < 2) return
+    const orden = barajar(ids)
+    Object.assign(s, {
+      fase: 'jugando', partida: semillaMarca(), orden, marcas: repartir(orden, s.categoria), adivinaron: [], ronda: 1,
+      pistas: {}, pista: null, banner: null, aviso: null, turno: null,
+    })
+    nuevoTurno(orden[0])
+    listo()
+  }
+  function pausar() {
+    cambiar(s => {
+      if (s.pausa != null) { s.turno.hasta = Date.now() + s.pausa; s.pausa = null; armar() }
+      else { s.pausa = Math.max(0, s.turno.hasta - Date.now()); clearTimeout(reloj.current) }
+    })
+  }
+
+  useEffect(() => {
+    armar()
+    return () => clearTimeout(reloj.current)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  const s = g.current
+  const dicho = useRef({ turno: s.turno?.n, banner: s.banner?.t, pista: s.pista?.t })
+  useEffect(() => {
+    const d = dicho.current
+    if (s.fase !== 'config' && s.vozAqui !== false) {
+      if (s.banner && s.banner.t !== d.banner) hablar(`${s.banner.titulo} ${s.banner.frase || ''}`, 'mujer')
+      else if (s.pista && s.pista.t !== d.pista) hablar(`Pista para ${nombre(s.pista.para)}. Contesta ${nombre(s.pista.de)}: ${s.pista.pregunta}`, 'mujer')
+      else if (s.fase === 'jugando' && s.turno && s.turno.n !== d.turno) hablar(`Turno de ${nombre(s.turno.id)}`, 'mujer')
+    }
+    dicho.current = { turno: s.turno?.n, banner: s.banner?.t, pista: s.pista?.t }
+  })
+  const jugadores = Object.entries(s.jugadores)
+  const urlTv = `${window.location.origin}${import.meta.env.BASE_URL}organizar/tv?e=${ev.id}`
+  const vista = s.fase !== 'config' ? publico(s) : null
+
+  return (
+    <div className="space-y-4">
+      <div>
+        <h2 className="text-[30px] font-bold leading-tight tracking-[-0.03em]">Adivina la marca</h2>
+        <p className="mt-1 text-[15px] text-slate-500">Cada uno tiene una marca que todos ven menos él. En su turno pregunta cosas de sí o no; los demás tocan su nombre para ver la marca y contestar.</p>
+      </div>
+      <div className="flex flex-wrap items-center gap-2 text-[13px]">
+        <EnVivo conectado={canal.conectado} />
+        <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 px-3 py-1.5 font-semibold"><Users size={14} />{jugadores.length} {jugadores.length === 1 ? 'jugador' : 'jugadores'}</span>
+        {s.tv && s.fase !== 'config' && <ModoTv url={urlTv} />}
+      </div>
+
+      {s.fase === 'config' ? (
+        <div className="space-y-5">
+          <PreguntaTv s={s} cambiar={cambiar} url={urlTv}
+            textoTv="Abrí «Modo TV» en el navegador de la tele: muestra el turno, el reloj y la pista (nunca la marca de quien juega)."
+            textoSinTv="Todo se ve en los teléfonos y el tuyo anuncia en voz alta los turnos, las pistas y quién adivinó." />
+          <section className={`${ui.tarjeta} space-y-5`}>
+            <Opciones titulo="Categoría de marcas" valor={s.categoria} opciones={[TODAS, ...CATEGORIAS].map(c => [c.id, c.nombre])} cambiar={v => cambiar(x => { x.categoria = v })} />
+            <Opciones titulo="Tiempo por turno" valor={s.turnoSeg} opciones={[[20, '20 s'], [30, '30 s'], [45, '45 s'], [60, '60 s']]} cambiar={v => cambiar(x => { x.turnoSeg = v })} />
+            <Opciones titulo="Pista: se puede pedir después de" valor={s.pistaDesde} opciones={[[3, '3 rondas'], [5, '5 rondas'], [7, '7 rondas']]} cambiar={v => cambiar(x => { x.pistaDesde = v })} />
+            <label className="block">
+              <span className="mb-2 block text-[13px] font-bold text-slate-500">¿Vos también jugás?</span>
+              <select className={ui.campo} value={s.yo} onChange={e => cambiar(x => { x.yo = e.target.value })}>
+                <option value="">No, solo dirijo el juego</option>
+                {invitados.map(i => <option key={i.persona_id} value={i.persona_id}>Sí, juego como {i.nombre}</option>)}
+              </select>
+              <span className="mt-1.5 block text-[12px] text-slate-500">Si jugás, en esta pantalla no vas a ver tu marca.</span>
+            </label>
+          </section>
+          <div className="flex flex-wrap gap-2">
+            {jugadores.length ? jugadores.map(([id, j]) => <span key={id} className="rounded-full border border-slate-200 px-3 py-1.5 text-[14px] font-semibold">{j.nombre}</span>)
+              : <p className="w-full rounded-2xl border border-dashed border-slate-200 p-4 text-center text-[14px] text-slate-500">Todavía nadie entró. Pediles que abran su enlace y toquen «🎮 Juegos».</p>}
+          </div>
+          <button onClick={empezar} disabled={jugadores.length + (s.yo && !s.jugadores[s.yo] ? 1 : 0) < 2} className={`${ui.btn} h-14 w-full text-base`}><Play size={19} />Repartir marcas y empezar</button>
+          <p className="text-center text-[12px] text-slate-500">Se necesitan al menos 2 jugadores. Los que lleguen tarde reciben su marca al entrar.</p>
+        </div>
+      ) : (
+        <>
+          {s.fase === 'jugando' && (
+            <div className="flex flex-wrap gap-2">
+              <button onClick={() => cambiar(x => { x.vozAqui = !x.vozAqui })} className={ui.btnMini}>{s.vozAqui ? <><Volume2 size={14} />Voz aquí: sí</> : <><VolumeX size={14} />Voz aquí: no</>}</button>
+              <button onClick={pausar} className={ui.btnMini}>{s.pausa != null ? <><Play size={14} />Seguir</> : <><Pause size={14} />Pausar</>}</button>
+              <button onClick={() => accion('pasar', {})} className={ui.btnMini}><SkipForward size={14} />Pasar turno</button>
+              <button onClick={() => window.confirm('¿Terminar el juego ahora?') && cambiar(() => terminar())} className={ui.btnMini}><Square size={13} />Terminar</button>
+            </div>
+          )}
+          {s.fase === 'fin' && <button onClick={() => cambiar(x => { x.fase = 'config'; x.banner = null; x.turno = null })} className={`${ui.btn} w-full`}><RotateCcw size={17} />Nueva partida</button>}
+          <PartidaMarca s={vista} yoId={s.yo || null} accion={(tipo, datos = {}) => accion(tipo, { de: s.yo || s.turno?.id, ...datos })} />
+        </>
+      )}
+      <Cartel banner={s.banner} />
+    </div>
+  )
+}

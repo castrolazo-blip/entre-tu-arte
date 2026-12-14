@@ -9,7 +9,7 @@ import { Bola, Tablero, MiniFigura, Cartel } from './piezas.jsx'
 // Margen por la demora de la red: el aviso del invitado tarda un poco en llegar
 const MARGEN_RED = 800
 const CONFIG_INICIAL = {
-  modo: 'horizontal', premio: '', velocidad: 5, auto: false, voz: 'mujer', vozAqui: true,
+  modo: 'horizontal', premio: '', velocidad: 5, auto: false, voz: 'mujer', vozAqui: true, tv: false,
   ventanaSeg: 5, castigo: true, frasesDormido: '', frasesFalso: '',
 }
 
@@ -24,7 +24,7 @@ function publico(g) {
   return {
     juego: 'bingo', partida: g.partida, fase: g.fase, modo: g.modo, premio: g.premio, semilla: g.semilla,
     cantados: g.cantados, ganador: g.ganador || null, banner: g.banner || null, castigados: g.castigados || {},
-    dormidos: Object.keys(g.dormidos || {}), voz: g.voz, velocidad: g.velocidad, auto: g.auto,
+    dormidos: Object.keys(g.dormidos || {}), voz: g.voz, tv: !!g.tv, velocidad: g.velocidad, auto: g.auto,
     jugadores: Object.entries(g.jugadores || {}).map(([id, j]) => ({ id, nombre: j.nombre })),
   }
 }
@@ -166,20 +166,17 @@ export default function Anfitrion({ ev }) {
   return (
     <div className="space-y-4">
       <div>
-        <p className="text-[12px] font-bold uppercase tracking-[0.18em] text-[color:var(--sno-acento-2)]">🎮 Juegos</p>
-        <h2 className="mt-1 text-[30px] font-bold leading-tight tracking-[-0.03em]">Bingo «El que se duerme pierde»</h2>
+        <h2 className="text-[30px] font-bold leading-tight tracking-[-0.03em]">Bingo «El que se duerme pierde»</h2>
         <p className="mt-1 text-[15px] text-slate-500">Cada invitado juega desde su teléfono con su enlace (tarjeta «🎮 Juegos»). Si completa la figura y no canta ¡BINGO! a tiempo, pierde.</p>
       </div>
 
       <div className="flex flex-wrap items-center gap-2 text-[13px]">
-        <span className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 font-semibold ${canal.conectado ? 'bg-emerald-50 text-emerald-800' : 'bg-amber-50 text-amber-800'}`}>
-          <span className={`h-2 w-2 rounded-full ${canal.conectado ? 'bg-emerald-500' : 'bg-amber-500'}`} />{canal.conectado ? 'En vivo' : 'Conectando…'}
-        </span>
+        <EnVivo conectado={canal.conectado} />
         <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 px-3 py-1.5 font-semibold"><Users size={14} />{jugadores.length} {jugadores.length === 1 ? 'jugador' : 'jugadores'}</span>
-        <ModoTv url={urlTv} />
+        {s.tv && s.fase !== 'config' && <ModoTv url={urlTv} />}
       </div>
 
-      {s.fase === 'config' && <Configurar s={s} cambiar={cambiar} empezar={empezar} jugadores={jugadores} />}
+      {s.fase === 'config' && <Configurar s={s} cambiar={cambiar} empezar={empezar} jugadores={jugadores} urlTv={urlTv} />}
       {s.fase !== 'config' && <Partida s={s} cambiar={cambiar} cantar={cantar} terminar={terminar} jugadores={jugadores}
         nueva={() => cambiar(x => { x.fase = 'config'; x.banner = null; x.cantados = [] })} />}
       <Cartel banner={s.banner} premio={s.premio} />
@@ -187,7 +184,15 @@ export default function Anfitrion({ ev }) {
   )
 }
 
-function ModoTv({ url }) {
+export function EnVivo({ conectado }) {
+  return (
+    <span className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 font-semibold ${conectado ? 'bg-emerald-50 text-emerald-800' : 'bg-amber-50 text-amber-800'}`}>
+      <span className={`h-2 w-2 rounded-full ${conectado ? 'bg-emerald-500' : 'bg-amber-500'}`} />{conectado ? 'En vivo' : 'Conectando…'}
+    </span>
+  )
+}
+
+export function ModoTv({ url }) {
   const [ok, setOk] = useState(false)
   async function copiar() {
     try { await navigator.clipboard.writeText(url); setOk(true); setTimeout(() => setOk(false), 2000) }
@@ -201,7 +206,7 @@ function ModoTv({ url }) {
   )
 }
 
-function Opciones({ titulo, valor, opciones, cambiar }) {
+export function Opciones({ titulo, valor, opciones, cambiar }) {
   return (
     <div>
       <p className="mb-2 text-[13px] font-bold text-slate-500">{titulo}</p>
@@ -215,10 +220,33 @@ function Opciones({ titulo, valor, opciones, cambiar }) {
   )
 }
 
-function Configurar({ s, cambiar, empezar, jugadores }) {
+// Primera pregunta de cada juego: ¿se juega con tele o solo con los teléfonos?
+export function PreguntaTv({ s, cambiar, url, textoTv, textoSinTv }) {
+  const elegir = v => cambiar(x => { x.tv = v; if (!v) x.vozAqui = true })
+  return (
+    <section className={ui.tarjeta}>
+      <p className="text-[18px] font-bold">¿Hay TV?</p>
+      <div className="mt-3 grid grid-cols-2 gap-2.5">
+        {[[true, '📺', 'Sí, hay TV'], [false, '📱', 'No hay TV']].map(([v, icono, texto]) => (
+          <button key={String(v)} onClick={() => elegir(v)}
+            className={`flex h-20 flex-col items-center justify-center rounded-2xl border-2 text-[16px] font-bold transition ${!!s.tv === v ? 'border-[color:var(--sno-acento)] bg-[color:var(--sno-acento-fondo)] text-[color:var(--sno-acento-2)]' : 'border-slate-200 bg-white text-slate-600'}`}>
+            <span className="text-[26px] leading-none">{icono}</span><span className="mt-1">{texto}</span>
+          </button>
+        ))}
+      </div>
+      <p className="mt-3 text-[13px] text-slate-500">{s.tv ? textoTv : textoSinTv}</p>
+      {s.tv && <div className="mt-3"><ModoTv url={url} /></div>}
+    </section>
+  )
+}
+
+function Configurar({ s, cambiar, empezar, jugadores, urlTv }) {
   const fijar = k => v => cambiar(x => { x[k] = v })
   return (
     <div className="space-y-5">
+      <PreguntaTv s={s} cambiar={cambiar} url={urlTv}
+        textoTv="Abrí «Modo TV» en el navegador de la tele: bola grande y tablero. Si la tele canta, apagá la voz de tu teléfono para que no suene doble."
+        textoSinTv="Tu teléfono canta los números en voz alta y cada invitado puede ver en el suyo los números que ya salieron." />
       <section className={ui.tarjeta}>
         <p className="mb-3 text-[13px] font-bold text-slate-500">Modalidad (figura para ganar)</p>
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">

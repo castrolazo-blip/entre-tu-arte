@@ -80,7 +80,7 @@ export function Carton({ cart, marcas, tocar, bloqueado }) {
   )
 }
 
-// Cartel a pantalla completa para todos: ganó, se durmió, bingo falso
+// Cartel a pantalla completa para todos: ganó, se durmió, bingo falso, adivinó, el último
 export const CARTEL_SEG = 7
 export function Cartel({ banner, premio, cerrable = true, grande = false }) {
   const [visto, setVisto] = useState(null)
@@ -96,8 +96,10 @@ export function Cartel({ banner, premio, cerrable = true, grande = false }) {
     gano: 'from-[#e8673c] to-[#f2b134] text-[#160a05]',
     dormido: 'from-[#2a2f6b] to-[#121433] text-white',
     falso: 'from-[#7a1525] to-[#2b0810] text-white',
-  }[banner.tipo]
-  const emoji = { gano: '🏆', dormido: '😴', falso: '🚨' }[banner.tipo]
+    adivino: 'from-[#e8673c] to-[#f2b134] text-[#160a05]',
+    ultimo: 'from-[#2a2f6b] to-[#121433] text-white',
+  }[banner.tipo] || 'from-[#2a2f6b] to-[#121433] text-white'
+  const emoji = banner.emoji || { gano: '🏆', dormido: '😴', falso: '🚨' }[banner.tipo]
   return (
     <div className={`fixed inset-0 z-50 flex flex-col items-center justify-center bg-gradient-to-br p-6 text-center ${estilo}`} role="alert">
       <span className={grande ? 'text-[140px]' : 'text-[84px]'}>{emoji}</span>
