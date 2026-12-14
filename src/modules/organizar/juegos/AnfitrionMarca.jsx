@@ -204,7 +204,7 @@ export default function AnfitrionMarca({ ev, invitados }) {
     <div className="space-y-4">
       <div>
         <h2 className="text-[30px] font-bold leading-tight tracking-[-0.03em]">Adivina la marca</h2>
-        <p className="mt-1 text-[15px] text-slate-500">Cada uno tiene una marca que todos ven menos él. En su turno pregunta cosas de sí o no; los demás tocan su nombre para ver la marca y contestar.</p>
+        <p className="mt-1 text-[15px] text-slate-500">Cada quien tiene una marca secreta que ven todos menos su dueño. En su turno pregunta cosas de sí o no; los demás tocan su nombre para ver la marca y contestar.</p>
       </div>
       <div className="flex flex-wrap items-center gap-2 text-[13px]">
         <EnVivo conectado={canal.conectado} />

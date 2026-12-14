@@ -4,13 +4,8 @@ import AnfitrionMarca from './AnfitrionMarca.jsx'
 import AnfitrionImpostor from './AnfitrionImpostor.jsx'
 import AnfitrionRapido from './AnfitrionRapido.jsx'
 import { ResumenAdmin } from './Resumen.jsx'
-
-export const JUEGOS = [
-  { id: 'bingo', titulo: '🎱 Bingo', texto: 'El que se duerme pierde' },
-  { id: 'marca', titulo: '🏷️ Adivina la marca', texto: 'Todos la ven menos vos' },
-  { id: 'impostor', titulo: '🕵️ El impostor', texto: 'Uno disimula sin saber' },
-  { id: 'rapido', titulo: '⚡ El más rápido', texto: 'Preguntas contra reloj' },
-]
+import { Portada } from './MenuJuegos.jsx'
+import { CATALOGO } from './catalogo.js'
 
 // Sección «🎮 Juegos» del panel: elegís el juego y lo dirigís. Uno a la vez por evento.
 export default function Juegos({ ev, invitados }) {
@@ -25,11 +20,10 @@ export default function Juegos({ ev, invitados }) {
       <div>
         <p className="text-[12px] font-bold uppercase tracking-[0.18em] text-[color:var(--sno-acento-2)]">🎮 Juegos</p>
         <div className="mt-3 grid grid-cols-2 gap-2.5">
-          {JUEGOS.map(j => (
-            <button key={j.id} onClick={() => elegir(j.id)}
-              className={`rounded-2xl border-2 p-3.5 text-left transition ${activo === j.id ? 'border-[color:var(--sno-acento)] bg-[color:var(--sno-acento-fondo)]' : 'border-slate-200 bg-white'}`}>
-              <span className="block text-[17px] font-bold leading-tight">{j.titulo}</span>
-              <span className="mt-1 block text-[13px] text-slate-500">{j.texto}</span>
+          {CATALOGO.map(j => (
+            <button key={j.id} onClick={() => elegir(j.id)} aria-label={j.titulo}
+              className={`rounded-[26px] p-0.5 transition active:scale-[0.97] ${activo === j.id ? 'bg-[color:var(--sno-acento)]' : 'bg-transparent opacity-80'}`}>
+              <Portada j={j} chico />
             </button>
           ))}
         </div>
