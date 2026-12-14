@@ -10,6 +10,8 @@ import PartidaRapido from './JuegoRapido.jsx'
 import { categoriaImpostor } from './impostor.js'
 import { categoriaRapido } from './rapido.js'
 import { categoria } from './marcas.js'
+import { MenuJuegos, DetalleJuego, Portada } from './MenuJuegos.jsx'
+import { juegoDe } from './catalogo.js'
 
 // Estado del juego que manda el anfitrión (para invitados y la TV)
 export function useEstadoJuego(eventoId, extra = {}) {
@@ -49,6 +51,11 @@ export default function Jugador({ ev }) {
     return () => clearInterval(t)
   }, [yo, canal])
 
+  // Menú de juegos: null = lo que mande el anfitrión, 'menu' = lista, o el id de un juego
+  const [vista, setVista] = useState(null)
+  const activo = s ? s.juego || 'bingo' : null
+  useEffect(() => { setVista(null) }, [activo, s?.partida])
+
   if (!yo) return <p className="rounded-2xl border border-slate-200 p-5 text-center text-slate-500">No encontramos tu lugar en este evento.</p>
   const accion = (tipo, datos = {}) => canal.enviar('accion', { tipo, de: yo.id, ...datos })
   const Vista = { marca: PartidaMarca, impostor: PartidaImpostor, rapido: PartidaRapido }[s?.juego]
@@ -60,16 +67,21 @@ export default function Jugador({ ev }) {
       </>
     )
   }
-  const info = s && INFO[s.juego || 'bingo']
-  if (!s || s.fase === 'config') {
+  const info = s && INFO[activo]
+  if (!s && !esperando) return <div className="grid h-40 place-items-center"><Loader2 className="animate-spin text-slate-400" /></div>
+  const enEspera = !s || s.fase === 'config'
+  if (enEspera && vista && vista !== 'menu') return <DetalleJuego id={vista} activo={activo} entrar={() => setVista(null)} volver={() => setVista('menu')} />
+  if (enEspera && (!s || vista === 'menu')) return <MenuJuegos activo={activo} abrir={setVista} />
+  if (s.fase === 'config') {
     return (
-      <div className="rounded-3xl border border-slate-200 bg-white p-6 text-center">
-        <p className="text-[48px]">{info?.emoji || '🎮'}</p>
-        <p className="mt-2 text-[24px] font-bold">{info?.titulo || 'Juegos'}</p>
-        <p className="mt-2 text-[15px] text-slate-500">
-          {!s && !esperando ? <Loader2 className="mx-auto animate-spin" /> : s ? `Ya estás en la sala, ${yo.nombre}. Esperá a que el anfitrión empiece.` : 'El anfitrión todavía no abrió el juego. Quedate en esta pantalla: se abre solo.'}
-        </p>
-        {info?.reglas ? <p className="mt-5 rounded-2xl bg-slate-50 p-4 text-left text-[14px] text-slate-600">{info.reglas(s)}</p> : s && <Reglas s={s} />}
+      <div className="space-y-3">
+        <button onClick={() => setVista('menu')} className="inline-flex items-center gap-1.5 text-[14px] font-semibold text-slate-500">🎮 Ver todos los juegos</button>
+        <Portada j={juegoDe(activo)} />
+        <div className="rounded-3xl border border-slate-200 bg-white p-5 text-center">
+          <p className="text-[18px] font-bold">{info?.titulo}</p>
+          <p className="mt-1 text-[15px] text-slate-500">Ya estás en la sala, {yo.nombre}. Esperá a que el anfitrión empiece.</p>
+          {info?.reglas ? <p className="mt-4 rounded-2xl bg-slate-50 p-4 text-left text-[14px] text-slate-600">{info.reglas(s)}</p> : <Reglas s={s} />}
+        </div>
       </div>
     )
   }

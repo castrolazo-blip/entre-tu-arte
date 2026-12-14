@@ -1,5 +1,5 @@
 // Adivina la marca · datos y lógica pura
-// Cada jugador tiene una marca que todos ven menos él. En su turno pregunta cosas de sí o no.
+// Cada jugador tiene una marca que ven todos menos su dueño. En su turno pregunta cosas de sí o no.
 
 export const CATEGORIAS = [
   { id: 'comida', nombre: 'Comida y bebida', marcas: ['Coca-Cola', 'Pepsi', "McDonald's", 'Burger King', 'KFC', 'Pizza Hut', "Domino's", 'Starbucks', 'Nestlé', 'Doritos', "Lay's", 'Oreo', 'Nutella', 'Red Bull', 'Gatorade', 'Heineken', 'Corona', "Kellogg's", 'Maggi', 'Kit Kat', "M&M's", 'Pringles', 'Subway', 'Taco Bell', "Wendy's", 'Little Caesars', 'Fanta', 'Sprite', "Jack Daniel's", 'Gerber'] },
