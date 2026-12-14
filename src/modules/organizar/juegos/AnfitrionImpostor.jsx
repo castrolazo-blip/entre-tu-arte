@@ -9,6 +9,7 @@ import { useAnfitrion, primerNombre } from './useAnfitrion.js'
 import { Cartel } from './piezas.jsx'
 import PartidaImpostor from './JuegoImpostor.jsx'
 import { ModoTv, Opciones, EnVivo, PreguntaTv, TambienJuego, ModoPrueba } from './Anfitrion.jsx'
+import { useRegistrarPartida } from './registro.js'
 
 const VOTO_SEG = 40
 const ULTIMA_SEG = 20
@@ -35,6 +36,7 @@ export default function AnfitrionImpostor({ ev, invitados }) {
     accion: d => accion(d),
     reanudar: () => armarFase(),
   })
+  useRegistrarPartida(ev, s)
   const nombre = id => g.current.jugadores[id]?.nombre || 'Alguien'
 
   // ── Turnos de pistas ──

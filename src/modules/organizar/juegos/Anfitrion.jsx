@@ -7,6 +7,7 @@ import { useCanalJuego, hablar, textoBola } from './canal.js'
 import { Bola, Tablero, MiniFigura, Cartel } from './piezas.jsx'
 import { PartidaBingo } from './Jugador.jsx'
 import { NOMBRES_BOT, esBot, idBot, azar, entre } from './bots.js'
+import { useRegistrarPartida } from './registro.js'
 
 // Margen por la demora de la red: el aviso del invitado tarda un poco en llegar
 const MARGEN_RED = 800
@@ -161,6 +162,7 @@ export default function Anfitrion({ ev, invitados = [] }) {
 
   // Cantor automático
   const s = g.current
+  useRegistrarPartida(ev, s)
   useEffect(() => {
     if (s.fase !== 'jugando' || !s.auto) return
     const t = setInterval(cantar, s.velocidad * 1000)

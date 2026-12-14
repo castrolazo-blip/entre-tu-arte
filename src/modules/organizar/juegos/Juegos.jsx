@@ -3,6 +3,7 @@ import Anfitrion from './Anfitrion.jsx'
 import AnfitrionMarca from './AnfitrionMarca.jsx'
 import AnfitrionImpostor from './AnfitrionImpostor.jsx'
 import AnfitrionRapido from './AnfitrionRapido.jsx'
+import { ResumenAdmin } from './Resumen.jsx'
 
 export const JUEGOS = [
   { id: 'bingo', titulo: '🎱 Bingo', texto: 'El que se duerme pierde' },
@@ -38,6 +39,7 @@ export default function Juegos({ ev, invitados }) {
         : activo === 'impostor' ? <AnfitrionImpostor key="impostor" ev={ev} invitados={invitados} />
         : activo === 'rapido' ? <AnfitrionRapido key="rapido" ev={ev} invitados={invitados} />
         : <Anfitrion key="bingo" ev={ev} invitados={invitados} />}
+      <ResumenAdmin ev={ev} />
     </div>
   )
 }

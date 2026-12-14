@@ -301,3 +301,9 @@ export async function borrarFotoAlbum(foto) {
   if (error) throw error
   await supabase.storage.from(BUCKET_FOTOS).remove([foto.ruta])
 }
+
+// ── Juegos: resumen de la noche y ranking ───────────────────────────────────
+export const guardarPartida = (eventoId, juego, clave, datos) =>
+  rpc('sno_guardar_partida', { p_evento: eventoId, p_juego: juego, p_clave: String(clave), p_datos: datos })
+export const resumenJuegos = eventoId => rpc('sno_resumen_juegos', { p_evento: eventoId })
+export const miResumenJuegos = (token, eventoId) => rpc('sno_mi_resumen_juegos', { p_token: token, p_evento: eventoId })

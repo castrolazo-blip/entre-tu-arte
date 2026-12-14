@@ -9,6 +9,7 @@ import { useAnfitrion, primerNombre } from './useAnfitrion.js'
 import { Cartel } from './piezas.jsx'
 import PartidaRapido from './JuegoRapido.jsx'
 import { ModoTv, Opciones, EnVivo, PreguntaTv, TambienJuego, ModoPrueba } from './Anfitrion.jsx'
+import { useRegistrarPartida } from './registro.js'
 
 const PAUSA_RESULTADO = 7000
 const INICIAL = { juego: 'rapido', fase: 'config', categoria: 'todas', cantidad: 10, seg: 15, tv: false, vozAqui: true, yo: '', jugadores: {} }
@@ -36,6 +37,7 @@ export default function AnfitrionRapido({ ev, invitados }) {
     accion: d => { if (d.tipo === 'responder') responder(d.de, d.opcion) },
     reanudar: () => armar(),
   })
+  useRegistrarPartida(ev, s)
   const nombre = id => g.current.jugadores[id]?.nombre || 'Alguien'
 
   function armar() {
