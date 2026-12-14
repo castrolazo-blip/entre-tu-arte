@@ -4,6 +4,7 @@ import toast from 'react-hot-toast'
 import { Plus, Loader2, Copy, MessageCircle, RefreshCw } from 'lucide-react'
 import { ui } from '../marca.jsx'
 import { FondoFoto } from '../FotoEvento.jsx'
+import AccesoDirecto from '../AccesoDirecto.jsx'
 
 const ESTADO_CORTO = { disponibilidad: 'Buscando la fecha', votacion: 'Votando la fecha', cerrada: 'Votación cerrada', confirmado: 'Fecha confirmada', cancelado: 'Cancelado' }
 import { listarEventos, mensajeError } from '../servicio.js'
@@ -39,6 +40,8 @@ export default function Eventos() {
         </div>
         <Link to="/organizar/panel/evento/nuevo" className="inline-flex h-12 items-center gap-2 rounded-2xl bg-[color:var(--sno-acento)] px-5 font-bold text-[#160a05]"><Plus size={19} />Nuevo plan</Link>
       </div>
+
+      <div className="mt-5"><AccesoDirecto clave="panel" id="/organizar/panel" ruta="/organizar/panel" texto="Dejá el panel en la pantalla de inicio de tu teléfono. La primera vez que lo abrás desde ahí, iniciás sesión de nuevo." /></div>
 
       {eventos && ver === 'activos' && lista.length > 0 && <StatusGeneral eventos={lista} actualizado={actualizado} recargar={cargar} />}
 
