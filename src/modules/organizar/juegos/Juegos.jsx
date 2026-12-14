@@ -30,7 +30,7 @@ export default function Juegos({ ev, invitados }) {
         </div>
         <p className="mt-2 text-[12px] text-slate-500">Los invitados ven en su teléfono el juego que tengás abierto aquí.</p>
       </div>
-      {activo === 'marca' ? <AnfitrionMarca key="marca" ev={ev} invitados={invitados} /> : <Anfitrion key="bingo" ev={ev} />}
+      {activo === 'marca' ? <AnfitrionMarca key="marca" ev={ev} invitados={invitados} /> : <Anfitrion key="bingo" ev={ev} invitados={invitados} />}
     </div>
   )
 }

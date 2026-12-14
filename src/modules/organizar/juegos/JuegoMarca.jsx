@@ -38,6 +38,7 @@ export function TarjetaPista({ s, yoId, grande = false }) {
       <p className={`flex items-center gap-2 font-bold uppercase tracking-[0.14em] text-[#f2b134] ${grande ? 'justify-center text-2xl' : 'text-[12px]'}`}><Lightbulb size={grande ? 28 : 16} />Pista para {nombreDe(s, p.para)}</p>
       <p className={`mt-2 font-bold ${grande ? 'text-5xl' : 'text-[20px]'}`}>{contesto ? 'Te toca contestar a vos:' : `Contesta ${nombreDe(s, p.de)}:`}</p>
       <p className={`mt-1 font-semibold ${grande ? 'text-4xl' : 'text-[17px]'}`}>{p.pregunta}</p>
+      {p.respuesta && <p className={`mt-3 rounded-2xl bg-black/30 p-3 font-bold text-white ${grande ? 'text-4xl' : 'text-[17px]'}`}>🤖 {p.respuesta}</p>}
       {contesto && <p className="mt-3 rounded-2xl bg-black/30 p-3 text-[15px]">Su marca es <b className="text-[18px] text-white">{revelar(s.marcas[p.para])}</b>. ¡No la digás!</p>}
     </div>
   )
@@ -85,6 +86,8 @@ export default function PartidaMarca({ s, yoId, accion }) {
         </div>
       )}
 
+      {miTurno && s.hayBots && <Responder enviar={texto => accion('respuesta', { texto })} />}
+
       <TarjetaPista s={s} yoId={yoId} />
 
       {s.fase === 'fin' && <Podio s={s} />}
@@ -104,7 +107,7 @@ export default function PartidaMarca({ s, yoId, accion }) {
               <button key={id} onClick={() => !oculto && setAbierto(id)} disabled={oculto}
                 className={`relative min-h-[84px] rounded-2xl border-2 p-3 text-left transition active:scale-[0.98] ${enTurno ? 'border-[color:var(--sno-acento)] bg-[color:var(--sno-acento-fondo)]' : 'border-slate-200 bg-white'}`}>
                 {enTurno && <span className="absolute right-2.5 top-2.5 rounded-full bg-[color:var(--sno-acento)] px-2 py-0.5 text-[10px] font-black uppercase text-[#160a05]">En turno</span>}
-                <span className="block pr-14 text-[19px] font-black leading-tight">{yo ? `${nombreDe(s, id)} (vos)` : nombreDe(s, id)}</span>
+                <span className="block pr-14 text-[19px] font-black leading-tight">{yo ? `${nombreDe(s, id)} (vos)` : `${s.jugadores?.find(j => j.id === id)?.bot ? '🤖 ' : ''}${nombreDe(s, id)}`}</span>
                 <span className="mt-1 block text-[13px] font-semibold text-slate-500">
                   {adivino || s.fase === 'fin' ? <>{adivino ? '✅ ' : ''}{revelar(s.marcas[id])}</> : oculto ? '❓ Tu marca es secreta' : 'Tocá para ver su marca'}
                 </span>
@@ -116,6 +119,18 @@ export default function PartidaMarca({ s, yoId, accion }) {
 
       {abierto && <VerMarca s={s} id={abierto} cerrar={() => setAbierto(null)} adivino={() => { accion('adivino', { id: abierto }); setAbierto(null) }} />}
     </div>
+  )
+}
+
+// Con bots no hay quien te diga «¡adivinaste!»: escribís tu respuesta y la app la revisa
+function Responder({ enviar }) {
+  const [texto, setTexto] = useState('')
+  return (
+    <form onSubmit={e => { e.preventDefault(); if (texto.trim()) { enviar(texto); setTexto('') } }} className="flex gap-2">
+      <input value={texto} onChange={e => setTexto(e.target.value)} maxLength={40} placeholder="¿Qué marca sos? Escribila…"
+        className="h-12 min-w-0 flex-1 rounded-2xl border border-slate-200 bg-white px-4 text-[15px] outline-none focus:border-[color:var(--sno-acento)]" />
+      <button className="h-12 shrink-0 rounded-2xl bg-[color:var(--sno-acento)] px-4 font-bold text-[#160a05]">Responder</button>
+    </form>
   )
 }
 

@@ -1,16 +1,18 @@
 import { useEffect, useReducer, useRef, useState } from 'react'
 import toast from 'react-hot-toast'
-import { Play, Pause, Tv, Copy, Check, RotateCcw, Square, Volume2, VolumeX, Users } from 'lucide-react'
+import { Play, Pause, Tv, Copy, Check, RotateCcw, Square, Volume2, VolumeX, Users, Bot } from 'lucide-react'
 import { ui } from '../marca.jsx'
 import { MODOS, modo, carton, completo, bolsaNueva, semillaNueva, FRASES_DORMIDO, FRASES_FALSO, fraseAlAzar, letra } from './bingo.js'
 import { useCanalJuego, hablar, textoBola } from './canal.js'
 import { Bola, Tablero, MiniFigura, Cartel } from './piezas.jsx'
+import { PartidaBingo } from './Jugador.jsx'
+import { NOMBRES_BOT, esBot, idBot, azar, entre } from './bots.js'
 
 // Margen por la demora de la red: el aviso del invitado tarda un poco en llegar
 const MARGEN_RED = 800
 const CONFIG_INICIAL = {
   modo: 'horizontal', premio: '', velocidad: 5, auto: false, voz: 'mujer', vozAqui: true, tv: false,
-  ventanaSeg: 5, castigo: true, frasesDormido: '', frasesFalso: '',
+  ventanaSeg: 5, castigo: true, frasesDormido: '', frasesFalso: '', yo: '',
 }
 
 const clave = id => `sno-bingo-${id}`
@@ -25,7 +27,7 @@ function publico(g) {
     juego: 'bingo', partida: g.partida, fase: g.fase, modo: g.modo, premio: g.premio, semilla: g.semilla,
     cantados: g.cantados, ganador: g.ganador || null, banner: g.banner || null, castigados: g.castigados || {},
     dormidos: Object.keys(g.dormidos || {}), voz: g.voz, tv: !!g.tv, velocidad: g.velocidad, auto: g.auto,
-    jugadores: Object.entries(g.jugadores || {}).map(([id, j]) => ({ id, nombre: j.nombre })),
+    jugadores: Object.entries(g.jugadores || {}).map(([id, j]) => ({ id, nombre: j.nombre, bot: esBot(id) })),
   }
 }
 
@@ -33,7 +35,7 @@ const primerNombre = s => (s || '').trim().split(/\s+/)[0] || 'Alguien'
 const frases = (propias, base) => { const l = (propias || '').split('\n').map(x => x.trim()).filter(Boolean); return l.length ? l : base }
 
 // Anfitrión del Bingo «El que se duerme pierde»: es la autoridad del juego.
-export default function Anfitrion({ ev }) {
+export default function Anfitrion({ ev, invitados = [] }) {
   const g = useRef(null)
   if (!g.current) g.current = leer(ev.id)
   const [, render] = useReducer(x => x + 1, 0)
@@ -73,6 +75,8 @@ export default function Anfitrion({ ev }) {
       if (!completo(carton(s.semilla, id), s.cantados, s.modo)) continue
       s.ventanas[id] = Date.now() + s.ventanaSeg * 1000 + MARGEN_RED
       armar(id)
+      // Un bot canta a tiempo 4 de cada 10 veces; las otras se duerme
+      if (esBot(id) && azar() < 0.4) relojes.current[`${id}:canta`] = setTimeout(() => reclamar(id), entre(900, s.ventanaSeg * 1000 - 400))
     }
   }
   function armar(id) {
@@ -120,6 +124,12 @@ export default function Anfitrion({ ev }) {
     s.cantados.push(n)
     if (s.vozAqui && s.voz !== 'no') hablar(textoBola(n), s.voz)
     revisar()
+    // A veces un bot se emociona y canta bingo falso (una vez por partida)
+    s.botFalso ||= {}
+    for (const id of Object.keys(s.jugadores).filter(esBot)) {
+      if (s.botFalso[id] || s.dormidos[id] || s.ventanas[id] || (s.castigados?.[id] || 0) > s.cantados.length) continue
+      if (s.cantados.length > 4 && azar() < 0.03) { s.botFalso[id] = true; relojes.current[`${id}:falso`] = setTimeout(() => reclamar(id), entre(800, 2000)) }
+    }
     guardar(); render(); emitir()
   }
 
@@ -128,9 +138,10 @@ export default function Anfitrion({ ev }) {
       for (const t of Object.values(relojes.current)) clearTimeout(t)
       Object.assign(s, {
         fase: 'jugando', semilla: semillaNueva(), bolsa: bolsaNueva(), cantados: [], ganador: null, banner: null,
-        ventanas: {}, dormidos: {}, castigados: {},
+        ventanas: {}, dormidos: {}, castigados: {}, botFalso: {},
       })
       s.partida = s.semilla
+      if (s.yo) s.jugadores[s.yo] = { nombre: primerNombre(invitados.find(i => i.persona_id === s.yo)?.nombre || s.jugadores[s.yo]?.nombre) }
     })
     if (g.current.vozAqui && g.current.voz !== 'no') hablar(`Empieza el bingo. Modalidad: ${modo(g.current.modo).nombre}`, g.current.voz)
   }
@@ -176,8 +187,12 @@ export default function Anfitrion({ ev }) {
         {s.tv && s.fase !== 'config' && <ModoTv url={urlTv} />}
       </div>
 
-      {s.fase === 'config' && <Configurar s={s} cambiar={cambiar} empezar={empezar} jugadores={jugadores} urlTv={urlTv} />}
-      {s.fase !== 'config' && <Partida s={s} cambiar={cambiar} cantar={cantar} terminar={terminar} jugadores={jugadores}
+      {s.fase === 'config' && <Configurar s={s} cambiar={cambiar} empezar={empezar} jugadores={jugadores} urlTv={urlTv} invitados={invitados} />}
+      {s.fase !== 'config' && s.yo && s.jugadores[s.yo] && (
+        <PartidaBingo s={publico(s)} yo={{ id: s.yo, nombre: s.jugadores[s.yo].nombre }} sinCartel
+          canal={{ enviar: (e, p) => e === 'bingo' && reclamar(p.id, p.nombre) }} />
+      )}
+      {s.fase !== 'config' && <Partida s={s} cambiar={cambiar} cantar={cantar} terminar={terminar} jugadores={jugadores} juego={!!s.yo}
         nueva={() => cambiar(x => { x.fase = 'config'; x.banner = null; x.cantados = [] })} />}
       <Cartel banner={s.banner} premio={s.premio} />
     </div>
@@ -240,7 +255,7 @@ export function PreguntaTv({ s, cambiar, url, textoTv, textoSinTv }) {
   )
 }
 
-function Configurar({ s, cambiar, empezar, jugadores, urlTv }) {
+function Configurar({ s, cambiar, empezar, jugadores, urlTv, invitados }) {
   const fijar = k => v => cambiar(x => { x[k] = v })
   return (
     <div className="space-y-5">
@@ -282,9 +297,46 @@ function Configurar({ s, cambiar, empezar, jugadores, urlTv }) {
         <textarea rows={3} className={`${ui.campo} mt-1 h-auto py-3`} value={s.frasesFalso} placeholder={FRASES_FALSO.slice(0, 2).join('\n')} onChange={e => fijar('frasesFalso')(e.target.value)} />
       </details>
 
+      <section className={`${ui.tarjeta} space-y-4`}>
+        <TambienJuego s={s} cambiar={cambiar} invitados={invitados} />
+        <ModoPrueba s={s} cambiar={cambiar} />
+      </section>
       <Jugadores jugadores={jugadores} s={s} />
       <button onClick={empezar} className={`${ui.btn} h-14 w-full text-base`}><Play size={19} />Empezar el bingo</button>
       <p className="text-center text-[12px] text-slate-500">Cada partida reparte cartones nuevos. Los que entren tarde también reciben su cartón.</p>
+    </div>
+  )
+}
+
+// «¿Vos también jugás?»: el organizador juega desde el panel con su propio cartón o marca
+export function TambienJuego({ s, cambiar, invitados, nota }) {
+  return (
+    <label className="block">
+      <span className="mb-2 block text-[13px] font-bold text-slate-500">¿Vos también jugás?</span>
+      <select className={ui.campo} value={s.yo || ''} onChange={e => cambiar(x => { x.yo = e.target.value })}>
+        <option value="">No, solo dirijo el juego</option>
+        {invitados.map(i => <option key={i.persona_id} value={i.persona_id}>Sí, juego como {i.nombre}</option>)}
+      </select>
+      <span className="mt-1.5 block text-[12px] text-slate-500">{nota || 'Si jugás, tu cartón aparece aquí mismo, junto a los controles.'} No uses además tu enlace de invitado.</span>
+    </label>
+  )
+}
+
+// Modo prueba: jugadores de mentira para probar el juego solo
+export function ModoPrueba({ s, cambiar, alSumar }) {
+  const hay = Object.keys(s.jugadores || {}).some(esBot)
+  function alternar() {
+    cambiar(x => {
+      if (hay) { for (const id of Object.keys(x.jugadores)) if (esBot(id)) delete x.jugadores[id] }
+      else NOMBRES_BOT.forEach((n, i) => { x.jugadores[idBot(i)] = { nombre: n } })
+    })
+    if (!hay) alSumar?.()
+  }
+  return (
+    <div>
+      <p className="mb-2 text-[13px] font-bold text-slate-500">Modo prueba</p>
+      <button onClick={alternar} className={`${ui.btnSuave} h-11 w-full`}><Bot size={17} />{hay ? 'Quitar los jugadores de prueba' : 'Sumar 3 jugadores de prueba (bots)'}</button>
+      <p className="mt-1.5 text-[12px] text-slate-500">Para probar solo. Los bots juegan desde este teléfono; quitalos antes de jugar en serio.</p>
     </div>
   )
 }
@@ -300,7 +352,7 @@ function Jugadores({ jugadores, s }) {
         const gano = s.ganador?.id === id
         return (
           <span key={id} className={`rounded-full border px-3 py-1.5 text-[14px] font-semibold ${gano ? 'border-[color:var(--sno-acento)] text-[color:var(--sno-acento-2)]' : 'border-slate-200'}`}>
-            {gano ? '🏆 ' : dormido ? '😴 ' : castigo ? '🚫 ' : ''}{j.nombre}
+            {gano ? '🏆 ' : dormido ? '😴 ' : castigo ? '🚫 ' : esBot(id) ? '🤖 ' : ''}{j.nombre}
           </span>
         )
       })}
@@ -308,12 +360,12 @@ function Jugadores({ jugadores, s }) {
   )
 }
 
-function Partida({ s, cambiar, cantar, terminar, nueva, jugadores }) {
+function Partida({ s, cambiar, cantar, terminar, nueva, jugadores, juego }) {
   const ultimo = s.cantados[s.cantados.length - 1]
   const quedan = 75 - s.cantados.length
   return (
     <div className="space-y-5">
-      <section className="flex flex-col items-center gap-4 rounded-3xl border border-slate-200 bg-white p-5 sm:flex-row sm:items-center">
+      {!juego && <section className="flex flex-col items-center gap-4 rounded-3xl border border-slate-200 bg-white p-5 sm:flex-row sm:items-center">
         <Bola n={ultimo} />
         <div className="flex-1 text-center sm:text-left">
           <p className="text-[13px] font-bold uppercase tracking-[0.14em] text-slate-500">{s.fase === 'fin' ? 'Partida terminada' : ultimo ? 'Último número' : 'Listos para empezar'}</p>
@@ -321,7 +373,8 @@ function Partida({ s, cambiar, cantar, terminar, nueva, jugadores }) {
           <p className="mt-2 flex items-center justify-center gap-2 text-[14px] text-slate-500 sm:justify-start"><MiniFigura id={s.modo} tam={8} />{modo(s.modo).nombre} · {s.cantados.length} cantados · quedan {quedan}</p>
           {s.premio && <p className="mt-1 text-[14px] font-semibold text-[color:var(--sno-acento-2)]">Premio: {s.premio}</p>}
         </div>
-      </section>
+      </section>}
+      {juego && <p className="text-[13px] font-bold uppercase tracking-[0.14em] text-slate-500">Controles del anfitrión · {s.cantados.length} cantados · quedan {quedan}</p>}
 
       {s.fase === 'jugando' ? (
         <div className="grid grid-cols-2 gap-3">

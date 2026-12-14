@@ -68,7 +68,7 @@ export default function Jugador({ ev }) {
       </div>
     )
   }
-  return <Partida s={s} yo={yo} canal={canal} />
+  return <PartidaBingo s={s} yo={yo} canal={canal} />
 }
 
 function Reglas({ s }) {
@@ -80,7 +80,7 @@ function Reglas({ s }) {
   )
 }
 
-function Partida({ s, yo, canal }) {
+export function PartidaBingo({ s, yo, canal, sinCartel = false }) {
   const cart = useMemo(() => carton(s.semilla, yo.id), [s.semilla, yo.id])
   const claveMarcas = `sno-bingo-marcas-${s.partida}-${yo.id}`
   const [marcas, setMarcas] = useState(() => {
@@ -145,7 +145,7 @@ function Partida({ s, yo, canal }) {
         <p className="rounded-3xl border border-[color:var(--sno-acento)] bg-[color:var(--sno-acento-fondo)] p-5 text-center text-[22px] font-black">🏆 {s.ganador?.id === yo.id ? '¡Ganaste!' : `Ganó ${s.ganador?.nombre || ''}`}</p>
       )}
       <p className="text-center text-[12px] text-slate-400">Marcá vos tus números: la app lleva la cuenta, pero solo gana quien canta a tiempo.</p>
-      <Cartel banner={s.banner} premio={s.premio} />
+      {!sinCartel && <Cartel banner={s.banner} premio={s.premio} />}
     </div>
   )
 }
