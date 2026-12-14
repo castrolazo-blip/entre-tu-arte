@@ -99,6 +99,13 @@ máximo por persona. Base de datos: `supabase/migrations/20261214000000_album_fo
 - **Pista:** después de las rondas elegidas (5 por defecto), en su turno puede pedir una pista por ronda. La app sortea la pregunta y quién la contesta; esa persona ve la marca en su pantalla. El turno se alarga para escuchar la respuesta.
 - **¿Hay TV?** «Sin TV» (por defecto): todo se ve en los teléfonos y el del organizador anuncia en voz alta turnos, pistas y quién adivinó. «Con TV»: la TV muestra el turno, el reloj, la pista y los que ya adivinaron, nunca la marca de quien está jugando. El juego termina cuando queda uno sin adivinar.
 
+## Juegos: modo prueba (para probar solo)
+
+- En la configuración de cada juego: **«¿Vos también jugás?» → «Sí, juego como …»** y **«Sumar 3 jugadores de prueba (bots)»**. Con eso alcanza un solo teléfono.
+- **Bingo:** tu cartón y tu botón ¡BINGO! aparecen en el panel, arriba de los controles. Los bots cantan a tiempo 4 de cada 10 veces (las otras «se duermen») y a veces hacen bingo falso.
+- **Adivina la marca:** los bots toman su turno solos, piden pista y adivinan con más chance a medida que pasan las rondas. Como no pueden contestarte de viva voz, en tu turno escribís tu respuesta y la app te dice si acertaste. Si una pista le toca a un bot, te da la inicial y el número de letras.
+- Quitá los bots con «Quitar los jugadores de prueba» antes de jugar en serio.
+
 ## Privacidad
 `sno_bloqueos` y `sno_votos` no tienen ninguna regla de lectura: nadie los lee directamente, ni siquiera el
 administrador. Cada participante recibe solo lo suyo y el administrador solo conteos (cuántos pueden cada día,

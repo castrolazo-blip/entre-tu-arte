@@ -5,7 +5,8 @@ import { CATEGORIAS, TODAS, PREGUNTAS_PISTA, FRASES_ULTIMO, alAzar, barajar, rep
 import { useCanalJuego, hablar } from './canal.js'
 import { Cartel } from './piezas.jsx'
 import PartidaMarca from './JuegoMarca.jsx'
-import { ModoTv, Opciones, EnVivo, PreguntaTv } from './Anfitrion.jsx'
+import { ModoTv, Opciones, EnVivo, PreguntaTv, TambienJuego, ModoPrueba } from './Anfitrion.jsx'
+import { esBot, azar, entre, acierta, pistaDeBot } from './bots.js'
 
 const INICIAL = { juego: 'marca', fase: 'config', categoria: 'todas', turnoSeg: 30, pistaDesde: 5, yo: '', jugadores: {}, tv: false, vozAqui: true }
 const clave = id => `sno-marca-${id}`
@@ -22,7 +23,8 @@ function publico(g) {
     ronda: g.ronda, orden: g.orden || [], adivinaron: g.adivinaron || [], turno, pausa: g.pausa != null, pista: g.pista || null,
     pistas: g.pistas || {}, banner: g.banner || null, aviso: g.aviso || null,
     marcas: Object.fromEntries(Object.entries(g.marcas || {}).map(([id, m]) => [id, ocultar(m)])),
-    jugadores: Object.entries(g.jugadores || {}).map(([id, j]) => ({ id, nombre: j.nombre })),
+    jugadores: Object.entries(g.jugadores || {}).map(([id, j]) => ({ id, nombre: j.nombre, bot: esBot(id) })),
+    hayBots: Object.keys(g.jugadores || {}).some(esBot),
   }
 }
 
@@ -32,12 +34,13 @@ export default function AnfitrionMarca({ ev, invitados }) {
   if (!g.current) g.current = leer(ev.id)
   const [, render] = useReducer(x => x + 1, 0)
   const reloj = useRef(null)
+  const relojBot = useRef(null)
 
   const canal = useCanalJuego(ev.id, {
     conectado: () => emitir(),
     pedir: () => emitir(),
     hola: ({ id, nombre }) => { if (id) { sumar(id, nombre); emitir() } },
-    accion: ({ tipo, de, id }) => accion(tipo, { de, id }),
+    accion: ({ tipo, de, id, texto }) => accion(tipo, { de, id, texto }),
   })
   function guardar() { try { localStorage.setItem(clave(ev.id), JSON.stringify(g.current)) } catch { /* sin memoria */ } }
   function emitir() { canal.enviar('estado', publico(g.current)) }
@@ -70,6 +73,22 @@ export default function AnfitrionMarca({ ev, invitados }) {
     s.turno = { id, n: (s.turno?.n || 0) + 1, hasta: Date.now() + s.turnoSeg * 1000 }
     s.pausa = null
     armar()
+    clearTimeout(relojBot.current)
+    if (esBot(id)) relojBot.current = setTimeout(() => jugarBot(s.turno.n), entre(4000, 9000))
+  }
+  // Turno de un bot: pide pista si puede, y adivina con más chance cuantas más rondas pasan
+  function jugarBot(n) {
+    const s = g.current
+    if (s.fase !== 'jugando' || s.turno.n !== n) return
+    if (s.pausa != null) { relojBot.current = setTimeout(() => jugarBot(n), 3000); return }
+    const id = s.turno.id
+    if (s.ronda > s.pistaDesde && s.pistas[id] !== s.ronda && azar() < 0.7) {
+      accion('pista', { de: id })
+      relojBot.current = setTimeout(() => jugarBot(n), entre(6000, 10000))
+      return
+    }
+    if (azar() < Math.min(0.15 + 0.12 * (s.ronda - 1), 0.85)) accion('adivino', { id })
+    else if (azar() < 0.6) accion('pasar', { de: id })
   }
   function finTurno(n, motivo) {
     const s = g.current
@@ -94,25 +113,38 @@ export default function AnfitrionMarca({ ev, invitados }) {
   }
   function terminar(ultimo) {
     const s = g.current
-    clearTimeout(reloj.current)
+    clearTimeout(reloj.current); clearTimeout(relojBot.current)
     s.fase = 'fin'; s.pausa = null
     if (ultimo) s.banner = { tipo: 'ultimo', emoji: '🐢', t: Date.now(), titulo: `¡${nombre(ultimo)} se quedó sin adivinar!`, frase: `Era ${s.marcas[ultimo]}. ${alAzar(FRASES_ULTIMO)}` }
   }
 
-  function accion(tipo, { de, id } = {}) {
+  function marcarAdivino(id) {
+    const s = g.current
+    s.adivinaron.push({ id, ronda: s.ronda })
+    const puesto = s.adivinaron.length
+    s.banner = { tipo: 'adivino', emoji: '🎯', t: Date.now(), titulo: `¡${nombre(id)} adivinó!`, frase: `Era ${s.marcas[id]}. ${puesto === 1 ? '¡Primer lugar!' : `Puesto ${puesto}`} · ronda ${s.ronda}.` }
+    clearTimeout(relojBot.current)
+    avanzar()
+  }
+
+  function accion(tipo, { de, id, texto } = {}) {
     const s = g.current
     if (s.fase !== 'jugando') return
     if (tipo === 'adivino') {
       if (id !== s.turno.id || adivino(id)) return
-      s.adivinaron.push({ id, ronda: s.ronda })
-      const puesto = s.adivinaron.length
-      s.banner = { tipo: 'adivino', emoji: '🎯', t: Date.now(), titulo: `¡${nombre(id)} adivinó!`, frase: `Era ${s.marcas[id]}. ${puesto === 1 ? '¡Primer lugar!' : `Puesto ${puesto}`} · ronda ${s.ronda}.` }
-      avanzar()
+      marcarAdivino(id)
+    } else if (tipo === 'respuesta') {
+      // Respuesta escrita (cuando se juega con bots, que no pueden contestar de viva voz)
+      if (!de || de !== s.turno.id || !texto?.trim()) return
+      if (acierta(texto, s.marcas[de])) marcarAdivino(de)
+      else s.aviso = { t: Date.now(), texto: `❌ ${nombre(de)} dijo «${texto.trim().slice(0, 40)}»: no es.` }
     } else if (tipo === 'pista') {
       if (de !== s.turno.id || s.ronda <= s.pistaDesde || s.pistas[de] === s.ronda) return
       const otros = s.orden.filter(x => x !== de)
       s.pistas[de] = s.ronda
-      s.pista = { para: de, de: alAzar(otros), pregunta: alAzar(PREGUNTAS_PISTA), t: Date.now() }
+      const quien = alAzar(otros)
+      s.pista = { para: de, de: quien, pregunta: alAzar(PREGUNTAS_PISTA), t: Date.now() }
+      if (esBot(quien)) s.pista.respuesta = pistaDeBot(s.marcas[de])
       // La pista le da tiempo extra para escuchar la respuesta
       if (s.pausa == null) { s.turno.hasta = Math.max(s.turno.hasta, Date.now() + 20000); armar() }
     } else if (tipo === 'pasar') {
@@ -145,7 +177,9 @@ export default function AnfitrionMarca({ ev, invitados }) {
 
   useEffect(() => {
     armar()
-    return () => clearTimeout(reloj.current)
+    const s = g.current
+    if (s.fase === 'jugando' && esBot(s.turno?.id)) relojBot.current = setTimeout(() => jugarBot(s.turno.n), 3000)
+    return () => { clearTimeout(reloj.current); clearTimeout(relojBot.current) }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
@@ -185,17 +219,11 @@ export default function AnfitrionMarca({ ev, invitados }) {
             <Opciones titulo="Categoría de marcas" valor={s.categoria} opciones={[TODAS, ...CATEGORIAS].map(c => [c.id, c.nombre])} cambiar={v => cambiar(x => { x.categoria = v })} />
             <Opciones titulo="Tiempo por turno" valor={s.turnoSeg} opciones={[[20, '20 s'], [30, '30 s'], [45, '45 s'], [60, '60 s']]} cambiar={v => cambiar(x => { x.turnoSeg = v })} />
             <Opciones titulo="Pista: se puede pedir después de" valor={s.pistaDesde} opciones={[[3, '3 rondas'], [5, '5 rondas'], [7, '7 rondas']]} cambiar={v => cambiar(x => { x.pistaDesde = v })} />
-            <label className="block">
-              <span className="mb-2 block text-[13px] font-bold text-slate-500">¿Vos también jugás?</span>
-              <select className={ui.campo} value={s.yo} onChange={e => cambiar(x => { x.yo = e.target.value })}>
-                <option value="">No, solo dirijo el juego</option>
-                {invitados.map(i => <option key={i.persona_id} value={i.persona_id}>Sí, juego como {i.nombre}</option>)}
-              </select>
-              <span className="mt-1.5 block text-[12px] text-slate-500">Si jugás, en esta pantalla no vas a ver tu marca.</span>
-            </label>
+            <TambienJuego s={s} cambiar={cambiar} invitados={invitados} nota="Si jugás, en esta pantalla no vas a ver tu marca." />
+            <ModoPrueba s={s} cambiar={cambiar} />
           </section>
           <div className="flex flex-wrap gap-2">
-            {jugadores.length ? jugadores.map(([id, j]) => <span key={id} className="rounded-full border border-slate-200 px-3 py-1.5 text-[14px] font-semibold">{j.nombre}</span>)
+            {jugadores.length ? jugadores.map(([id, j]) => <span key={id} className="rounded-full border border-slate-200 px-3 py-1.5 text-[14px] font-semibold">{esBot(id) ? '🤖 ' : ''}{j.nombre}</span>)
               : <p className="w-full rounded-2xl border border-dashed border-slate-200 p-4 text-center text-[14px] text-slate-500">Todavía nadie entró. Pediles que abran su enlace y toquen «🎮 Juegos».</p>}
           </div>
           <button onClick={empezar} disabled={jugadores.length + (s.yo && !s.jugadores[s.yo] ? 1 : 0) < 2} className={`${ui.btn} h-14 w-full text-base`}><Play size={19} />Repartir marcas y empezar</button>
