@@ -7,6 +7,7 @@ import { Bola, Carton, MiniFigura, Cartel, Tablero } from './piezas.jsx'
 import PartidaMarca from './JuegoMarca.jsx'
 import PartidaImpostor from './JuegoImpostor.jsx'
 import PartidaRapido from './JuegoRapido.jsx'
+import PartidaStop from './JuegoStop.jsx'
 import { categoriaImpostor } from './impostor.js'
 import { categoriaRapido } from './rapido.js'
 import { categoria } from './marcas.js'
@@ -58,7 +59,7 @@ export default function Jugador({ ev }) {
 
   if (!yo) return <p className="rounded-2xl border border-slate-200 p-5 text-center text-slate-500">No encontramos tu lugar en este evento.</p>
   const accion = (tipo, datos = {}) => canal.enviar('accion', { tipo, de: yo.id, ...datos })
-  const Vista = { marca: PartidaMarca, impostor: PartidaImpostor, rapido: PartidaRapido }[s?.juego]
+  const Vista = { marca: PartidaMarca, impostor: PartidaImpostor, rapido: PartidaRapido, stop: PartidaStop }[s?.juego]
   if (Vista && s.fase !== 'config') {
     return (
       <>
@@ -90,6 +91,7 @@ export default function Jugador({ ev }) {
 
 // Pantalla de espera de cada juego
 const INFO = {
+  stop: { emoji: '✍️', titulo: 'Bachillerato Stop', reglas: s => `Va a salir una letra y tenés ${s.seg} s para escribir una palabra en cada categoría (${s.cats.join(', ').toLowerCase()}). Si no sabés, tocá «Paso». Si llenás todo, tocá «¡Bachillerato Stop!» y los demás tienen 5 s. Palabra única 10 puntos, repetida 5.` },
   bingo: { emoji: '🎱', titulo: 'Bingo «El que se duerme pierde»' },
   marca: { emoji: '🏷️', titulo: 'Adivina la marca', reglas: s => `Vas a tener una marca secreta (${categoria(s.categoria).nombre.toLowerCase()}): todos la ven menos vos. En tu turno (${s.turnoSeg} s) preguntá cosas de sí o no. Después de ${s.pistaDesde} rondas podés pedir una pista.` },
   impostor: { emoji: '🕵️', titulo: 'El impostor', reglas: s => `Todos van a ver la misma palabra (${categoriaImpostor(s.categoria).nombre.toLowerCase()}) menos uno: el impostor. En tu turno escribí una pista de una palabra y decila en voz alta${s.pistaSeg ? ` (${s.pistaSeg} s)` : ', sin apuro'}. Después de ${s.vueltas} ${s.vueltas === 1 ? 'vuelta' : 'vueltas'}, todos votan quién disimula.` },

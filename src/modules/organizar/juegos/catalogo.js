@@ -2,6 +2,7 @@ import imgBingo from './img/bingo.webp'
 import imgMarca from './img/marca.webp'
 import imgImpostor from './img/impostor.webp'
 import imgRapido from './img/rapido.webp'
+import imgStop from './img/stop.webp'
 
 // Los juegos disponibles, con su imagen y una explicación corta para los invitados.
 export const CATALOGO = [
@@ -24,6 +25,11 @@ export const CATALOGO = [
     id: 'rapido', emoji: '⚡', titulo: 'El más rápido', subtitulo: 'Preguntas contra reloj', img: imgRapido,
     descripcion: 'Preguntas de cultura general, El Salvador, música, deportes y cine. Acertar suma, y acertar rápido suma más.',
     pasos: ['La pregunta aparece en todos los teléfonos a la vez.', 'Elegí una de las cuatro opciones antes de que se acabe el tiempo.', 'Gana quien junte más puntos al final.'],
+  },
+  {
+    id: 'stop', emoji: '✍️', titulo: 'Bachillerato Stop', subtitulo: 'Una letra, muchas categorías', img: imgStop,
+    descripcion: 'Sale una letra al azar y tenés que escribir una palabra en cada categoría: nombre, apellido, cosa, país, fruta, animal y más. Si nadie más escribió tu palabra vale 10; si se repite, 5.',
+    pasos: ['Aparece la letra y la primera categoría: escribí y tocá «Siguiente», o «Paso» si no sabés.', 'Si llenás todo antes del tiempo, tocá «¡Bachillerato Stop!»: los demás tienen 5 segundos.', 'Al final se revisa categoría por categoría y se suman los puntos.'],
   },
 ]
 

@@ -122,6 +122,14 @@ máximo por persona. Base de datos: `supabase/migrations/20261214000000_album_fo
 - La misma pregunta aparece en todos los teléfonos con 4 opciones de colores. Acertar da 500 puntos y hasta 500 más según la rapidez.
 - Después de cada pregunta se ve la respuesta correcta y la tabla de posiciones; a los 7 s pasa sola a la siguiente (o con «Siguiente»).
 
+## Juegos: Bachillerato Stop
+El administrador elige categorías (8 de base y otras opcionales), tiempo por letra (30 s a 2 min), cuántas letras y si
+entran las difíciles (K, Ñ, Q, W, X, Y, Z). Sale una letra al azar sin repetir. Cada quien ve una categoría a la vez:
+escribe y toca «Siguiente», o «Paso» si no sabe; al terminar vuelve sola a las vacías. Quien llena todo toca
+«¡Bachillerato Stop!» y los demás tienen 5 segundos. Revisión categoría por categoría: la app sugiere 10 (única),
+5 (repetida) o 0 (vacía o no empieza con la letra) y el administrador corrige con los botones 10, 5 y 0.
+Para que cuente en el ranking hay que ejecutar una vez `supabase/migrations/20261216000000_juego_stop.sql`.
+
 ## Juegos: modo prueba (para probar solo)
 
 - En la configuración de cada juego: **«¿Vos también jugás?» → «Sí, juego como …»** y **«Sumar 3 jugadores de prueba (bots)»**. Con eso alcanza un solo teléfono.

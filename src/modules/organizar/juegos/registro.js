@@ -5,6 +5,7 @@ import { esBot } from './bots.js'
 import { modo } from './bingo.js'
 import { categoria } from './marcas.js'
 import { categoriaRapido } from './rapido.js'
+import { nombreCategoria } from './stop.js'
 
 // Cada partida terminada se guarda una vez para el resumen de la noche y el ranking.
 // Las partidas con bots (modo prueba) no cuentan.
@@ -50,6 +51,13 @@ export function armarPartida(s) {
         const gano = grupo ? id !== s.impostor : id === s.impostor
         return { id, gano, lugar: gano ? 1 : null, puntos: gano ? (grupo ? 1 : 3) : 0 }
       }) }
+  }
+  if (s.juego === 'stop') {
+    const ids = Object.keys(s.jugadores)
+    const pts = id => s.puntos?.[id] || 0
+    const lugar = lugares(ids, pts)
+    return { juego: 'stop', ids, detalle: { texto: `Letras ${(s.letras || []).join(', ')} · ${(s.cats || []).map(nombreCategoria).join(', ')}` },
+      jugadores: ids.map(id => ({ id, marcador: pts(id), lugar: lugar[id], gano: lugar[id] === 1 && pts(id) > 0, puntos: pts(id) > 0 ? PODIO[lugar[id] - 1] || 0 : 0 })) }
   }
   if (s.juego === 'rapido') {
     const ids = Object.keys(s.jugadores)

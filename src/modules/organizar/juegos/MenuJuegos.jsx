@@ -2,9 +2,9 @@ import { ArrowLeft, ChevronRight } from 'lucide-react'
 import { CATALOGO, juegoDe } from './catalogo.js'
 
 // Tarjeta con la imagen del juego (el texto va sobre el lado oscuro de la foto)
-export function Portada({ j, chico = false, children }) {
+export function Portada({ j, chico = false, ancho = false, children }) {
   return (
-    <span className={`relative block w-full overflow-hidden rounded-3xl bg-[#111] ${chico ? 'aspect-[2.2/1]' : 'aspect-[2.4/1]'}`}>
+    <span className={`relative block w-full overflow-hidden rounded-3xl bg-[#111] ${chico && !ancho ? 'aspect-[2.2/1]' : chico ? 'aspect-[4.6/1]' : 'aspect-[2.4/1]'}`}>
       <img src={j.img} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover object-right" />
       <span className="absolute inset-0 bg-gradient-to-r from-black/90 via-black/50 to-transparent" />
       <span className="relative flex h-full flex-col justify-end p-4 text-left">
