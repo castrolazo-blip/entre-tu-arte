@@ -3,6 +3,7 @@ import Anfitrion from './Anfitrion.jsx'
 import AnfitrionMarca from './AnfitrionMarca.jsx'
 import AnfitrionImpostor from './AnfitrionImpostor.jsx'
 import AnfitrionRapido from './AnfitrionRapido.jsx'
+import AnfitrionStop from './AnfitrionStop.jsx'
 import { ResumenAdmin } from './Resumen.jsx'
 import { Portada } from './MenuJuegos.jsx'
 import { CATALOGO } from './catalogo.js'
@@ -20,10 +21,10 @@ export default function Juegos({ ev, invitados }) {
       <div>
         <p className="text-[12px] font-bold uppercase tracking-[0.18em] text-[color:var(--sno-acento-2)]">🎮 Juegos</p>
         <div className="mt-3 grid grid-cols-2 gap-2.5">
-          {CATALOGO.map(j => (
+          {CATALOGO.map((j, k) => (
             <button key={j.id} onClick={() => elegir(j.id)} aria-label={j.titulo}
-              className={`rounded-[26px] p-0.5 transition active:scale-[0.97] ${activo === j.id ? 'bg-[color:var(--sno-acento)]' : 'bg-transparent opacity-80'}`}>
-              <Portada j={j} chico />
+              className={`rounded-[26px] p-0.5 transition active:scale-[0.97] ${activo === j.id ? 'bg-[color:var(--sno-acento)]' : 'bg-transparent opacity-80'} ${CATALOGO.length % 2 && k === CATALOGO.length - 1 ? 'col-span-2' : ''}`}>
+              <Portada j={j} chico ancho={CATALOGO.length % 2 && k === CATALOGO.length - 1} />
             </button>
           ))}
         </div>
@@ -32,6 +33,7 @@ export default function Juegos({ ev, invitados }) {
       {activo === 'marca' ? <AnfitrionMarca key="marca" ev={ev} invitados={invitados} />
         : activo === 'impostor' ? <AnfitrionImpostor key="impostor" ev={ev} invitados={invitados} />
         : activo === 'rapido' ? <AnfitrionRapido key="rapido" ev={ev} invitados={invitados} />
+        : activo === 'stop' ? <AnfitrionStop key="stop" ev={ev} invitados={invitados} />
         : <Anfitrion key="bingo" ev={ev} invitados={invitados} />}
       <ResumenAdmin ev={ev} />
     </div>

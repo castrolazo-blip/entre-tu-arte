@@ -154,7 +154,7 @@ function tarjetas(ev) {
     t.push({ id: 'album', titulo: 'Álbum del evento', estado: fotos.length ? `${fotos.length} ${fotos.length === 1 ? 'foto' : 'fotos'}` : 'Todavía sin fotos', pendiente: false })
   }
 
-  t.push({ id: 'juegos', titulo: '🎮 Juegos', estado: 'Bingo, marca, impostor, rápido · ranking', pendiente: false })
+  t.push({ id: 'juegos', titulo: '🎮 Juegos', estado: 'Bingo, marca, impostor, rápido, stop · ranking', pendiente: false })
 
   const r = calcularReparto((ev.reparto || []).map(p => ({ ...p, pagado: Number(p.pagado) })))
   if (r.total) {

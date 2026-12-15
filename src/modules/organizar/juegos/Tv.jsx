@@ -10,6 +10,7 @@ import { useRestante, nombreDe, Reloj, TarjetaPista, Podio } from './JuegoMarca.
 import { categoria, revelar } from './marcas.js'
 import { TvImpostor } from './JuegoImpostor.jsx'
 import { TvRapido } from './JuegoRapido.jsx'
+import { TvStop } from './JuegoStop.jsx'
 
 // Modo TV: se abre en el navegador de la tele (o una compu conectada). Solo mira y, si querés, canta.
 export default function Tv() {
@@ -23,6 +24,15 @@ export default function Tv() {
 
   const { estado: s, canal } = useEstadoJuego(eventoId, {
     estado: e => {
+      if (e.juego === 'stop') {
+        if (sonidoRef.current) {
+          if (e.banner && e.banner.t !== previo.current.banner) hablar(e.banner.titulo, 'mujer')
+          else if (e.fase === 'escribir' && e.n !== previo.current.letra) hablar(`Letra ${e.letra}`, 'mujer')
+          else if (e.stop && previo.current.stop !== e.stop.id) hablar(`¡Bachillerato Stop! Cinco segundos.`, 'mujer')
+        }
+        previo.current = { banner: e.banner?.t || null, letra: e.fase === 'escribir' ? e.n : previo.current.letra, stop: e.stop?.id || null }
+        return
+      }
       if (e.juego === 'impostor' || e.juego === 'rapido') {
         if (sonidoRef.current) {
           if (e.banner && e.banner.t !== previo.current.banner) hablar(e.banner.titulo, 'mujer')
@@ -72,6 +82,7 @@ export default function Tv() {
         : s?.juego === 'marca' ? <TvMarca s={s} />
         : s?.juego === 'impostor' ? <TvImpostor s={s} />
         : s?.juego === 'rapido' ? <TvRapido s={s} />
+        : s?.juego === 'stop' ? <TvStop s={s} />
         : !s || s.fase === 'config' ? (
           <div className="m-auto text-center">
             <p className="text-[110px] leading-none">🎱</p>
