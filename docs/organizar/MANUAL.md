@@ -178,3 +178,17 @@ Si la fecha ya está decidida no hace falta recoger disponibilidad ni votar:
 ## Amigo secreto: lista de participantes
 
 En **Amigo secreto → 📋 Lista de participantes** tocá **«Enviar lista al grupo»** (o «Copiar lista»). Sale la lista numerada de quiénes juegan, el monto, la fecha del intercambio y quiénes **no** juegan, para que el grupo confirme que no falta nadie antes de sortear.
+
+## 🥔 Papa caliente
+
+Tiene dos modos:
+
+- **🏐 Con pelota (recomendado en persona):** se pasan una pelota u objeto de verdad en círculo. Tu teléfono y la TV muestran la categoría y hacen el tictac (cada vez más rápido). Cuando explota suena el ¡BOOM! y **vos tocás quién tenía la pelota**. Elegís quiénes juegan tocando sus nombres; no necesitan el celular en la mano. Botón «Otra categoría» si la que salió no convence.
+- **📱 Con celulares:** la papa viaja de teléfono en teléfono (como se explica abajo).
+
+1. En **Juegos** elegí **Papa caliente**, el modo, decí si hay TV, las vidas (1, 2, 3 o 5), la mecha (10–25 s, 15–45 s o 30–60 s) y si hay reto para el que explota. Tocá **«Prender la papa»** (mínimo 2 jugadores).
+2. La papa cae en el teléfono de alguien al azar, con tictac y vibración. Tiene que decir en voz alta algo de la categoría (una fruta, un país…) y tocar a quién se la pasa. No se la puede devolver a quien se la dio. Si se tarda 8 s, la papa salta sola.
+3. La mecha es secreta (ni el organizador la ve). Al que le explota pierde una vida y, si está activado, le sale un reto. Sin vidas, sale del juego.
+4. El último en pie gana. Cuenta para el ranking (5, 3 y 1 puntos) si no hay bots.
+
+**SQL:** para que se guarde en el ranking, ejecutá `supabase/migrations/20261217000000_juego_papa.sql` en Supabase.
