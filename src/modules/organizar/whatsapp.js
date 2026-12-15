@@ -39,7 +39,8 @@ export function msgVotacion(nombre, ev, url) {
 export function msgConfirmado(nombre, ev, url) {
   const d = aFecha(ev.fecha_elegida)
   return `Hola ${primerNombre(nombre)} 🎉 ¡Quedó confirmado!\n\n*${ev.titulo}*\n📅 ${fechaLarga(ev.fecha_elegida, { anio: d.getFullYear() !== new Date().getFullYear() })}\n🕖 ${horario(ev)}` +
-    (ev.lugar ? `\n📍 ${ev.lugar}` : '') + `\n\nAgregalo a tu calendario desde aquí:\n${url}` + firma
+    (ev.lugar ? `\n📍 ${ev.lugar}` : '') + `\n\n📌 *No perdás este enlace:* sirve para todas las actividades del evento: quién lleva qué, votaciones, fotos, juegos y más. Desde ahí también lo agregás a tu calendario:\n${url}` +
+    `\n\n💡 Abrilo y tocá «Crear acceso directo» para tenerlo siempre a mano en tu celular.` + firma
 }
 
 // ── Recordatorio del evento (fecha ya confirmada) ────────────────────────────
