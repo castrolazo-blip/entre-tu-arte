@@ -1,4 +1,4 @@
-import { periodo, diasTexto, horario, fechaLarga, aFecha } from './fechas.js'
+import { periodo, diasTexto, horario, fechaLarga, aFecha, DIAS } from './fechas.js'
 import { dinero, conSigno } from './gastos.js'
 
 // Teléfono para wa.me: solo dígitos; 8 dígitos = El Salvador (503)
@@ -42,13 +42,57 @@ export function msgConfirmado(nombre, ev, url) {
     (ev.lugar ? `\n📍 ${ev.lugar}` : '') + `\n\nAgregalo a tu calendario desde aquí:\n${url}` + firma
 }
 
+// ── Recordatorio del evento (fecha ya confirmada) ────────────────────────────
+// Cuánto falta: 0 hoy, 1 mañana, 2–6 «este sábado», más días «en N días». null si ya pasó.
+export function cuandoEs(fecha, hoy) {
+  const dias = Math.round((aFecha(fecha) - aFecha(hoy)) / 864e5)
+  if (dias < 0) return null
+  const dia = DIAS[aFecha(fecha).getDay()]
+  return {
+    dias,
+    corto: dias === 0 ? 'hoy' : dias === 1 ? 'mañana' : dias < 7 ? `este ${dia}` : `en ${dias} días`,
+    titulo: dias === 0 ? '¡Es hoy! 🎉' : dias === 1 ? '¡Es mañana! 🙌' : dias < 7 ? `Es este ${dia} 🙌` : `Faltan ${dias} días ⏳`,
+  }
+}
+
+// Encargos sin completar: «Bebidas» o «Bebidas (falta 1)» si ya tiene a alguien pero no todos los cupos
+const pendientes = items => items.filter(i => !encargoCubierto(i))
+  .map(i => (i.cupos != null && i.nombres.length ? `${i.nombre} (falta${i.cupos - i.nombres.length > 1 ? 'n' : ''} ${i.cupos - i.nombres.length})` : i.nombre))
+
+// Recordatorio al grupo: qué lleva cada quien y qué falta. items = [{ nombre, cupos, nombres: [...] }]
+export function textoRecordatorioGrupo(ev, hoy, items = []) {
+  const c = cuandoEs(ev.fecha_elegida, hoy)
+  const porPersona = new Map()
+  for (const i of items) for (const n of i.nombres) porPersona.set(primerNombre(n), [...(porPersona.get(primerNombre(n)) || []), i.nombre])
+  const falta = pendientes(items)
+  const partes = [`⏰ *${ev.titulo}*${c ? ` · ${c.titulo}` : ''}`]
+  if (porPersona.size) partes.push(`🧾 *Quién lleva qué*\n${[...porPersona].map(([n, cosas]) => `• ${n}: ${cosas.join(', ')}`).join('\n')}`)
+  partes.push(falta.length ? `⏳ *Falta quién lleve:* ${falta.join(', ')}\nPara apuntarte, abrí tu enlace del evento y tocá «Yo lo llevo».` : '✅ Ya está todo cubierto.')
+  return partes.join('\n\n') + firma
+}
+
+// Recordatorio personal: lo que lleva esa persona y lo que todavía falta
+export function msgRecordatorioEvento(nombre, ev, url, hoy, { lleva = [], items = [] } = {}) {
+  const c = cuandoEs(ev.fecha_elegida, hoy)
+  const falta = pendientes(items)
+  const partes = [`Hola ${primerNombre(nombre)} ⏰ *${ev.titulo}* es *${c ? c.corto : 'pronto'}*.`]
+  partes.push(lleva.length ? `🧾 Vos llevás: *${lleva.join(', ')}*` : '🧾 Todavía no tenés nada apuntado.')
+  partes.push(falta.length ? `⏳ Falta quién lleve: ${falta.join(', ')}\nSi podés con algo, apuntate aquí:\n${url}` : `✅ Lo demás ya está cubierto.\n${url}`)
+  return partes.join('\n\n') + firma
+}
+
 export function msgEnlaceGeneral(nombre, url) {
   return `Hola ${primerNombre(nombre)} 👋 Este es tu enlace privado de *Si nos organizamos!*\n\nAhí vas a ver los eventos a los que te invitemos, marcar los días que no podés y votar por la fecha. No necesitás cuenta ni contraseña; guardalo y no lo compartás:\n${url}` + firma
 }
 
 // Mensajes según el momento del evento y si la persona ya respondió (el primero es el principal)
-export function mensajesPara(inv, ev, url) {
-  if (ev.estado === 'confirmado') return [{ texto: msgConfirmado(inv.nombre, ev, url), etiqueta: 'Avisar fecha' }]
+export function mensajesPara(inv, ev, url, extra = null) {
+  if (ev.estado === 'confirmado') {
+    const aviso = { texto: msgConfirmado(inv.nombre, ev, url), etiqueta: 'Avisar fecha' }
+    if (!extra || !cuandoEs(ev.fecha_elegida, extra.hoy)) return [aviso]
+    const rec = { texto: msgRecordatorioEvento(inv.nombre, ev, url, extra.hoy, extra.de(inv.persona_id)), etiqueta: 'Recordar' }
+    return cuandoEs(ev.fecha_elegida, extra.hoy).dias <= 7 ? [rec, aviso] : [aviso, rec]
+  }
   if (ev.estado === 'votacion') return [{ texto: msgVotacion(inv.nombre, ev, url), etiqueta: inv.voto ? 'Reenviar' : 'Pedir voto' }]
   if (ev.estado === 'disponibilidad' && !inv.respondio_en) return [
     { texto: msgInvitacion(inv.nombre, ev, url), etiqueta: 'Invitar' },

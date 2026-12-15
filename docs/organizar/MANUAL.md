@@ -61,6 +61,12 @@ tocando el monto junto al nombre. La app suma, divide entre los invitados que pa
 y calcula quién le paga a quién con el menor número de pagos, al centavo. Los montos y el cuadre los ven todos los
 invitados del evento. Base de datos: `supabase/migrations/20261116000000_gastos.sql`.
 
+## Recordatorio del evento (fecha confirmada)
+Cuando la fecha está confirmada, todavía no pasó y hay lista de «Quién lleva qué», el botón grande del evento
+pasa a ser «⏰ Recordatorio al grupo»: cuánto falta, qué lleva cada quien y qué cosas siguen pendientes.
+En «Invitados», cada uno tiene «Recordar» (a 7 días o menos aparece primero): lo que lleva esa persona,
+lo que falta y su enlace para apuntarse.
+
 ## Respuestas heredadas y eventos confirmados
 - Fecha por fecha: cada día del evento que la persona ya cubrió al confirmar otro evento (que incluye ese día y
   un horario igual o más amplio) cuenta como respondido. Si entre todos sus eventos cubre todas las fechas
