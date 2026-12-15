@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useState } from 'react'
 import toast from 'react-hot-toast'
-import { Pencil, Loader2, MessageCircle, Copy, Check, Shuffle, Trash2, Lock, ExternalLink, Gift, UserMinus, UserPlus } from 'lucide-react'
+import { Pencil, Loader2, MessageCircle, Copy, Check, Shuffle, Trash2, Lock, ExternalLink, Gift, UserMinus, UserPlus, ShieldCheck } from 'lucide-react'
 import { ui } from '../marca.jsx'
-import { amigoDeEvento, activarAmigo, actualizarSorteo, sortear, borrarSorteo, sacarDelAmigo, agregarAlAmigo, mensajeError } from '../servicio.js'
+import { amigoDeEvento, activarAmigo, actualizarSorteo, sortear, borrarSorteo, sacarDelAmigo, agregarAlAmigo, revisarAmigo, arreglarAmigo, mensajeError } from '../servicio.js'
 import { fechaLarga, hace } from '../fechas.js'
 import { enlacePersonal, urlWhatsApp, msgSorteoInvitacion, msgSorteoListo, textoStatusSorteo, textoListaSorteo } from '../whatsapp.js'
 
@@ -180,6 +180,7 @@ export default function AmigoSecreto({ ev, invitados = [] }) {
             <button onClick={() => copiar(listaTxt, 'lista')} className={ui.btnMini}>{copiado === 'lista' ? <Check size={14} /> : <Copy size={14} />}Copiar lista</button>
           </div>
         </div>
+        {sorteado && <Revision s={s} n={n} recargar={recargar} />}
         {sorteado && <div className="mt-2 h-2 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-teal-600" style={{ width: `${n ? (vistos.length / n) * 100 : 0}%` }} /></div>}
         <ul className="mt-3 divide-y divide-slate-100">
           {s.participantes.map(p => {
@@ -225,5 +226,42 @@ export default function AmigoSecreto({ ev, invitados = [] }) {
         <p className="mt-2 text-[12px] text-slate-500">Ojo: si abrís el enlace de otra persona y tocás «Descubrir», vas a ver a quién le tocó y contará como visto.</p>
         <button onClick={quitar} className={`${ui.btnMini} mt-3 text-rose-700`}><Trash2 size={14} />Quitar amigo secreto</button>
     </section>
+  )
+}
+
+// Revisión: que cada participante le regale a alguien y que alguien le regale a cada uno (sin mostrar parejas)
+function Revision({ s, n, recargar }) {
+  const [r, setR] = useState(null)
+  const [cargando, setCargando] = useState(false)
+  const clave = s.participantes.map(p => p.persona_id).sort().join()
+  useEffect(() => { setR(null) }, [clave])
+  async function correr(fn) {
+    setCargando(true)
+    try { const x = await fn(s.id); setR(x); if (fn === arreglarAmigo) await recargar() }
+    catch (e) { toast.error(/sno_revisar_amigo|sno_arreglar_amigo|function|schema/i.test(e?.message || '') ? 'Falta correr el SQL de la revisión del amigo secreto en Supabase.' : mensajeError(e)) }
+    finally { setCargando(false) }
+  }
+  const ok = r && r.estado === 'sorteado' && !r.sin_dar.length && !r.sin_recibir.length && r.parejas === r.participantes
+  return (
+    <div className="mt-3 rounded-2xl border border-slate-200 p-3">
+      <div className="flex flex-wrap items-center gap-2">
+        <p className="min-w-0 flex-1 text-sm font-bold">🔍 ¿Todos tienen quién les regale?</p>
+        <button disabled={cargando} onClick={() => correr(revisarAmigo)} className={ui.btnMini}>{cargando ? <Loader2 size={14} className="animate-spin" /> : <ShieldCheck size={14} />}{r ? 'Revisar otra vez' : 'Revisar'}</button>
+      </div>
+      {!r && <p className="mt-1 text-[13px] text-slate-500">Úsalo después de sacar o agregar a alguien. No muestra las parejas: solo confirma que nadie se quedó sin regalo.</p>}
+      {r && (ok ? (
+        <p className="mt-2 rounded-xl bg-emerald-50 p-3 text-[14px] font-semibold text-emerald-800">✅ Todo bien: los {r.participantes} participantes le regalan a alguien y cada uno tiene quién le regale. Nadie se regala a sí mismo.</p>
+      ) : r.estado !== 'sorteado' ? (
+        <p className="mt-2 rounded-xl bg-amber-50 p-3 text-[14px] font-semibold text-amber-800">El sorteo quedó anulado (hay menos de 3 participantes o se reinició). Volvé a sortear.</p>
+      ) : (
+        <div className="mt-2 rounded-xl bg-rose-50 p-3 text-[14px] text-rose-800">
+          <p className="font-bold">⚠️ Hay cabos sueltos</p>
+          {r.sin_recibir.length > 0 && <p className="mt-1">Nadie le regala a: <b>{r.sin_recibir.join(', ')}</b></p>}
+          {r.sin_dar.length > 0 && <p className="mt-1">No le regala a nadie: <b>{r.sin_dar.join(', ')}</b></p>}
+          <button disabled={cargando} onClick={() => correr(arreglarAmigo)} className={`${ui.btn} mt-3 h-10 px-4 text-sm`}>Arreglar sin volver a sortear</button>
+          <p className="mt-1.5 text-[12px]">Se unen los cabos sueltos con el mínimo de cambios. A quien le cambie el amigo le aparece «No ha visto»: avisale con «Avisar sorteo».</p>
+        </div>
+      ))}
+    </div>
   )
 }
