@@ -198,3 +198,15 @@ Tiene dos modos:
 Después de sacar o agregar a alguien con el sorteo ya hecho, tocá **🔍 ¿Todos tienen quién les regale? → Revisar**. Confirma que cada participante le regala a alguien y que cada uno tiene quién le regale, **sin mostrar las parejas**. Si algo quedara suelto, aparece **«Arreglar sin volver a sortear»**: une los cabos con el mínimo de cambios y a quien le cambie el amigo le aparece «No ha visto» para avisarle.
 
 **SQL:** ejecutá `supabase/migrations/20261218000000_amigo_revisar.sql` en Supabase.
+
+## 🎭 Mimos y muecas
+
+1. En **Juegos** elegí **Mimos y muecas** y cómo se arman los equipos:
+   - **🎲 Al azar:** se reparten parejo. Si son impares, el que sobra es **juez de todos** (no juega). Si son pares, cada equipo tiene un **juez** que también juega.
+   - **✋ Los elijo yo:** tocá cada nombre para pasarlo por 🔴 Rojo → 🔵 Azul → ⚖️ Juez. Los equipos deben quedar iguales; sin juez neutral, elegís el juez de cada equipo.
+2. Los turnos se alternan: uno del Rojo, uno del Azul, hasta pasar todos. Son 3 rondas: **4 fáciles**, **2 fáciles + 2 difíciles** y **4 difíciles** (fácil = 1 punto, difícil = 2).
+3. Al que le toca, toca **«¡Empezar mi turno!»** y ve una palabra a la vez. Tiene **10 segundos** por palabra: si su equipo la adivina, toca **«¡La adivinaron!»**; si no, se pierde.
+4. **Solo el actor y el juez del otro equipo** (o el juez neutral) ven las palabras. Los demás ven cartas boca abajo que se destapan cuando aciertan (también en la TV).
+5. Al final del turno el juez revisa cada palabra (✓ Vale / ✗ No) y confirma. Al terminar las 3 rondas gana el equipo con más puntos.
+
+**SQL:** para el ranking, ejecutá `supabase/migrations/20261219000000_juego_mimica.sql` en Supabase.
