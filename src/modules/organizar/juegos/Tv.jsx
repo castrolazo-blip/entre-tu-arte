@@ -12,6 +12,7 @@ import { TvImpostor } from './JuegoImpostor.jsx'
 import { TvRapido } from './JuegoRapido.jsx'
 import { TvStop } from './JuegoStop.jsx'
 import { TvPapa } from './JuegoPapa.jsx'
+import { TvMimica } from './JuegoMimica.jsx'
 
 // Modo TV: se abre en el navegador de la tele (o una compu conectada). Solo mira y, si querés, canta.
 export default function Tv() {
@@ -25,6 +26,14 @@ export default function Tv() {
 
   const { estado: s, canal } = useEstadoJuego(eventoId, {
     estado: e => {
+      if (e.juego === 'mimica') {
+        if (sonidoRef.current) {
+          if (e.banner && e.banner.t !== previo.current.banner) hablar(e.banner.titulo, 'mujer')
+          else if (e.fase === 'listo' && e.i !== previo.current.turno) hablar(`Turno de ${nombreDe(e, e.actual?.actor)}`, 'mujer')
+        }
+        previo.current = { banner: e.banner?.t || null, turno: e.fase === 'listo' ? e.i : previo.current.turno }
+        return
+      }
       if (e.juego === 'papa') {
         if (sonidoRef.current) {
           if (e.banner && e.banner.t !== previo.current.banner) hablar(e.banner.titulo, 'mujer')
@@ -94,6 +103,7 @@ export default function Tv() {
         : s?.juego === 'rapido' ? <TvRapido s={s} />
         : s?.juego === 'stop' ? <TvStop s={s} />
         : s?.juego === 'papa' ? <TvPapa s={s} sonido={sonido} />
+        : s?.juego === 'mimica' ? <TvMimica s={s} />
         : !s || s.fase === 'config' ? (
           <div className="m-auto text-center">
             <p className="text-[110px] leading-none">🎱</p>

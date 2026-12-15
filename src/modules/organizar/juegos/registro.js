@@ -59,6 +59,20 @@ export function armarPartida(s) {
     return { juego: 'stop', ids, detalle: { texto: `Letras ${(s.letras || []).join(', ')} · ${(s.cats || []).map(nombreCategoria).join(', ')}` },
       jugadores: ids.map(id => ({ id, marcador: pts(id), lugar: lugar[id], gano: lugar[id] === 1 && pts(id) > 0, puntos: pts(id) > 0 ? PODIO[lugar[id] - 1] || 0 : 0 })) }
   }
+  if (s.juego === 'mimica') {
+    if (!s.equipos) return null
+    const ids = [...s.equipos.A, ...s.equipos.B]
+    const { A, B } = s.puntos
+    const gana = A === B ? null : A > B ? 'A' : 'B'
+    const marca = {}
+    for (const h of s.historial || []) marca[h.actor] = (marca[h.actor] || 0) + h.pts
+    return { juego: 'mimica', ids, detalle: { texto: `Rojo ${A} · Azul ${B}${gana ? ` · ganó el ${gana === 'A' ? 'Rojo' : 'Azul'}` : ' · empate'}` },
+      jugadores: ids.map(id => {
+        const eq = s.equipos.A.includes(id) ? 'A' : 'B'
+        const gano = gana === eq
+        return { id, marcador: marca[id] || 0, gano, lugar: gana ? (gano ? 1 : 2) : 1, puntos: gana ? (gano ? 3 : 0) : 1 }
+      }) }
+  }
   if (s.juego === 'papa') {
     if (!s.ganador) return null
     const ids = Object.keys(s.vidas || {})

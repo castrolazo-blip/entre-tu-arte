@@ -4,7 +4,7 @@ import { ui } from '../marca.jsx'
 import { mensajeError, resumenJuegos, miResumenJuegos } from '../servicio.js'
 import { EVENTO_GUARDADA } from './registro.js'
 
-const NOMBRES = { bingo: '🎱 Bingo', marca: '🏷️ Adivina la marca', impostor: '🕵️ El impostor', rapido: '⚡ El más rápido', stop: '✍️ Bachillerato Stop', papa: '🥔 Papa caliente' }
+const NOMBRES = { bingo: '🎱 Bingo', marca: '🏷️ Adivina la marca', impostor: '🕵️ El impostor', rapido: '⚡ El más rápido', stop: '✍️ Bachillerato Stop', papa: '🥔 Papa caliente', mimica: '🎭 Mimos y muecas' }
 const MEDALLA = ['🥇', '🥈', '🥉']
 const hora = t => new Date(t).toLocaleTimeString('es-SV', { hour: 'numeric', minute: '2-digit' })
 
@@ -22,6 +22,7 @@ export function rankingNoche(noche) {
 function ganadores(p) {
   const g = p.jugadores.filter(j => j.gano)
   if (!g.length) return 'Sin ganador'
+  if (p.juego === 'mimica') return `🏆 ${g.map(j => j.nombre).join(', ')}`
   if (p.juego === 'impostor' && g.length > 1) return `Ganó el grupo: ${g.map(j => j.nombre).join(', ')}`
   if (p.juego === 'rapido' || p.juego === 'marca' || p.juego === 'stop' || p.juego === 'papa') {
     return p.jugadores.filter(j => j.lugar && j.lugar <= 3).sort((a, b) => a.lugar - b.lugar)

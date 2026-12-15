@@ -4,6 +4,7 @@ import imgImpostor from './img/impostor.webp'
 import imgRapido from './img/rapido.webp'
 import imgStop from './img/stop.webp'
 import imgPapa from './img/papa.webp'
+import imgMimica from './img/mimica.webp'
 
 // Los juegos disponibles, con su imagen y una explicación corta para los invitados.
 export const CATALOGO = [
@@ -36,6 +37,11 @@ export const CATALOGO = [
     id: 'papa', emoji: '🥔', titulo: 'Papa caliente', subtitulo: 'Que no te explote a vos', img: imgPapa,
     descripcion: 'Se pasan una pelota de verdad (o la papa salta de celular en celular). Para pasarla tenés que decir algo de la categoría, rápido: tiene una mecha secreta y al que le explota pierde una vida (y quizá le toca un reto).',
     pasos: ['Si te llega la pelota (o la papa en tu celular), decí en voz alta algo de la categoría: una fruta, un país…', 'Pasala rápido. En la versión con celulares tocás a quién se la pasás.', 'Al que le explota pierde una vida. El último que queda en pie gana.'],
+  },
+  {
+    id: 'mimica', emoji: '🎭', titulo: 'Mimos y muecas', subtitulo: 'Actuá sin hablar', img: imgMimica,
+    descripcion: 'Dos equipos se turnan para actuar palabras sin hablar. Cada palabra dura 10 segundos: fáciles valen 1 punto y difíciles 2. Un juez revisa que todo sea limpio.',
+    pasos: ['Se arman dos equipos (al azar o elegidos) y un juez.', 'En tu turno ves 4 palabras, una por una: actuala y tocá «¡La adivinaron!» cuando acierten.', 'Ronda 1 fáciles, ronda 2 mezcladas, ronda 3 difíciles. Gana el equipo con más puntos.'],
   },
 ]
 
