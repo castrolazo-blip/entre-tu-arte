@@ -5,15 +5,16 @@ import { ui } from '../marca.jsx'
 import { MODOS, modo, carton, completo, bolsaNueva, semillaNueva, FRASES_DORMIDO, FRASES_FALSO, fraseAlAzar, letra } from './bingo.js'
 import { useCanalJuego, hablar, textoBola } from './canal.js'
 import { Bola, Tablero, MiniFigura, Cartel } from './piezas.jsx'
-import { PartidaBingo } from './Jugador.jsx'
+import { PartidaBingo, Comentario } from './Jugador.jsx'
 import { NOMBRES_BOT, esBot, idBot, azar, entre } from './bots.js'
 import { useRegistrarPartida } from './registro.js'
+import { PERSONALIDADES, comentar, faltantes, fraseEvento } from './cantor.js'
 
 // Margen por la demora de la red: el aviso del invitado tarda un poco en llegar
 const MARGEN_RED = 800
 const CONFIG_INICIAL = {
   modo: 'horizontal', premio: '', velocidad: 5, auto: false, voz: 'mujer', vozAqui: true, tv: false,
-  ventanaSeg: 5, castigo: true, frasesDormido: '', frasesFalso: '', yo: '',
+  ventanaSeg: 5, castigo: true, frasesDormido: '', frasesFalso: '', yo: '', cantor: 'educadito',
 }
 
 const clave = id => `sno-bingo-${id}`
@@ -27,9 +28,42 @@ function publico(g) {
   return {
     juego: 'bingo', partida: g.partida, fase: g.fase, modo: g.modo, premio: g.premio, semilla: g.semilla,
     cantados: g.cantados, ganador: g.ganador || null, banner: g.banner || null, castigados: g.castigados || {},
-    dormidos: Object.keys(g.dormidos || {}), voz: g.voz, tv: !!g.tv, velocidad: g.velocidad, auto: g.auto,
+    dormidos: Object.keys(g.dormidos || {}), voz: g.voz, cantor: g.cantor || 'educadito', comentario: g.comentario || null, tv: !!g.tv, velocidad: g.velocidad, auto: g.auto,
     jugadores: Object.entries(g.jugadores || {}).map(([id, j]) => ({ id, nombre: j.nombre, bot: esBot(id) })),
   }
+}
+
+const conPersonalidad = s => (s.cantor || 'educadito') !== 'no'
+// Frase del cartel (bingo falso / se durmió): las propias del anfitrión mandan; si no, las del cantor
+function fraseDe(s, tipo, n) {
+  const propias = tipo === 'falso' ? s.frasesFalso : s.frasesDormido
+  if ((propias || '').trim() || !conPersonalidad(s)) return fraseAlAzar(frases(propias, tipo === 'falso' ? FRASES_FALSO : FRASES_DORMIDO), n)
+  s.memoria ||= { usadas: [], ultimos: [] }
+  return fraseEvento(s.cantor, tipo, n, s.memoria)
+}
+
+// Lleva la cuenta de cada jugador y, cada 3 a 5 bolitas, devuelve un comentario del cantor
+function animar(s, n) {
+  s.rachas ||= {}
+  const figuras = modo(s.modo).figuras
+  const info = {}
+  const viejos = new Set(s.cantados.slice(0, -2))
+  for (const [id, j] of Object.entries(s.jugadores)) {
+    const cart = carton(s.semilla, id)
+    const nums = cart.flat().filter(Boolean)
+    const r = s.rachas[id] ||= { racha: 0, sequia: 0 }
+    if (nums.includes(n)) { r.racha++; r.sequia = 0 } else { r.racha = 0; r.sequia++ }
+    const faltan = faltantes(cart, s.cantados, figuras)
+    const m = s.marcas?.[id]
+    const sinMarcar = m ? nums.filter(x => viejos.has(x) && !m.includes(x)).length : 0
+    info[id] = { nombre: j.nombre, faltan, sinMarcar, racha: r.racha, sequia: r.sequia, activo: faltan > 0 && !s.dormidos?.[id] }
+  }
+  if (!conPersonalidad(s) || s.cantados.length < (s.proxComentario || 4)) return null
+  s.proxComentario = s.cantados.length + entre(3, 5)
+  s.memoria ||= { usadas: [], ultimos: [] }
+  const c = comentar(s.cantor, info, s.memoria)
+  if (c) { s.comentario = { texto: c.texto, tipo: c.tipo, n, t: Date.now() }; if (c.tipo === 'racha') s.rachas[c.id].racha = 0 }
+  return c?.texto || null
 }
 
 const primerNombre = s => (s || '').trim().split(/\s+/)[0] || 'Alguien'
@@ -56,6 +90,7 @@ export default function Anfitrion({ ev, invitados = [] }) {
       emitir()
     },
     bingo: ({ id, nombre }) => reclamar(id, nombre),
+    accion: d => { if (d.tipo === 'marcas' && d.de) { g.current.marcas ||= {}; g.current.marcas[d.de] = d.marcas || [] } },
   })
 
   function guardar() { try { localStorage.setItem(clave(ev.id), JSON.stringify(g.current)) } catch { /* sin memoria */ } }
@@ -64,7 +99,7 @@ export default function Anfitrion({ ev, invitados = [] }) {
 
   function cartel(tipo, titulo, frase) {
     g.current.banner = { tipo, titulo, frase, t: Date.now() }
-    if (g.current.vozAqui) hablar(tipo === 'gano' ? `¡Bingo! ${titulo}` : titulo, g.current.voz === 'no' ? 'mujer' : g.current.voz)
+    if (g.current.vozAqui) hablar(tipo === 'gano' ? `¡Bingo! ${titulo}` : conPersonalidad(g.current) && frase ? `${titulo} ${frase}` : titulo, g.current.voz === 'no' ? 'mujer' : g.current.voz)
   }
 
   // ¿Alguien acaba de completar la figura? Empieza su reloj secreto.
@@ -91,7 +126,7 @@ export default function Anfitrion({ ev, invitados = [] }) {
     delete s.ventanas[id]
     s.dormidos[id] = true
     const n = s.jugadores[id]?.nombre || 'Alguien'
-    cartel('dormido', `¡${n} se durmió y perdió!`, fraseAlAzar(frases(s.frasesDormido, FRASES_DORMIDO), n))
+    cartel('dormido', `¡${n} se durmió y perdió!`, fraseDe(s, 'dormido', n))
     guardar(); render(); emitir()
   }
 
@@ -112,7 +147,8 @@ export default function Anfitrion({ ev, invitados = [] }) {
     } else {
       s.castigados ||= {}
       if (s.castigo) s.castigados[id] = s.cantados.length + 2
-      cartel('falso', `¡Bingo falso de ${n}!`, s.castigo ? `${fraseAlAzar(frases(s.frasesFalso, FRASES_FALSO), n)} Se queda dos rondas sin marcar.` : fraseAlAzar(frases(s.frasesFalso, FRASES_FALSO), n))
+      const f = fraseDe(s, 'falso', n)
+      cartel('falso', `¡Bingo falso de ${n}!`, s.castigo ? `${f} Se queda dos rondas sin marcar.` : f)
     }
     guardar(); render(); emitir()
   }
@@ -123,8 +159,11 @@ export default function Anfitrion({ ev, invitados = [] }) {
     if (!s.bolsa?.length) { s.auto = false; guardar(); render(); emitir(); return }
     const n = s.bolsa.pop()
     s.cantados.push(n)
-    if (s.vozAqui && s.voz !== 'no') hablar(textoBola(n), s.voz)
+    const antes = Object.keys(s.ventanas || {}).length
     revisar()
+    // El cantor comenta cada 3 a 5 bolitas (nunca justo cuando alguien completó: sería delatarlo)
+    const dicho = Object.keys(s.ventanas || {}).length === antes ? animar(s, n) : null
+    if (s.vozAqui && s.voz !== 'no') hablar(dicho ? `${textoBola(n)}. ${dicho}` : textoBola(n), s.voz)
     // A veces un bot se emociona y canta bingo falso (una vez por partida)
     s.botFalso ||= {}
     for (const id of Object.keys(s.jugadores).filter(esBot)) {
@@ -140,6 +179,7 @@ export default function Anfitrion({ ev, invitados = [] }) {
       Object.assign(s, {
         fase: 'jugando', semilla: semillaNueva(), bolsa: bolsaNueva(), cantados: [], ganador: null, banner: null,
         ventanas: {}, dormidos: {}, castigados: {}, botFalso: {},
+        rachas: {}, marcas: {}, comentario: null, proxComentario: entre(3, 5), memoria: { usadas: [], ultimos: [] },
       })
       s.partida = s.semilla
       if (s.yo) s.jugadores[s.yo] = { nombre: primerNombre(invitados.find(i => i.persona_id === s.yo)?.nombre || s.jugadores[s.yo]?.nombre) }
@@ -192,7 +232,7 @@ export default function Anfitrion({ ev, invitados = [] }) {
       {s.fase === 'config' && <Configurar s={s} cambiar={cambiar} empezar={empezar} jugadores={jugadores} urlTv={urlTv} invitados={invitados} />}
       {s.fase !== 'config' && s.yo && s.jugadores[s.yo] && (
         <PartidaBingo s={publico(s)} yo={{ id: s.yo, nombre: s.jugadores[s.yo].nombre }} sinCartel
-          canal={{ enviar: (e, p) => e === 'bingo' && reclamar(p.id, p.nombre) }} />
+          canal={{ enviar: (e, p) => { if (e === 'bingo') reclamar(p.id, p.nombre); else if (e === 'accion' && p.tipo === 'marcas') { g.current.marcas ||= {}; g.current.marcas[p.de] = p.marcas } } }} />
       )}
       {s.fase !== 'config' && <Partida s={s} cambiar={cambiar} cantar={cantar} terminar={terminar} jugadores={jugadores} juego={!!s.yo}
         nueva={() => cambiar(x => { x.fase = 'config'; x.banner = null; x.cantados = [] })} />}
@@ -285,6 +325,8 @@ function Configurar({ s, cambiar, empezar, jugadores, urlTv, invitados }) {
         </label>
         <Opciones titulo="Cantar los números" valor={s.auto} opciones={[[false, 'Yo los canto (manual)'], [true, 'Automático']]} cambiar={fijar('auto')} />
         {s.auto && <Opciones titulo="Velocidad" valor={s.velocidad} opciones={[[3, '3 s'], [5, '5 s'], [7, '7 s'], [10, '10 s']]} cambiar={fijar('velocidad')} />}
+        <Opciones titulo="Personalidad del cantor (comenta cada 3 a 5 bolitas)" valor={s.cantor || 'educadito'} opciones={PERSONALIDADES.map(p => [p.id, `${p.emoji} ${p.nombre}`])} cambiar={fijar('cantor')} />
+        <p className="-mt-3 text-[12px] text-slate-500">{PERSONALIDADES.find(p => p.id === (s.cantor || 'educadito'))?.texto} Usa los nombres de los jugadores: a quién le falta poco, quién va de último, quién se olvida de marcar…</p>
         <Opciones titulo="Voz del cantor" valor={s.voz} opciones={[['mujer', 'Femenina'], ['hombre', 'Masculina'], ['no', 'Sin voz']]} cambiar={fijar('voz')} />
         <Opciones titulo="Regla «el que se duerme pierde»: tiempo para cantar ¡BINGO!" valor={s.ventanaSeg} opciones={[[3, '3 s'], [5, '5 s'], [10, '10 s']]} cambiar={fijar('ventanaSeg')} />
         <Opciones titulo="Castigo por bingo falso (dos rondas sin marcar)" valor={s.castigo} opciones={[[true, 'Activado'], [false, 'Sin castigo']]} cambiar={fijar('castigo')} />
@@ -376,6 +418,7 @@ function Partida({ s, cambiar, cantar, terminar, nueva, jugadores, juego }) {
           {s.premio && <p className="mt-1 text-[14px] font-semibold text-[color:var(--sno-acento-2)]">Premio: {s.premio}</p>}
         </div>
       </section>}
+      {!juego && s.fase === 'jugando' && s.comentario && s.comentario.n === ultimo && <Comentario texto={s.comentario.texto} />}
       {juego && <p className="text-[13px] font-bold uppercase tracking-[0.14em] text-slate-500">Controles del anfitrión · {s.cantados.length} cantados · quedan {quedan}</p>}
 
       {s.fase === 'jugando' ? (

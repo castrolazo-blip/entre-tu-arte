@@ -111,6 +111,15 @@ function Reglas({ s }) {
   )
 }
 
+// Lo que dice el cantor animador, como globito
+export function Comentario({ texto, grande = false }) {
+  return (
+    <p className={`flex items-start gap-2 rounded-2xl border border-[color:var(--sno-acento)]/40 bg-[color:var(--sno-acento-fondo)] font-semibold text-[color:var(--sno-acento-2)] ${grande ? 'mx-auto mt-6 max-w-5xl p-5 text-3xl' : 'p-3 text-[15px]'}`}>
+      <span aria-hidden>🎙️</span><span>{texto}</span>
+    </p>
+  )
+}
+
 export function PartidaBingo({ s, yo, canal, sinCartel = false }) {
   const cart = useMemo(() => carton(s.semilla, yo.id), [s.semilla, yo.id])
   const claveMarcas = `sno-bingo-marcas-${s.partida}-${yo.id}`
@@ -119,6 +128,12 @@ export function PartidaBingo({ s, yo, canal, sinCartel = false }) {
   })
   useEffect(() => { try { localStorage.setItem(claveMarcas, JSON.stringify([...marcas])) } catch { /* sin memoria */ } }, [marcas, claveMarcas])
   const [enviado, setEnviado] = useState(false)
+  // El cantor necesita saber qué marcaste para regañarte si se te pasan números
+  useEffect(() => {
+    const t = setTimeout(() => canal.enviar('accion', { tipo: 'marcas', de: yo.id, marcas: [...marcas] }), 700)
+    return () => clearTimeout(t)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [marcas, yo.id])
 
   const ultimo = s.cantados[s.cantados.length - 1]
   const castigoHasta = s.castigados?.[yo.id] || 0
@@ -156,6 +171,7 @@ export function PartidaBingo({ s, yo, canal, sinCartel = false }) {
         </div>
       </div>
 
+      {jugando && s.comentario && s.comentario.n === ultimo && <Comentario texto={s.comentario.texto} />}
       {castigado && <p className="rounded-2xl bg-rose-50 p-3 text-center text-[14px] font-bold text-rose-800">🚫 Castigo por bingo falso: sin marcar {castigoHasta - s.cantados.length === 1 ? 'una ronda más' : `${castigoHasta - s.cantados.length} rondas más`}</p>}
       {dormido && jugando && <p className="rounded-2xl bg-[#232859] p-3 text-center text-[14px] font-bold text-[#d6d9ff]">😴 Te dormiste: esta partida ya no podés ganar. ¡Atento a la próxima!</p>}
 
