@@ -1,6 +1,8 @@
 import { useEffect, useRef } from 'react'
 import { useRestante, nombreDe } from './JuegoMarca.jsx'
 
+// Vibra solo si la persona ya tocó la pantalla (si no, el navegador lo bloquea)
+const vibrar = p => { if (navigator.userActivation?.hasBeenActive !== false) navigator.vibrate?.(p) }
 const vivo = (s, id) => (s.vidas?.[id] ?? 0) > 0
 
 // A quién se la puede pasar (igual que en el anfitrión)
@@ -122,15 +124,15 @@ export default function PartidaPapa({ s, yoId, accion, sonar = false, onQuien })
   // Con pelota, el teléfono del organizador hace el ¡BOOM!
   const quien = useRef(null)
   useEffect(() => {
-    if (pelota && sonar && s.fase === 'quien' && quien.current !== s.ronda) { quien.current = s.ronda; explosion(); navigator.vibrate?.([400, 100, 400]) }
+    if (pelota && sonar && s.fase === 'quien' && quien.current !== s.ronda) { quien.current = s.ronda; explosion(); vibrar([400, 100, 400]) }
   })
 
   // Vibra al recibir la papa y al explotar
   const previo = useRef({ pases: null, boom: null })
   useEffect(() => {
-    if (tengo && previo.current.pases !== s.pases) navigator.vibrate?.(120)
+    if (tengo && previo.current.pases !== s.pases) vibrar(120)
     if (s.boom && previo.current.boom !== s.boom.t) {
-      if (s.boom.id === yoId) { navigator.vibrate?.([400, 100, 400]); explosion() }
+      if (s.boom.id === yoId) { vibrar([400, 100, 400]); explosion() }
       else pitido(200, 0.3, 0.1, 'sine')
     }
     previo.current = { pases: s.pases, boom: s.boom?.t || null }
@@ -169,7 +171,7 @@ export default function PartidaPapa({ s, yoId, accion, sonar = false, onQuien })
           <p className="mt-1 text-[20px] font-bold">{s.boom.id === yoId ? 'Te explotó a vos' : `Le explotó a ${nombreDe(s, s.boom.id)}`}</p>
           <p className="mt-1 text-[15px] opacity-80">{s.boom.sale ? 'Se quedó sin vidas y sale del juego.' : 'Pierde una vida.'}</p>
           {s.boom.reto && <p className="mt-4 rounded-2xl bg-[#ffffff22] p-3 text-[18px] font-bold">🎭 Reto: {s.boom.reto}</p>}
-          <p className="mt-4 text-[13px] opacity-70">La próxima ronda empieza en unos segundos…</p>
+          <p className="mt-4 text-[13px] opacity-70">{s.boom.reto ? 'Cuando cumpla el reto, el organizador inicia la siguiente ronda.' : 'Esperando que el organizador inicie la siguiente ronda…'}</p>
         </div>
       ) : tengo ? (
         <div className="rounded-3xl bg-gradient-to-br from-[#e8673c] to-[#f2b134] p-5 text-[#160a05] shadow-[0_10px_40px_rgba(232,103,60,0.5)]">
