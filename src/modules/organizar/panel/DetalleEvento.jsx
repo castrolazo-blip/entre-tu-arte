@@ -105,17 +105,14 @@ export default function DetalleEvento() {
     ejecutar(() => actualizarEvento(ev.id, { estado, ...extra }))
   }
 
-  // Recordatorio del evento confirmado: qué lleva cada quien, comida y amigo secreto
+  // Recordatorio del evento confirmado: qué lleva cada quien y qué falta (solo si hay lista de encargos)
   const nombreDe = pid => d.invitados.find(i => i.persona_id === pid)?.nombre || ''
   const cosas = (resumen.encargos || []).filter(i => !esRifa(i))
-  const recordar = ev.estado === 'confirmado' && ev.fecha_elegida && cuandoEs(ev.fecha_elegida, d.hoy) ? {
+  const items = cosas.map(i => ({ nombre: i.nombre, cupos: i.cupos, nombres: i.responsables.map(nombreDe).filter(Boolean) }))
+  const recordar = ev.estado === 'confirmado' && ev.fecha_elegida && cosas.length && cuandoEs(ev.fecha_elegida, d.hoy) ? {
     hoy: d.hoy,
-    grupo: { comida: resumen.comida, amigo: resumen.amigo, encargos: cosas.map(i => ({ nombre: i.nombre, nombres: i.responsables.map(nombreDe).filter(Boolean) })) },
-    de: pid => ({
-      lleva: cosas.filter(i => i.responsables.includes(pid)).map(i => i.nombre),
-      comida: resumen.comida,
-      amigo: resumen.amigo?.participantes?.some(p => p.persona_id === pid) ? resumen.amigo : null,
-    }),
+    items,
+    de: pid => ({ lleva: cosas.filter(i => i.responsables.includes(pid)).map(i => i.nombre), items }),
   } : null
 
   const tarjetas = tarjetasAdmin(ev, d, calculo, resumen)
@@ -139,10 +136,10 @@ export default function DetalleEvento() {
           <p className="text-slate-500">{horario(ev)}{ev.lugar ? ` · ${ev.lugar}` : ''}</p>
           <div className="mt-4 flex flex-wrap gap-2">
             <a href={enlaceGoogle(ev, ev.fecha_elegida)} target="_blank" rel="noreferrer" className={ui.btn}><CalendarPlus size={17} />Agregar a mi calendario</a>
-            {recordar && <a href={`https://wa.me/?text=${encodeURIComponent(textoRecordatorioGrupo(ev, d.hoy, recordar.grupo))}`} target="_blank" rel="noreferrer" className={ui.btnSuave}><MessageCircle size={16} className="text-[#25D366]" />Recordatorio al grupo</a>}
+            {recordar && <a href={`https://wa.me/?text=${encodeURIComponent(textoRecordatorioGrupo(ev, d.hoy, recordar.items))}`} target="_blank" rel="noreferrer" className={ui.btnSuave}><MessageCircle size={16} className="text-[#25D366]" />Recordatorio al grupo</a>}
             <button disabled={trabajando} onClick={() => cambiarEstado('cerrada', '¿Quitar la confirmación? El evento vuelve a «votación cerrada».', { fecha_elegida: null })} className={ui.btnSuave}><RotateCcw size={16} />Deshacer</button>
           </div>
-          <p className="mt-4 text-sm text-slate-500">{recordar ? 'Cerca del día, mandá el recordatorio al grupo, o a cada quien con «Recordar» en «Invitados» (le dice qué lleva).' : 'Mandá la invitación al grupo con «Invitación al grupo», o a cada invitado con «Avisar fecha» en «Invitados».'}</p>
+          <p className="mt-4 text-sm text-slate-500">{recordar ? 'Cerca del día, mandá el recordatorio al grupo (quién lleva qué y qué falta), o a cada quien con «Recordar» en «Invitados».' : 'Mandá la invitación al grupo con «Invitación al grupo», o a cada invitado con «Avisar fecha» en «Invitados».'}</p>
         </section>
       )}
       {/* Votación */}
@@ -248,7 +245,7 @@ export default function DetalleEvento() {
           {ev.lugar && <p className="mt-1 text-white/80">{ev.lugar}</p>}
           {ev.fecha_limite && ev.estado === 'disponibilidad' && <p className="mt-1 text-sm font-semibold text-[color:var(--sno-acento-2)]">Plazo para responder: {fechaLarga(ev.fecha_limite, { mayus: false })}</p>}
           <div className="mt-6 grid grid-cols-2 gap-3">
-            <a href={`https://wa.me/?text=${encodeURIComponent(recordar ? textoRecordatorioGrupo(ev, d.hoy, recordar.grupo) : textoInvitacionGeneral(ev))}`} target="_blank" rel="noreferrer" className="inline-flex h-14 items-center justify-center rounded-2xl bg-[color:var(--sno-acento)] px-3 text-center text-[16px] font-bold text-[#160a05]">{recordar ? '⏰ Recordatorio al grupo' : 'Invitación al grupo'}</a>
+            <a href={`https://wa.me/?text=${encodeURIComponent(recordar ? textoRecordatorioGrupo(ev, d.hoy, recordar.items) : textoInvitacionGeneral(ev))}`} target="_blank" rel="noreferrer" className="inline-flex h-14 items-center justify-center rounded-2xl bg-[color:var(--sno-acento)] px-3 text-center text-[16px] font-bold text-[#160a05]">{recordar ? '⏰ Recordatorio al grupo' : 'Invitación al grupo'}</a>
             <Link to={`/organizar/panel/evento/${ev.id}/editar`} className="inline-flex h-14 items-center justify-center rounded-2xl border border-white/30 bg-black/30 px-3 text-[16px] font-bold text-white backdrop-blur">Editar plan</Link>
           </div>
         </div>

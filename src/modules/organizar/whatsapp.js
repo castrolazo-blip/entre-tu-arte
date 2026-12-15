@@ -55,34 +55,29 @@ export function cuandoEs(fecha, hoy) {
   }
 }
 
-const datosEvento = ev => `📅 ${fechaLarga(ev.fecha_elegida)}\n🕖 ${horario(ev)}` + (ev.lugar ? `\n📍 ${ev.lugar}` : '')
-const comidaDecidida = c => (c?.menu?.estado === 'cerrada' ? c.menu.resultado : c?.modo?.estado === 'cerrada' ? c.modo.resultado : '')
-const amigoTexto = a => (a?.estado === 'sorteado' ? `🎁 Amigo secreto: no olvidés el regalo${a.monto ? ` (${a.monto})` : ''}.` : '')
+// Encargos sin completar: «Bebidas» o «Bebidas (falta 1)» si ya tiene a alguien pero no todos los cupos
+const pendientes = items => items.filter(i => !encargoCubierto(i))
+  .map(i => (i.cupos != null && i.nombres.length ? `${i.nombre} (falta${i.cupos - i.nombres.length > 1 ? 'n' : ''} ${i.cupos - i.nombres.length})` : i.nombre))
 
-// extra = { encargos: [{ nombre, nombres: [...] , mios }], comida, amigo }
-export function textoRecordatorioGrupo(ev, hoy, extra = {}) {
+// Recordatorio al grupo: qué lleva cada quien y qué falta. items = [{ nombre, cupos, nombres: [...] }]
+export function textoRecordatorioGrupo(ev, hoy, items = []) {
   const c = cuandoEs(ev.fecha_elegida, hoy)
-  const partes = [`⏰ *Recordatorio · ${ev.titulo}*\n${c ? c.titulo : ''}`.trim(), datosEvento(ev)]
-  const comida = comidaDecidida(extra.comida)
-  if (comida) partes.push(`🍽️ Comemos: ${comida}`)
-  const items = extra.encargos || []
-  if (items.length) partes.push(`🧾 *Quién lleva qué*\n${items.map(i => `• ${i.nombre}: ${i.nombres.length ? lista(i.nombres) : '⏳ falta alguien'}`).join('\n')}`)
-  const amigo = amigoTexto(extra.amigo)
-  if (amigo) partes.push(amigo)
-  partes.push(ev.descripcion ? `${ev.descripcion}\n\n¡Los esperamos! 🙌` : '¡Los esperamos! 🙌')
+  const porPersona = new Map()
+  for (const i of items) for (const n of i.nombres) porPersona.set(primerNombre(n), [...(porPersona.get(primerNombre(n)) || []), i.nombre])
+  const falta = pendientes(items)
+  const partes = [`⏰ *${ev.titulo}*${c ? ` · ${c.titulo}` : ''}`]
+  if (porPersona.size) partes.push(`🧾 *Quién lleva qué*\n${[...porPersona].map(([n, cosas]) => `• ${n}: ${cosas.join(', ')}`).join('\n')}`)
+  partes.push(falta.length ? `⏳ *Falta quién lleve:* ${falta.join(', ')}\nPara apuntarte, abrí tu enlace del evento y tocá «Yo lo llevo».` : '✅ Ya está todo cubierto.')
   return partes.join('\n\n') + firma
 }
 
-// extra = { lleva: ['Hielo', …], comida, amigo (si participa) }
-export function msgRecordatorioEvento(nombre, ev, url, hoy, extra = {}) {
+// Recordatorio personal: lo que lleva esa persona y lo que todavía falta
+export function msgRecordatorioEvento(nombre, ev, url, hoy, { lleva = [], items = [] } = {}) {
   const c = cuandoEs(ev.fecha_elegida, hoy)
-  const partes = [`Hola ${primerNombre(nombre)} ⏰ Te recordamos que *${ev.titulo}* es *${c ? c.corto : 'pronto'}*.`, datosEvento(ev)]
-  const comida = comidaDecidida(extra.comida)
-  if (comida) partes.push(`🍽️ Comemos: ${comida}`)
-  if (extra.lleva?.length) partes.push(`🧾 Vos llevás: *${extra.lleva.join(', ')}*`)
-  const amigo = amigoTexto(extra.amigo)
-  if (amigo) partes.push(amigo)
-  partes.push(`Todo está en tu enlace:\n${url}`)
+  const falta = pendientes(items)
+  const partes = [`Hola ${primerNombre(nombre)} ⏰ *${ev.titulo}* es *${c ? c.corto : 'pronto'}*.`]
+  partes.push(lleva.length ? `🧾 Vos llevás: *${lleva.join(', ')}*` : '🧾 Todavía no tenés nada apuntado.')
+  partes.push(falta.length ? `⏳ Falta quién lleve: ${falta.join(', ')}\nSi podés con algo, apuntate aquí:\n${url}` : `✅ Lo demás ya está cubierto.\n${url}`)
   return partes.join('\n\n') + firma
 }
 
