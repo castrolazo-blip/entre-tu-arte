@@ -4,7 +4,7 @@ import { Volume2, VolumeX, Maximize } from 'lucide-react'
 import { ui, Marca, useTituloApp } from '../marca.jsx'
 import { modo, letra } from './bingo.js'
 import { hablar, textoBola } from './canal.js'
-import { useEstadoJuego } from './Jugador.jsx'
+import { useEstadoJuego, Comentario } from './Jugador.jsx'
 import { Bola, Tablero, MiniFigura, Cartel } from './piezas.jsx'
 import { useRestante, nombreDe, Reloj, TarjetaPista, Podio } from './JuegoMarca.jsx'
 import { categoria, revelar } from './marcas.js'
@@ -73,8 +73,9 @@ export default function Tv() {
       }
       const ultimo = e.cantados?.[e.cantados.length - 1]
       if (sonidoRef.current && e.voz !== 'no') {
-        if (e.banner && e.banner.t !== previo.current.banner) hablar(e.banner.tipo === 'gano' ? `¡Bingo! ${e.banner.titulo}` : e.banner.titulo, e.voz)
-        else if (ultimo && ultimo !== previo.current.n) hablar(textoBola(ultimo), e.voz)
+        const personalidad = (e.cantor || 'educadito') !== 'no'
+        if (e.banner && e.banner.t !== previo.current.banner) hablar(e.banner.tipo === 'gano' ? `¡Bingo! ${e.banner.titulo}` : personalidad && e.banner.frase ? `${e.banner.titulo} ${e.banner.frase}` : e.banner.titulo, e.voz)
+        else if (ultimo && ultimo !== previo.current.n) hablar(e.comentario?.n === ultimo ? `${textoBola(ultimo)}. ${e.comentario.texto}` : textoBola(ultimo), e.voz)
       }
       previo.current = { n: ultimo, banner: e.banner?.t || null }
     },
@@ -123,6 +124,7 @@ export default function Tv() {
             </div>
             <div>
               <Tablero cantados={s.cantados} grande />
+              {s.fase === 'jugando' && s.comentario && s.comentario.n === ultimo && <Comentario texto={s.comentario.texto} grande />}
               {s.fase === 'fin' && <p className="mt-8 text-center text-5xl font-black">🏆 Ganó {s.ganador?.nombre}</p>}
             </div>
           </div>
