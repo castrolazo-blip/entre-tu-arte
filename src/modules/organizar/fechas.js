@@ -129,3 +129,13 @@ export function hace(ts) {
   const d = Math.round(h / 24)
   return d === 1 ? 'ayer' : `hace ${d} días`
 }
+
+// Ajusta período y días para que una fecha elegida a mano quede dentro del evento
+export function rangoCon(ev, f) {
+  const dow = diaSemana(f)
+  const dias = ev.dias.includes(dow) ? ev.dias : [...ev.dias, dow].sort()
+  let desde = f < ev.desde ? f : ev.desde
+  let hasta = f > ev.hasta ? f : ev.hasta
+  if ((aFecha(hasta) - aFecha(desde)) / 864e5 > 366) { desde = f; hasta = f }
+  return { desde, hasta, dias }
+}

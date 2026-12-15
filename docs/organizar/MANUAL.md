@@ -166,3 +166,11 @@ insert into public.sno_admins (user_id, nombre)
 select id, 'Nombre' from auth.users where email = 'correo@ejemplo.com';
 ```
 (La cuenta se crea primero en Supabase › Authentication › Users.)
+
+## Poner la fecha directo («Ya tengo la fecha»)
+
+Si la fecha ya está decidida no hace falta recoger disponibilidad ni votar:
+
+- **Al crear el plan:** en «¿Cuándo podría ser?» tocá **«Ya tengo la fecha»**, elegí el día y la hora. El plan nace confirmado.
+- **En un plan ya creado:** en la tarjeta **Fecha** aparece **«📅 ¿Ya tenés la fecha?» → Poner la fecha → Confirmar**. Sirve en cualquier momento (disponibilidad, votación abierta o cerrada) y con cualquier día, aunque esté fuera del período o de los días permitidos: el período se ajusta solo.
+- **Cambiarla después:** en «Fecha confirmada» tocá **«Cambiar la fecha»**.

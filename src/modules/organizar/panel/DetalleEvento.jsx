@@ -15,7 +15,7 @@ import { subirFotoEvento, quitarFotoEvento, resultadosComida, encargosDe, amigoD
 import { esRifa } from '../rifas.js'
 import { dinero, aCentavos } from '../gastos.js'
 import { cargarEvento, actualizarEvento, abrirVotacion, borrarEvento, mensajeError } from '../servicio.js'
-import { periodo, diasTexto, horario, fechaLarga, fechaCorta, diaSemana, DIAS, enlaceGoogle, hace } from '../fechas.js'
+import { periodo, diasTexto, horario, fechaLarga, fechaCorta, diaSemana, DIAS, enlaceGoogle, hace, rangoCon } from '../fechas.js'
 import { enlacePersonal, urlWhatsApp, mensajesPara, textoStatus, textoInvitacionGeneral, diasPendientes, cuandoEs, textoRecordatorioGrupo } from '../whatsapp.js'
 
 const MAX_OPCIONES = 6
@@ -96,6 +96,12 @@ export default function DetalleEvento() {
     if (!window.confirm(`¿Confirmar «${ev.titulo}» para el ${fechaLarga(f, { mayus: false })}?`)) return
     ejecutar(() => actualizarEvento(ev.id, { estado: 'confirmado', fecha_elegida: f }), '¡Fecha confirmada! Avisale a cada invitado por WhatsApp.')
   }
+  // Fecha puesta a mano por el organizador (sin disponibilidad ni votación)
+  const fijarFecha = f => {
+    if (!f) { toast.error('Elegí la fecha'); return }
+    if (!window.confirm(`¿Confirmar «${ev.titulo}» para el ${fechaLarga(f, { mayus: false })}?`)) return
+    ejecutar(() => actualizarEvento(ev.id, { ...rangoCon(ev, f), estado: 'confirmado', fecha_elegida: f }), '¡Fecha confirmada! Avisale a cada invitado por WhatsApp.')
+  }
   const votar = opciones => {
     if (opciones.length < 2) { toast.error('Elegí al menos 2 fechas (o confirmá una directamente)'); return }
     ejecutar(() => abrirVotacion(ev.id, [...opciones].sort()), 'Votación abierta. Enviá el aviso a cada invitado.')
@@ -139,9 +145,12 @@ export default function DetalleEvento() {
             {recordar && <a href={`https://wa.me/?text=${encodeURIComponent(textoRecordatorioGrupo(ev, d.hoy, recordar.items))}`} target="_blank" rel="noreferrer" className={ui.btnSuave}><MessageCircle size={16} className="text-[#25D366]" />Recordatorio al grupo</a>}
             <button disabled={trabajando} onClick={() => cambiarEstado('cerrada', '¿Quitar la confirmación? El evento vuelve a «votación cerrada».', { fecha_elegida: null })} className={ui.btnSuave}><RotateCcw size={16} />Deshacer</button>
           </div>
+          <FechaDirecta cambiar hoy={d.hoy} actual={ev.fecha_elegida} trabajando={trabajando} onFijar={fijarFecha} />
           <p className="mt-4 text-sm text-slate-500">{recordar ? 'Cerca del día, mandá el recordatorio al grupo (quién lleva qué y qué falta), o a cada quien con «Recordar» en «Invitados».' : 'Mandá la invitación al grupo con «Invitación al grupo», o a cada invitado con «Avisar fecha» en «Invitados».'}</p>
         </section>
       )}
+      {/* Fecha directa: el organizador ya sabe cuándo es */}
+      {ev.estado !== 'confirmado' && ev.estado !== 'cancelado' && <FechaDirecta hoy={d.hoy} trabajando={trabajando} onFijar={fijarFecha} />}
       {/* Votación */}
       {(ev.estado === 'votacion' || ev.estado === 'cerrada') && (
         <Votacion ev={ev} d={d} n={n} trabajando={trabajando} confirmarFecha={confirmarFecha} votar={votar}
@@ -312,6 +321,32 @@ function FilaFecha({ f, n, elegible, elegida, onElegir }) {
         {f.eventos?.length > 0 && <p className="mt-0.5 text-[12px] font-semibold text-violet-700">🎉 Ya tienen: {f.eventos.join(', ')}</p>}
       </div>
     </li>
+  )
+}
+
+function FechaDirecta({ cambiar, hoy, actual, trabajando, onFijar }) {
+  const [abierto, setAbierto] = useState(false)
+  const [f, setF] = useState(actual || '')
+  if (cambiar && !abierto) return <button onClick={() => setAbierto(true)} className="mt-3 text-sm font-semibold text-[color:var(--sno-acento)]">Cambiar la fecha</button>
+  const caja = (
+    <div className="flex flex-wrap gap-2">
+      <input type="date" min={hoy} value={f} onChange={e => setF(e.target.value)} aria-label="Fecha del evento" className={`${ui.campo} min-w-0 flex-1 basis-40`} />
+      <button disabled={trabajando || !f || f === actual} onClick={() => onFijar(f)} className={ui.btn}><Check size={18} />Confirmar</button>
+    </div>
+  )
+  if (cambiar) return <div className="mt-4">{caja}</div>
+  return (
+    <section className="rounded-3xl border border-[rgba(232,103,60,0.4)] bg-white p-5">
+      <div className="flex items-start gap-3">
+        <span className="text-2xl">📅</span>
+        <div className="flex-1">
+          <h2 className="text-lg font-bold">¿Ya tenés la fecha?</h2>
+          <p className="mt-0.5 text-sm text-slate-500">Si ya está decidida, ponela directo y el plan queda confirmado. No hace falta que respondan disponibilidad ni que voten.</p>
+        </div>
+      </div>
+      {abierto ? <div className="mt-4">{caja}</div>
+        : <button onClick={() => setAbierto(true)} className={`${ui.btnSuave} mt-4 w-full`}><CalendarDays size={17} />Poner la fecha</button>}
+    </section>
   )
 }
 
