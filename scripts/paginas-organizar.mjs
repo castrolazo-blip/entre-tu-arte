@@ -23,8 +23,8 @@ function pagina(titulo, descripcion) {
 }
 
 mkdirSync('dist/organizar', { recursive: true })
-writeFileSync('dist/organizar/mi.html', pagina('Si nos organizamos! · Tu calendario privado',
-  'Marcá solo los días que no podés. La aplicación encuentra la fecha en que todos pueden.'))
+writeFileSync('dist/organizar/mi.html', pagina('Si nos organizamos! · Tu enlace del evento',
+  'Guardalo: sirve para todas las actividades del evento. Fecha, quién lleva qué, votaciones, fotos y juegos.'))
 const admin = pagina('Si nos organizamos! · Administración', 'Panel del organizador.')
 writeFileSync('dist/organizar/entrar.html', admin)
 writeFileSync('dist/organizar/panel.html', admin)
