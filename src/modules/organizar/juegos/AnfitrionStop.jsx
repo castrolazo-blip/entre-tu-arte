@@ -12,6 +12,7 @@ import { useRegistrarPartida } from './registro.js'
 
 const STOP_MS = 5000      // tiempo para terminar después de «¡Bachillerato Stop!»
 const RECOGER_MS = 2500   // espera para recibir las últimas respuestas
+const DUDA_MS = 20000     // tiempo para votar si una palabra vale
 const INICIAL = { juego: 'stop', fase: 'config', cats: CATEGORIAS_BASE, seg: 60, rondas: 5, dificiles: false, tv: false, vozAqui: true, yo: '', jugadores: {} }
 
 const limpiarResp = (r, n) => Array.from({ length: n }, (_, i) => String(r?.[i] || '').trim().slice(0, 40))
@@ -29,6 +30,12 @@ function publico(g) {
     ci: g.ci || 0,
     filas: enRevision ? Object.keys(g.jugadores).map(id => ({ id, palabra: g.respuestas?.[id]?.[g.ci] || '', ...(g.cal?.[g.ci]?.[id] || { pts: 0 }) })) : [],
     puntos: g.puntos || {}, ganados: g.fase === 'letra' ? g.ganados || {} : {}, banner: g.banner || null,
+    // Votación de una palabra dudosa: no se dice quién dudó ni quién votó qué
+    duda: enRevision && g.duda ? {
+      id: g.duda.id, nombre: g.jugadores[g.duda.id]?.nombre || 'Alguien', palabra: g.respuestas?.[g.duda.id]?.[g.duda.ci] || '',
+      clave: g.duda.t, votaron: Object.keys(g.duda.votos).length, total: Object.keys(g.jugadores).length - 1,
+      restanMs: Math.max(0, g.duda.hasta - Date.now()),
+    } : null,
   }
 }
 
@@ -40,6 +47,8 @@ export default function AnfitrionStop({ ev, invitados }) {
     accion: d => {
       if (d.tipo === 'respuestas') recibir(d.de, d.resp, d.final)
       if (d.tipo === 'stop') pedirStop(d.de, d.resp)
+      if (d.tipo === 'dudar') dudar(d.de, d.id)
+      if (d.tipo === 'votar') votar(d.de, d.si)
     },
     reanudar: () => armar(),
   })
@@ -58,12 +67,20 @@ export default function AnfitrionStop({ ev, invitados }) {
       }
     }
     if (x.fase === 'cerrando') { const n = x.n; reloj('fase', RECOGER_MS, () => aRevision(n)) }
+    if (x.fase === 'revision' && x.duda) {
+      const t = x.duda.t
+      reloj('duda', x.duda.hasta - Date.now(), () => resolverDuda(t))
+      for (const id of Object.keys(x.jugadores).filter(esBot)) {
+        if (id === x.duda.id || x.duda.votos[id] != null) continue
+        reloj(`voto-${id}`, entre(1500, 7000) - (Date.now() - x.duda.t), () => votar(id, azar() < 0.6))
+      }
+    }
   }
 
   function nuevaLetra() {
     const x = g.current
     x.letra = x.letras[x.n]
-    x.fase = 'escribir'; x.respuestas = {}; x.entregados = {}; x.stop = null; x.cal = {}; x.ci = 0; x.ganados = {}; x.banner = null
+    x.fase = 'escribir'; x.respuestas = {}; x.entregados = {}; x.stop = null; x.cal = {}; x.ci = 0; x.ganados = {}; x.banner = null; x.duda = null
     x.inicio = Date.now(); x.hasta = x.inicio + x.seg * 1000
     for (const id of Object.keys(x.jugadores).filter(esBot)) x.respuestas[id] = x.cats.map(c => palabraDeBot(c, x.letra) || '')
     armar()
@@ -108,7 +125,41 @@ export default function AnfitrionStop({ ev, invitados }) {
     limpiar()
     const ids = Object.keys(x.jugadores)
     x.cal = x.cats.map((_, ci) => sugerir(Object.fromEntries(ids.map(id => [id, x.respuestas[id]?.[ci] || ''])), x.letra))
-    x.ci = 0; x.fase = 'revision'; x.banner = null
+    x.ci = 0; x.fase = 'revision'; x.banner = null; x.duda = null
+    listo()
+  }
+
+  // Cualquiera puede dudar de una palabra (sin que se sepa quién); los demás votan si vale
+  function dudar(de, id) {
+    const x = g.current
+    const c = x.cal?.[x.ci]?.[id]
+    if (x.fase !== 'revision' || x.duda || !c || c.voto || de === id || !x.respuestas[id]?.[x.ci]) return
+    if (de && !x.jugadores[de] && de !== 'admin') return
+    x.duda = { ci: x.ci, id, votos: {}, t: Date.now(), hasta: Date.now() + DUDA_MS }
+    if (x.vozAqui) hablar(`Hay dudas con la palabra ${x.respuestas[id][x.ci]}. ¡A votar!`, 'mujer')
+    armar()
+    listo()
+  }
+  function votar(de, si) {
+    const x = g.current
+    if (x.fase !== 'revision' || !x.duda || de === x.duda.id || !x.jugadores[de] || x.duda.votos[de] != null) return
+    x.duda.votos[de] = !!si
+    if (Object.keys(x.jugadores).filter(j => j !== x.duda.id).every(j => x.duda.votos[j] != null)) { resolverDuda(x.duda.t); return }
+    listo()
+  }
+  function resolverDuda(t) {
+    const x = g.current
+    if (!x.duda || x.duda.t !== t) return
+    for (const k of ['duda', ...Object.keys(x.jugadores).map(id => `voto-${id}`)]) reloj(k, 0, () => {})
+    const votos = Object.values(x.duda.votos)
+    const si = votos.filter(Boolean).length, no = votos.length - si
+    const c = x.cal[x.duda.ci][x.duda.id]
+    // Gana la mayoría; en empate la palabra se queda
+    c.voto = { si, no, ok: no <= si }
+    if (no > si) c.pts = 0
+    const palabra = x.respuestas[x.duda.id][x.duda.ci]
+    if (x.vozAqui) hablar(no > si ? `No vale ${palabra}.` : `${palabra} sí vale.`, 'mujer')
+    x.duda = null
     listo()
   }
 
@@ -121,7 +172,7 @@ export default function AnfitrionStop({ ev, invitados }) {
 
   function siguienteCategoria() {
     const x = g.current
-    if (x.fase !== 'revision') return
+    if (x.fase !== 'revision' || x.duda) return
     if (x.ci + 1 < x.cats.length) { x.ci += 1; listo(); return }
     x.ganados = {}
     for (const id of Object.keys(x.jugadores)) {
@@ -159,6 +210,7 @@ export default function AnfitrionStop({ ev, invitados }) {
     if (!s.yo) return
     if (tipo === 'respuestas') recibir(s.yo, d.resp, d.final)
     if (tipo === 'stop') pedirStop(s.yo, d.resp)
+    if (tipo === 'votar') votar(s.yo, d.si)
   }
 
   const vista = publico(s)
@@ -216,7 +268,7 @@ export default function AnfitrionStop({ ev, invitados }) {
           </div>
           {s.fase === 'fin' && <button onClick={() => cambiar(x => { x.fase = 'config'; x.banner = null })} className={`${ui.btn} w-full`}><RotateCcw size={17} />Jugar otra vez</button>}
           <PartidaStop s={vista} yoId={s.yo || null} accion={accionYo}
-            anfitrion={{ puntuar, siguienteCategoria, siguienteLetra, ultima: vista.ci + 1 >= vista.cats.length, ultimaLetra: s.n + 1 >= (s.letras?.length || 0) }} />
+            anfitrion={{ puntuar, dudar: id => dudar(s.yo || 'admin', id), siguienteCategoria, siguienteLetra, ultima: vista.ci + 1 >= vista.cats.length, ultimaLetra: s.n + 1 >= (s.letras?.length || 0) }} />
         </>
       )}
       <Cartel banner={s.banner} />

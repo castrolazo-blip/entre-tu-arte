@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { ChevronRight, SkipForward } from 'lucide-react'
 import { useRestante, nombreDe, Reloj } from './JuegoMarca.jsx'
 import { empiezaCon } from './stop.js'
@@ -130,10 +130,53 @@ function Escribir({ s, yoId, accion }) {
   )
 }
 
+// Cuenta regresiva de la votación (desde que llegó el estado)
+function useCuenta(duda) {
+  const fin = useMemo(() => (duda ? Date.now() + duda.restanMs : null), [duda])
+  const [, tic] = useState(0)
+  useEffect(() => { if (!fin) return; const t = setInterval(() => tic(x => x + 1), 250); return () => clearInterval(t) }, [fin])
+  return fin ? Math.max(0, Math.ceil((fin - Date.now()) / 1000)) : 0
+}
+
+// ¿Vale esta palabra? Votan todos menos quien la escribió. Nadie sabe quién dudó ni quién votó qué.
+function Duda({ s, yoId, accion, grande = false }) {
+  const d = s.duda
+  const seg = useCuenta(d)
+  const [votos, setVotos] = useState({})
+  if (!d) return null
+  const mia = d.id === yoId
+  const vota = !!yoId && !mia && s.jugadores.some(j => j.id === yoId) && !!accion
+  const yaVote = votos[d.clave]
+  return (
+    <div className={`rounded-3xl border-2 border-[#f2b134] bg-[#2a2210] text-[#fbe7b5] ${grande ? 'p-8 text-center' : 'p-4'}`}>
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0 flex-1">
+          <p className={`font-bold uppercase tracking-[0.14em] text-[#f2b134] ${grande ? 'text-2xl' : 'text-[12px]'}`}>🤔 Alguien tiene dudas</p>
+          <p className={`mt-1 font-black ${grande ? 'text-6xl' : 'text-[24px]'}`}>¿Vale «{d.palabra}»?</p>
+          <p className={`${grande ? 'text-2xl' : 'text-[13px]'} opacity-80`}>La escribió {d.nombre} · {s.cats[s.ci]} con {s.letra}</p>
+        </div>
+        <span className={`grid shrink-0 place-items-center rounded-full bg-[#f2b134] font-black tabular-nums text-[#160a05] ${grande ? 'h-24 w-24 text-5xl' : 'h-12 w-12 text-[20px]'}`}>{seg}</span>
+      </div>
+      {vota && !yaVote && (
+        <div className="mt-3 grid grid-cols-2 gap-2.5">
+          {[[true, '👍 Sí vale', 'bg-emerald-600'], [false, '👎 No vale', 'bg-rose-600']].map(([si, t, c]) => (
+            <button key={t} onClick={() => { setVotos(v => ({ ...v, [d.clave]: si ? 'si' : 'no' })); accion('votar', { si }) }}
+              className={`h-16 rounded-2xl text-[20px] font-black text-[#ffffff] ${c} transition active:scale-[0.97]`}>{t}</button>
+          ))}
+        </div>
+      )}
+      <p className={`mt-3 font-semibold ${grande ? 'text-3xl' : 'text-[14px]'}`}>
+        {mia ? 'Tu palabra está en votación. ' : yaVote ? `✓ Votaste «${yaVote === 'si' ? 'sí vale' : 'no vale'}». ` : ''}{d.votaron} de {d.total} votaron
+      </p>
+    </div>
+  )
+}
+
 const ETIQUETA = { vacia: 'Sin palabra', invalida: 'No empieza con la letra', repetida: 'Repetida' }
 
 // Revisión: una categoría a la vez. El anfitrión toca 10, 5 o 0.
-export function Revision({ s, yoId, anfitrion, grande = false }) {
+export function Revision({ s, yoId, anfitrion, accion, grande = false }) {
+  const puedeDudar = !grande && !s.duda && (anfitrion || (accion && s.jugadores.some(j => j.id === yoId)))
   return (
     <div className="space-y-3">
       <div className="flex items-center gap-4">
@@ -143,6 +186,7 @@ export function Revision({ s, yoId, anfitrion, grande = false }) {
           <p className={`font-black leading-tight ${grande ? 'text-[80px]' : 'text-[30px]'}`}>{s.cats[s.ci]}</p>
         </div>
       </div>
+      <Duda s={s} yoId={yoId} accion={accion} grande={grande} />
       <ul className="space-y-2">
         {s.filas.map(f => {
           const etiqueta = f.vacia ? ETIQUETA.vacia : f.invalida ? ETIQUETA.invalida : f.repetida ? ETIQUETA.repetida : ''
@@ -153,7 +197,12 @@ export function Revision({ s, yoId, anfitrion, grande = false }) {
                   <p className={`text-slate-500 ${grande ? 'text-2xl' : 'text-[13px]'}`}>{nombreDe(s, f.id)}{f.id === yoId ? ' (vos)' : ''}</p>
                   <p className={`truncate font-black ${grande ? 'text-5xl' : 'text-[22px]'} ${f.palabra ? '' : 'text-slate-400'}`}>{f.palabra || '—'}</p>
                   {etiqueta && <p className={`font-semibold ${f.repetida ? 'text-amber-600' : 'text-rose-500'} ${grande ? 'text-xl' : 'text-[12px]'}`}>{etiqueta}</p>}
+                  {f.voto && <p className={`font-semibold ${f.voto.ok ? 'text-emerald-600' : 'text-rose-500'} ${grande ? 'text-xl' : 'text-[12px]'}`}>{f.voto.si === f.voto.no ? `🤝 Empate ${f.voto.si} a ${f.voto.no}: se queda` : f.voto.ok ? `✅ Aprobada ${f.voto.si} a ${f.voto.no}` : `❌ Rechazada ${f.voto.no} a ${f.voto.si}`}</p>}
+                  {s.duda?.id === f.id && <p className={`font-semibold text-[#f2b134] ${grande ? 'text-xl' : 'text-[12px]'}`}>🤔 En votación…</p>}
                 </div>
+                {puedeDudar && f.palabra && f.id !== yoId && !f.voto && !f.vacia && (
+                  <button onClick={() => (anfitrion ? anfitrion.dudar(f.id) : accion('dudar', { id: f.id }))} className="shrink-0 rounded-full border border-[#f2b134]/50 px-3 py-1.5 text-[13px] font-bold text-[#f2b134]">🤔 Dudar</button>
+                )}
                 {!anfitrion && <span className={`grid shrink-0 place-items-center rounded-2xl font-black ${f.pts === 10 ? 'bg-emerald-600 text-[#ffffff]' : f.pts === 5 ? 'bg-amber-500 text-[#160a05]' : 'bg-slate-100 text-slate-400'} ${grande ? 'h-24 w-24 text-5xl' : 'h-14 w-14 text-[24px]'}`}>{f.pts}</span>}
               </div>
               {anfitrion && (
@@ -169,7 +218,7 @@ export function Revision({ s, yoId, anfitrion, grande = false }) {
         })}
       </ul>
       {anfitrion
-        ? <button onClick={anfitrion.siguienteCategoria} className="flex h-14 w-full items-center justify-center gap-2 rounded-full bg-[color:var(--sno-acento)] text-[17px] font-bold text-[#160a05]">{anfitrion.ultima ? 'Ver puntos de la letra' : `Siguiente: ${s.cats[s.ci + 1]}`}<ChevronRight size={20} /></button>
+        ? <button onClick={anfitrion.siguienteCategoria} disabled={!!s.duda} className="disabled:opacity-40 flex h-14 w-full items-center justify-center gap-2 rounded-full bg-[color:var(--sno-acento)] text-[17px] font-bold text-[#160a05]">{anfitrion.ultima ? 'Ver puntos de la letra' : `Siguiente: ${s.cats[s.ci + 1]}`}<ChevronRight size={20} /></button>
         : !grande && <p className="text-center text-[13px] text-slate-500">El administrador revisa y corrige los puntos.</p>}
     </div>
   )
@@ -197,7 +246,7 @@ export default function PartidaStop({ s, yoId, accion, anfitrion }) {
       </div>
     )
   }
-  if (s.fase === 'revision') return <Revision s={s} yoId={yoId} anfitrion={anfitrion} />
+  if (s.fase === 'revision') return <Revision s={s} yoId={yoId} anfitrion={anfitrion} accion={accion} />
   return (
     <div className="space-y-4">
       <p className="text-[28px] font-black">{s.fase === 'fin' ? '🏁 Resultados finales' : `Puntos de la letra ${s.letra}`}</p>

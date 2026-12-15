@@ -128,6 +128,9 @@ entran las difíciles (K, Ñ, Q, W, X, Y, Z). Sale una letra al azar sin repetir
 escribe y toca «Siguiente», o «Paso» si no sabe; al terminar vuelve sola a las vacías. Quien llena todo toca
 «¡Bachillerato Stop!» y los demás tienen 5 segundos. Revisión categoría por categoría: la app sugiere 10 (única),
 5 (repetida) o 0 (vacía o no empieza con la letra) y el administrador corrige con los botones 10, 5 y 0.
+Si alguien no conoce una palabra o cree que no existe, toca «🤔 Dudar» (nadie sabe quién fue). Todos menos quien la
+escribió votan «Sí vale» o «No vale» en 20 segundos (votos secretos, solo se ven los totales). Gana la mayoría:
+si gana «No» la palabra queda en 0; en empate se queda. Mientras se vota no se pasa de categoría.
 Para que cuente en el ranking hay que ejecutar una vez `supabase/migrations/20261216000000_juego_stop.sql`.
 
 ## Juegos: modo prueba (para probar solo)
