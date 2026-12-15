@@ -192,3 +192,9 @@ Tiene dos modos:
 4. El último en pie gana. Cuenta para el ranking (5, 3 y 1 puntos) si no hay bots.
 
 **SQL:** para que se guarde en el ranking, ejecutá `supabase/migrations/20261217000000_juego_papa.sql` en Supabase.
+
+## Amigo secreto: revisar que nadie se quede sin regalo
+
+Después de sacar o agregar a alguien con el sorteo ya hecho, tocá **🔍 ¿Todos tienen quién les regale? → Revisar**. Confirma que cada participante le regala a alguien y que cada uno tiene quién le regale, **sin mostrar las parejas**. Si algo quedara suelto, aparece **«Arreglar sin volver a sortear»**: une los cabos con el mínimo de cambios y a quien le cambie el amigo le aparece «No ha visto» para avisarle.
+
+**SQL:** ejecutá `supabase/migrations/20261218000000_amigo_revisar.sql` en Supabase.

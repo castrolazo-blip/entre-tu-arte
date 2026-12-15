@@ -140,6 +140,8 @@ export const nuevoEnlace = id => rpc('sno_nuevo_enlace', { p_persona: id })
 export const verAmigo = (token, sorteo) => rpc('sno_ver_amigo', { p_token: token, p_sorteo: sorteo })
 export const guardarDeseo = (token, deseo) => rpc('sno_mi_deseo', { p_token: token, p_deseo: deseo })
 export const sortear = id => rpc('sno_sortear', { p_sorteo: id })
+export const revisarAmigo = id => rpc('sno_revisar_amigo', { p_sorteo: id })
+export const arreglarAmigo = id => rpc('sno_arreglar_amigo', { p_sorteo: id })
 
 export const activarAmigo = (evento, { monto, fecha, mensaje } = {}) =>
   rpc('sno_activar_amigo', { p_evento: evento, p_monto: monto || null, p_fecha: fecha || null, p_mensaje: mensaje || null })
