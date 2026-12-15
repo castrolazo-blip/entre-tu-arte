@@ -61,7 +61,7 @@ export function armarPartida(s) {
   }
   if (s.juego === 'papa') {
     if (!s.ganador) return null
-    const ids = Object.keys(s.jugadores)
+    const ids = Object.keys(s.vidas || {})
     const orden = [s.ganador, ...[...(s.fuera || [])].reverse()].filter((id, i, l) => l.indexOf(id) === i)
     const lugar = id => orden.indexOf(id) + 1 || null
     return { juego: 'papa', ids, detalle: { texto: `${s.ronda} ${s.ronda === 1 ? 'ronda' : 'rondas'} · ${s.vidasIni} ${s.vidasIni === 1 ? 'vida' : 'vidas'}${s.fuera?.length ? ` · primero en caer: ${nom(s.fuera[0])}` : ''}` },

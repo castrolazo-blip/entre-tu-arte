@@ -29,8 +29,9 @@ export default function Tv() {
         if (sonidoRef.current) {
           if (e.banner && e.banner.t !== previo.current.banner) hablar(e.banner.titulo, 'mujer')
           else if (e.fase === 'jugando' && e.ronda !== previo.current.ronda) hablar(`Ronda ${e.ronda}. ${e.categoria}`, 'mujer')
+          else if (e.fase === 'quien' && previo.current.fase !== 'quien') hablar('¡Bum! ¿Quién tenía la pelota?', 'mujer')
         }
-        previo.current = { banner: e.banner?.t || null, ronda: e.ronda }
+        previo.current = { banner: e.banner?.t || null, ronda: e.ronda, fase: e.fase }
         return
       }
       if (e.juego === 'stop') {
@@ -92,7 +93,7 @@ export default function Tv() {
         : s?.juego === 'impostor' ? <TvImpostor s={s} />
         : s?.juego === 'rapido' ? <TvRapido s={s} />
         : s?.juego === 'stop' ? <TvStop s={s} />
-        : s?.juego === 'papa' ? <TvPapa s={s} />
+        : s?.juego === 'papa' ? <TvPapa s={s} sonido={sonido} />
         : !s || s.fase === 'config' ? (
           <div className="m-auto text-center">
             <p className="text-[110px] leading-none">🎱</p>

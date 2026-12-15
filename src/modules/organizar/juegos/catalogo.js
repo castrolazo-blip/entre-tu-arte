@@ -34,8 +34,8 @@ export const CATALOGO = [
   },
   {
     id: 'papa', emoji: '🥔', titulo: 'Papa caliente', subtitulo: 'Que no te explote a vos', img: imgPapa,
-    descripcion: 'La papa salta de teléfono en teléfono. Para pasarla tenés que decir algo de la categoría, rápido: tiene una mecha secreta y al que le explota pierde una vida (y quizá le toca un reto).',
-    pasos: ['Si te llega la papa, decí en voz alta algo de la categoría (una fruta, un país…).', 'Tocá el nombre de a quién se la pasás. No se la podés devolver a quien te la dio.', 'Al que le explota pierde una vida. El último que queda en pie gana.'],
+    descripcion: 'Se pasan una pelota de verdad (o la papa salta de celular en celular). Para pasarla tenés que decir algo de la categoría, rápido: tiene una mecha secreta y al que le explota pierde una vida (y quizá le toca un reto).',
+    pasos: ['Si te llega la pelota (o la papa en tu celular), decí en voz alta algo de la categoría: una fruta, un país…', 'Pasala rápido. En la versión con celulares tocás a quién se la pasás.', 'Al que le explota pierde una vida. El último que queda en pie gana.'],
   },
 ]
 

@@ -5,7 +5,7 @@ const vivo = (s, id) => (s.vidas?.[id] ?? 0) > 0
 
 // A quién se la puede pasar (igual que en el anfitrión)
 export function candidatos(s, de) {
-  const l = s.jugadores.map(j => j.id).filter(id => id !== de && vivo(s, id))
+  const l = enPartida(s).map(j => j.id).filter(id => id !== de && vivo(s, id))
   const sinAnterior = l.filter(id => id !== s.anterior)
   return sinAnterior.length ? sinAnterior : l
 }
@@ -28,7 +28,7 @@ function pitido(frec, dur, vol = 0.15, tipo = 'square') {
     o.start(); o.stop(a.currentTime + dur)
   } catch { /* sin audio */ }
 }
-function explosion() {
+export function explosion() {
   const a = audio()
   if (!a) return
   try {
@@ -52,9 +52,29 @@ function useTictac(activo, seg) {
   }, [activo])
 }
 
+// Modo pelota: tictac que se acelera con el tiempo de la ronda (no revela la mecha, que es al azar)
+export function useTictacRonda(activo, s) {
+  const inicio = useRef(0)
+  useEffect(() => { inicio.current = Date.now() - (s.desde || 0) }, [s.ronda, s.desde])
+  useEffect(() => {
+    if (!activo) return
+    let t
+    const tic = () => {
+      const seg = (Date.now() - inicio.current) / 1000
+      pitido(seg > 20 ? 1400 : 900, 0.05)
+      t = setTimeout(tic, Math.max(160, 650 - seg * 18))
+    }
+    tic()
+    return () => clearTimeout(t)
+  }, [activo])
+}
+
+// Quiénes juegan esta partida (los que tienen vidas asignadas)
+const enPartida = s => s.jugadores.filter(j => s.vidas && j.id in s.vidas)
+
 // Vidas de todos (la papa al lado de quien la tiene)
 export function Vidas({ s, yoId, grande = false }) {
-  const orden = [...s.jugadores].sort((a, b) => (s.vidas?.[b.id] ?? 0) - (s.vidas?.[a.id] ?? 0))
+  const orden = enPartida(s).sort((a, b) => (s.vidas?.[b.id] ?? 0) - (s.vidas?.[a.id] ?? 0))
   return (
     <div className={`grid gap-2 ${grande ? 'grid-cols-2 xl:grid-cols-3' : 'grid-cols-2'}`}>
       {orden.map(j => {
@@ -91,12 +111,19 @@ export function Final({ s, yoId, grande = false }) {
 }
 
 // Vista del jugador (y del anfitrión)
-export default function PartidaPapa({ s, yoId, accion }) {
+export default function PartidaPapa({ s, yoId, accion, sonar = false, onQuien }) {
   const seg = useRestante(s)
-  const tengo = s.fase === 'jugando' && s.tiene === yoId
-  const juego = s.jugadores.some(j => j.id === yoId)
+  const pelota = s.modo === 'pelota'
+  const tengo = !pelota && s.fase === 'jugando' && s.tiene === yoId
+  const juego = !!s.vidas && yoId in s.vidas
   const sigo = juego && vivo(s, yoId)
   useTictac(tengo, seg)
+  useTictacRonda(pelota && sonar && s.fase === 'jugando', s)
+  // Con pelota, el teléfono del organizador hace el ¡BOOM!
+  const quien = useRef(null)
+  useEffect(() => {
+    if (pelota && sonar && s.fase === 'quien' && quien.current !== s.ronda) { quien.current = s.ronda; explosion(); navigator.vibrate?.([400, 100, 400]) }
+  })
 
   // Vibra al recibir la papa y al explotar
   const previo = useRef({ pases: null, boom: null })
@@ -114,7 +141,28 @@ export default function PartidaPapa({ s, yoId, accion }) {
   return (
     <div className="space-y-4">
       <p className="text-[12px] font-bold uppercase tracking-[0.14em] text-slate-500">Ronda {s.ronda}</p>
-      {s.fase === 'boom' ? (
+      {s.fase === 'quien' ? (
+        <div className="rounded-3xl bg-gradient-to-br from-[#7a1525] to-[#2b0810] p-6 text-center text-[#ffffff]">
+          <p className="text-[72px] leading-none">💥</p>
+          <p className="mt-2 text-[34px] font-black leading-tight">¡BOOM!</p>
+          <p className="mt-1 text-[20px] font-bold">¿Quién tenía la pelota?</p>
+          {onQuien ? (
+            <div className="mt-4 grid grid-cols-2 gap-2">
+              {enPartida(s).filter(j => vivo(s, j.id)).map(j => (
+                <button key={j.id} onClick={() => onQuien(j.id)} className="min-h-[56px] rounded-2xl bg-[#ffffff] px-3 text-[18px] font-black text-[#160a05] transition active:scale-95">{j.nombre}</button>
+              ))}
+            </div>
+          ) : <p className="mt-3 text-[14px] opacity-80">¡Que nadie la suelte! El organizador marca quién la tenía…</p>}
+        </div>
+      ) : pelota && s.fase === 'jugando' ? (
+        <div className="rounded-3xl bg-gradient-to-br from-[#e8673c] to-[#f2b134] p-6 text-center text-[#160a05] shadow-[0_10px_40px_rgba(232,103,60,0.5)]">
+          <p className="animate-bounce text-[64px] leading-none">🏐</p>
+          <p className="mt-1 text-[26px] font-black leading-tight">¡Pasen la pelota!</p>
+          <p className="mt-4 text-[13px] font-bold uppercase tracking-[0.14em]">Antes de pasarla, decí</p>
+          <p className="text-[32px] font-black leading-tight">{s.categoria}</p>
+          <p className="mt-3 text-[13px] font-semibold opacity-80">{juego && !sigo ? '💀 Quedaste fuera. ¡A mirar!' : 'Nadie sabe cuándo explota…'}</p>
+        </div>
+      ) : s.fase === 'boom' ? (
         <div className="rounded-3xl bg-gradient-to-br from-[#7a1525] to-[#2b0810] p-6 text-center text-[#ffffff]">
           <p className="text-[72px] leading-none">💥</p>
           <p className="mt-2 text-[34px] font-black leading-tight">¡BOOM!</p>
@@ -159,13 +207,18 @@ export default function PartidaPapa({ s, yoId, accion }) {
   )
 }
 
-export function TvPapa({ s }) {
+export function TvPapa({ s, sonido = false }) {
+  useTictacRonda(s.modo === 'pelota' && sonido && s.fase === 'jugando', s)
+  const quien = useRef(null)
+  useEffect(() => {
+    if (s.modo === 'pelota' && sonido && s.fase === 'quien' && quien.current !== s.ronda) { quien.current = s.ronda; explosion() }
+  })
   if (s.fase === 'config') {
     return (
       <div className="m-auto text-center">
         <p className="text-[110px] leading-none">🥔</p>
         <h1 className="mt-6 text-[64px] font-black leading-none tracking-[-0.04em]">Papa caliente</h1>
-        <p className="mt-3 text-[30px] font-bold text-[color:var(--sno-acento-2)]">{s.vidasIni} {s.vidasIni === 1 ? 'vida' : 'vidas'} · {s.retos ? 'con reto' : 'sin reto'}</p>
+        <p className="mt-3 text-[30px] font-bold text-[color:var(--sno-acento-2)]">{s.modo === 'pelota' ? '🏐 Con pelota · ' : '📱 Con celulares · '}{s.vidasIni} {s.vidasIni === 1 ? 'vida' : 'vidas'} · {s.retos ? 'con reto' : 'sin reto'}</p>
         <p className="mt-8 text-2xl text-slate-500">Abrí tu enlace en el teléfono y tocá <b className="text-white">🎮 Juegos</b></p>
         {s.jugadores?.length > 0 && <p className="mx-auto mt-6 max-w-4xl text-xl text-slate-400">En la sala: {s.jugadores.map(j => j.nombre).join(' · ')}</p>}
       </div>
@@ -176,7 +229,16 @@ export function TvPapa({ s }) {
     <div className="mt-6 grid flex-1 items-center gap-10 lg:grid-cols-[1.2fr,1fr]">
       <div className="text-center">
         <p className="text-2xl font-bold uppercase tracking-[0.16em] text-slate-500">Ronda {s.ronda}</p>
-        {s.fase === 'boom' ? <>
+        {s.fase === 'quien' ? <>
+          <p className="mt-4 text-[160px] leading-none">💥</p>
+          <p className="mt-2 text-[80px] font-black leading-none">¡BOOM!</p>
+          <p className="mt-4 text-5xl font-bold">¿Quién tenía la pelota?</p>
+        </> : s.modo === 'pelota' && s.fase === 'jugando' ? <>
+          <p className="mt-14 animate-bounce text-[160px] leading-none">🏐</p>
+          <p className="mt-2 text-[64px] font-black leading-none tracking-[-0.03em]">¡Pasen la pelota!</p>
+          <p className="mt-8 text-3xl font-bold uppercase tracking-[0.14em] text-slate-500">Antes de pasarla, decí…</p>
+          <p className="text-[64px] font-black leading-tight text-[color:var(--sno-acento-2)]">{s.categoria}</p>
+        </> : s.fase === 'boom' ? <>
           <p className="mt-4 text-[160px] leading-none">💥</p>
           <p className="mt-2 text-[80px] font-black leading-none">¡BOOM!</p>
           <p className="mt-4 text-5xl font-bold">Le explotó a {nombreDe(s, s.boom.id)}</p>
