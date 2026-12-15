@@ -4,7 +4,7 @@ import { Pencil, Loader2, MessageCircle, Copy, Check, Shuffle, Trash2, Lock, Ext
 import { ui } from '../marca.jsx'
 import { amigoDeEvento, activarAmigo, actualizarSorteo, sortear, borrarSorteo, sacarDelAmigo, agregarAlAmigo, mensajeError } from '../servicio.js'
 import { fechaLarga, hace } from '../fechas.js'
-import { enlacePersonal, urlWhatsApp, msgSorteoInvitacion, msgSorteoListo, textoStatusSorteo } from '../whatsapp.js'
+import { enlacePersonal, urlWhatsApp, msgSorteoInvitacion, msgSorteoListo, textoStatusSorteo, textoListaSorteo } from '../whatsapp.js'
 
 // Amigo secreto DENTRO del evento: participan sus invitados (se ajusta solo si cambian)
 export default function AmigoSecreto({ ev, invitados = [] }) {
@@ -123,6 +123,7 @@ export default function AmigoSecreto({ ev, invitados = [] }) {
     catch { toast.error('No se pudo copiar') }
   }
   const status = textoStatusSorteo(s, s.participantes)
+  const listaTxt = textoListaSorteo(s, s.participantes, fuera)
 
   return (
     <section className={ui.tarjeta}>
@@ -130,7 +131,7 @@ export default function AmigoSecreto({ ev, invitados = [] }) {
           <div className="min-w-0 flex-1 basis-64">
             <h2 className="flex flex-wrap items-center gap-2 text-lg font-bold"><Gift size={20} className="text-rose-600" />Amigo secreto
               <span className={`${ui.chip} ${sorteado ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}`}>{sorteado ? `Sorteado ${hace(s.sorteado_en)}` : 'Sin sortear'}</span></h2>
-            <p className="mt-1 text-slate-500">{n} participantes (los invitados){s.monto ? ` · ${s.monto}` : ''}{s.fecha_intercambio ? ` · Intercambio: ${fechaLarga(s.fecha_intercambio, { mayus: false })}` : ''}</p>
+            <p className="mt-1 text-slate-500">{n} participantes{fuera.length ? ` de ${invitados.length} invitados` : " (todos los invitados)"}{s.monto ? ` · ${s.monto}` : ''}{s.fecha_intercambio ? ` · Intercambio: ${fechaLarga(s.fecha_intercambio, { mayus: false })}` : ''}</p>
             {s.mensaje && !editando && <p className="mt-2 whitespace-pre-line text-[15px] text-slate-700">{s.mensaje}</p>}
           </div>
           {!editando && <button onClick={() => { setF({ monto: s.monto || '', fecha: s.fecha_intercambio || '', mensaje: s.mensaje || '' }); setEditando(true) }} className={ui.btnMini}><Pencil size={14} />Editar</button>}
@@ -166,8 +167,18 @@ export default function AmigoSecreto({ ev, invitados = [] }) {
 
         <div className="mt-5 flex flex-wrap items-center gap-2">
           <h3 className="flex-1 font-bold">{sorteado ? `${vistos.length} de ${n} ya vieron a quién les tocó` : `Participantes (${n})`}</h3>
-          <button onClick={() => copiar(status, 'status')} className={ui.btnMini}>{copiado === 'status' ? <Check size={14} /> : <Copy size={14} />}Copiar status</button>
-          <a href={`https://wa.me/?text=${encodeURIComponent(status)}`} target="_blank" rel="noreferrer" className={ui.btnMini}><MessageCircle size={14} className="text-[#25D366]" />Enviar al grupo</a>
+          {sorteado && <>
+            <button onClick={() => copiar(status, 'status')} className={ui.btnMini}>{copiado === 'status' ? <Check size={14} /> : <Copy size={14} />}Copiar status</button>
+            <a href={`https://wa.me/?text=${encodeURIComponent(status)}`} target="_blank" rel="noreferrer" className={ui.btnMini}><MessageCircle size={14} className="text-[#25D366]" />Status al grupo</a>
+          </>}
+        </div>
+        <div className="mt-3 rounded-2xl border border-slate-200 p-3">
+          <p className="text-sm font-bold">📋 Lista de participantes</p>
+          <p className="mt-0.5 text-[13px] text-slate-500">Mandala al grupo para confirmar que están todos los que juegan (y que no se coló nadie que no).</p>
+          <div className="mt-2 flex flex-wrap gap-1.5">
+            <a href={`https://wa.me/?text=${encodeURIComponent(listaTxt)}`} target="_blank" rel="noreferrer" className={ui.btnMini}><MessageCircle size={14} className="text-[#25D366]" />Enviar lista al grupo</a>
+            <button onClick={() => copiar(listaTxt, 'lista')} className={ui.btnMini}>{copiado === 'lista' ? <Check size={14} /> : <Copy size={14} />}Copiar lista</button>
+          </div>
         </div>
         {sorteado && <div className="mt-2 h-2 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-teal-600" style={{ width: `${n ? (vistos.length / n) * 100 : 0}%` }} /></div>}
         <ul className="mt-3 divide-y divide-slate-100">

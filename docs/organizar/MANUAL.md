@@ -174,3 +174,7 @@ Si la fecha ya está decidida no hace falta recoger disponibilidad ni votar:
 - **Al crear el plan:** en «¿Cuándo podría ser?» tocá **«Ya tengo la fecha»**, elegí el día y la hora. El plan nace confirmado.
 - **En un plan ya creado:** en la tarjeta **Fecha** aparece **«📅 ¿Ya tenés la fecha?» → Poner la fecha → Confirmar**. Sirve en cualquier momento (disponibilidad, votación abierta o cerrada) y con cualquier día, aunque esté fuera del período o de los días permitidos: el período se ajusta solo.
 - **Cambiarla después:** en «Fecha confirmada» tocá **«Cambiar la fecha»**.
+
+## Amigo secreto: lista de participantes
+
+En **Amigo secreto → 📋 Lista de participantes** tocá **«Enviar lista al grupo»** (o «Copiar lista»). Sale la lista numerada de quiénes juegan, el monto, la fecha del intercambio y quiénes **no** juegan, para que el grupo confirme que no falta nadie antes de sortear.

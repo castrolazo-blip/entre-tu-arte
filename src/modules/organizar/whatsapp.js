@@ -146,6 +146,16 @@ export function msgSorteoListo(nombre, s, url) {
   return `Hola ${primerNombre(nombre)} 🎁 ¡Ya se hizo el sorteo de *${s.titulo}*!${d ? `\n${d}` : ''}\n\nAbrí tu enlace privado y tocá «Descubrir» para ver a quién te tocó. Nadie más lo ve, ni el organizador. 🤫\n${url}` + firma
 }
 
+// Lista de quién juega, para que el grupo confirme que están todos
+export function textoListaSorteo(s, participantes, fuera = []) {
+  const nombres = participantes.map(p => p.nombre).sort((a, b) => a.localeCompare(b))
+  const datos = [s.monto && `💵 ${s.monto}`, s.fecha_intercambio && `📅 Intercambio: ${fechaLarga(s.fecha_intercambio, { mayus: false })}`].filter(Boolean)
+  return `🎁 *${s.titulo}* · ¿quiénes juegan?\n` + (datos.length ? `${datos.join('\n')}\n` : '') +
+    `\n${nombres.map((n, i) => `${i + 1}. ${n}`).join('\n')}\n\n*${nombres.length} participantes*` +
+    (fuera.length ? `\n🚫 No juegan: ${fuera.map(i => i.nombre).join(", ")}` : '') +
+    `\n\n¿Falta alguien o alguien no va a jugar? Avisame ${s.estado === 'sorteado' ? 'para ajustarlo.' : 'antes del sorteo.'}` + firma
+}
+
 export function textoStatusSorteo(s, participantes) {
   if (s.estado !== 'sorteado') return `🎁 *${s.titulo}*: ${participantes.length} participantes, el sorteo todavía no se ha hecho.`
   const si = participantes.filter(p => p.visto_en), no = participantes.filter(p => !p.visto_en)
