@@ -3,6 +3,7 @@ import imgMarca from './img/marca.webp'
 import imgImpostor from './img/impostor.webp'
 import imgRapido from './img/rapido.webp'
 import imgStop from './img/stop.webp'
+import imgPapa from './img/papa.webp'
 
 // Los juegos disponibles, con su imagen y una explicación corta para los invitados.
 export const CATALOGO = [
@@ -30,6 +31,11 @@ export const CATALOGO = [
     id: 'stop', emoji: '✍️', titulo: 'Bachillerato Stop', subtitulo: 'Una letra, muchas categorías', img: imgStop,
     descripcion: 'Sale una letra al azar y tenés que escribir una palabra en cada categoría: nombre, apellido, cosa, país, fruta, animal y más. Si nadie más escribió tu palabra vale 10; si se repite, 5.',
     pasos: ['Aparece la letra y la primera categoría: escribí y tocá «Siguiente», o «Paso» si no sabés.', 'Si llenás todo antes del tiempo, tocá «¡Bachillerato Stop!»: los demás tienen 5 segundos.', 'Al final se revisa categoría por categoría y se suman los puntos.'],
+  },
+  {
+    id: 'papa', emoji: '🥔', titulo: 'Papa caliente', subtitulo: 'Que no te explote a vos', img: imgPapa,
+    descripcion: 'La papa salta de teléfono en teléfono. Para pasarla tenés que decir algo de la categoría, rápido: tiene una mecha secreta y al que le explota pierde una vida (y quizá le toca un reto).',
+    pasos: ['Si te llega la papa, decí en voz alta algo de la categoría (una fruta, un país…).', 'Tocá el nombre de a quién se la pasás. No se la podés devolver a quien te la dio.', 'Al que le explota pierde una vida. El último que queda en pie gana.'],
   },
 ]
 

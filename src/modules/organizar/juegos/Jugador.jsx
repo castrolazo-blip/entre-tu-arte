@@ -8,6 +8,7 @@ import PartidaMarca from './JuegoMarca.jsx'
 import PartidaImpostor from './JuegoImpostor.jsx'
 import PartidaRapido from './JuegoRapido.jsx'
 import PartidaStop from './JuegoStop.jsx'
+import PartidaPapa from './JuegoPapa.jsx'
 import { categoriaImpostor } from './impostor.js'
 import { categoriaRapido } from './rapido.js'
 import { categoria } from './marcas.js'
@@ -59,7 +60,7 @@ export default function Jugador({ ev }) {
 
   if (!yo) return <p className="rounded-2xl border border-slate-200 p-5 text-center text-slate-500">No encontramos tu lugar en este evento.</p>
   const accion = (tipo, datos = {}) => canal.enviar('accion', { tipo, de: yo.id, ...datos })
-  const Vista = { marca: PartidaMarca, impostor: PartidaImpostor, rapido: PartidaRapido, stop: PartidaStop }[s?.juego]
+  const Vista = { marca: PartidaMarca, impostor: PartidaImpostor, rapido: PartidaRapido, stop: PartidaStop, papa: PartidaPapa }[s?.juego]
   if (Vista && s.fase !== 'config') {
     return (
       <>
@@ -91,6 +92,7 @@ export default function Jugador({ ev }) {
 
 // Pantalla de espera de cada juego
 const INFO = {
+  papa: { emoji: '🥔', titulo: 'Papa caliente', reglas: s => `La papa va a caer en algún teléfono. Si te llega, decí en voz alta algo de la categoría y tocá a quién se la pasás (no se la podés devolver a quien te la dio). Si te tardás ${8} s, se va sola. Tiene una mecha secreta: al que le explota pierde una vida${s.retos ? ' y le toca un reto' : ''}. Cada quien tiene ${s.vidasIni}; el último en pie gana.` },
   stop: { emoji: '✍️', titulo: 'Bachillerato Stop', reglas: s => `Va a salir una letra y tenés ${s.seg} s para escribir una palabra en cada categoría (${s.cats.join(', ').toLowerCase()}). Si no sabés, tocá «Paso». Si llenás todo, tocá «¡Bachillerato Stop!» y los demás tienen 5 s. Palabra única 10 puntos, repetida 5.` },
   bingo: { emoji: '🎱', titulo: 'Bingo «El que se duerme pierde»' },
   marca: { emoji: '🏷️', titulo: 'Adivina la marca', reglas: s => `Vas a tener una marca secreta (${categoria(s.categoria).nombre.toLowerCase()}): todos la ven menos vos. En tu turno (${s.turnoSeg} s) preguntá cosas de sí o no. Después de ${s.pistaDesde} rondas podés pedir una pista.` },
