@@ -182,7 +182,7 @@ export function TvPapa({ s }) {
           <p className="mt-4 text-5xl font-bold">Le explotó a {nombreDe(s, s.boom.id)}</p>
           {s.boom.reto && <p className="mx-auto mt-8 max-w-3xl rounded-3xl bg-white/10 p-6 text-4xl font-bold">🎭 {s.boom.reto}</p>}
         </> : <>
-          <p className="mt-4 animate-bounce text-[160px] leading-none">🥔</p>
+          <p className="mt-14 animate-bounce text-[160px] leading-none">🥔</p>
           <p className="mt-2 text-[72px] font-black leading-none tracking-[-0.03em]">{nombreDe(s, s.tiene)}</p>
           <p className="mt-8 text-3xl font-bold uppercase tracking-[0.14em] text-slate-500">Decí…</p>
           <p className="text-[64px] font-black leading-tight text-[color:var(--sno-acento-2)]">{s.categoria}</p>

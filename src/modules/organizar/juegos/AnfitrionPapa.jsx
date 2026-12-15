@@ -125,7 +125,10 @@ export default function AnfitrionPapa({ ev, invitados }) {
 
   function empezar() {
     const x = g.current
+    // Si el organizador jugó antes y ahora no, sale de la lista
+    if (x.hostId && x.hostId !== x.yo) delete x.jugadores[x.hostId]
     if (x.yo) x.jugadores[x.yo] = { nombre: primerNombre(invitados.find(i => i.persona_id === x.yo)?.nombre) }
+    x.hostId = x.yo || null
     const ids = Object.keys(x.jugadores)
     if (ids.length < 2) return
     limpiar()
