@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import { Play, Square, RotateCcw, Users, Volume2, VolumeX, Shuffle } from 'lucide-react'
+import { Play, Square, RotateCcw, Users, Volume2, VolumeX, Shuffle, Trophy } from 'lucide-react'
 import { ui } from '../marca.jsx'
 import { CATEGORIAS_PAPA, RETOS_PAPA, MECHAS, PASO_MAX_SEG } from './papa.js'
 import { barajar, semillaMarca } from './marcas.js'
@@ -11,7 +11,6 @@ import PartidaPapa from './JuegoPapa.jsx'
 import { ModoTv, Opciones, EnVivo, PreguntaTv, TambienJuego, ModoPrueba } from './Anfitrion.jsx'
 import { useRegistrarPartida } from './registro.js'
 
-const PAUSA_BOOM = 7000
 const INICIAL = { juego: 'papa', fase: 'config', modo: 'pelota', elegidos: null, vidasIni: 3, mecha: 'normal', retos: true, tv: false, vozAqui: true, yo: '', jugadores: {} }
 
 const vivos = g => Object.keys(g.vidas || {}).filter(id => g.vidas[id] > 0)
@@ -50,7 +49,7 @@ export default function AnfitrionPapa({ ev, invitados }) {
       reloj('mecha', x.explota - Date.now(), () => explotar(r))
       if (!conPelota(x)) armarTurno()
     }
-    if (x.fase === 'boom') { const r = x.ronda; reloj('fase', x.boom.t + PAUSA_BOOM - Date.now(), () => siguienteRonda(r)) }
+    // Después del ¡BOOM! se espera al organizador: así da tiempo al reto
   }
   function armarTurno() {
     const x = g.current
@@ -253,6 +252,10 @@ export default function AnfitrionPapa({ ev, invitados }) {
             {conPelota(s) && s.fase === 'jugando' && <button onClick={otraCategoria} className={ui.btnMini}><Shuffle size={14} />Otra categoría</button>}
             {s.fase !== 'fin' && <button onClick={terminar} className={ui.btnMini}><Square size={13} />Terminar</button>}
           </div>
+          {s.fase === 'boom' && (vivos(s).length > 1
+            ? <button onClick={() => siguienteRonda(s.ronda)} className={`${ui.btn} h-14 w-full text-base`}><Play size={19} />Iniciar la siguiente ronda</button>
+            : <button onClick={() => siguienteRonda(s.ronda)} className={`${ui.btn} h-14 w-full text-base`}><Trophy size={19} />Ver al ganador</button>)}
+          {s.fase === 'boom' && <p className="-mt-2 text-center text-[13px] text-slate-500">{s.boom?.reto ? 'Cuando cumpla el reto, tocá el botón.' : 'Cuando estén listos, tocá el botón.'}</p>}
           {s.fase === 'fin' && <button onClick={() => cambiar(x => { x.fase = 'config'; x.banner = null })} className={`${ui.btn} w-full`}><RotateCcw size={17} />Jugar otra vez</button>}
           <PartidaPapa s={publico(s)} yoId={conPelota(s) ? null : s.yo || null} accion={(tipo, d) => tipo === 'pasar' && s.yo && pasar(s.yo, d.a)}
             sonar={s.vozAqui !== false} onQuien={marcarQuien} />
