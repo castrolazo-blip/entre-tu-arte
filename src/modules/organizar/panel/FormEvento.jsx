@@ -3,10 +3,10 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import toast from 'react-hot-toast'
 import { ArrowLeft, Loader2, Search, UserPlus, Check } from 'lucide-react'
 import { ui } from '../marca.jsx'
-import { listarPersonas, guardarPersona, guardarEvento, invitadosDe, mensajeError } from '../servicio.js'
+import { listarPersonas, guardarPersona, guardarEvento, invitadosDe, actualizarEvento, mensajeError } from '../servicio.js'
 import ImportarContactos from './ImportarContactos.jsx'
 import { supabase } from '../../../lib/supabase.js'
-import { hoyTexto, sumarDias, fechasEvento, hhmm } from '../fechas.js'
+import { hoyTexto, sumarDias, fechasEvento, hhmm, diaSemana } from '../fechas.js'
 
 const SEMANA = [[1, 'L'], [2, 'M'], [3, 'M'], [4, 'J'], [5, 'V'], [6, 'S'], [0, 'D']]
 const NOMBRES = { 0: 'domingo', 1: 'lunes', 2: 'martes', 3: 'miércoles', 4: 'jueves', 5: 'viernes', 6: 'sábado' }
@@ -25,6 +25,8 @@ export default function FormEvento() {
   const [guardando, setGuardando] = useState(false)
   const [buscar, setBuscar] = useState('')
   const [nueva, setNueva] = useState({ nombre: '', telefono: '' })
+  const [fija, setFija] = useState('')   // fecha ya decidida (solo al crear): el plan nace confirmado
+  const [modoFija, setModoFija] = useState(false)
 
   useEffect(() => {
     (async () => {
@@ -63,22 +65,24 @@ export default function FormEvento() {
   async function onSubmit(e) {
     e.preventDefault()
     if (f.titulo.trim().length < 2) { toast.error('Ponele nombre al evento'); return }
-    if (f.hasta < f.desde) { toast.error('La fecha final debe ser después de la inicial'); return }
-    if (!f.dias.length) { toast.error('Elegí al menos un día de la semana'); return }
+    if (modoFija && !fija) { toast.error('Elegí la fecha del plan'); return }
+    if (!modoFija && f.hasta < f.desde) { toast.error('La fecha final debe ser después de la inicial'); return }
+    if (!modoFija && !f.dias.length) { toast.error('Elegí al menos un día de la semana'); return }
     if (f.hora_fin && f.hora_fin <= f.hora_inicio) { toast.error('La hora final debe ser después de la inicial'); return }
-    if (!posibles.length) { toast.error('No hay ninguna fecha posible con ese período y esos días'); return }
+    if (!modoFija && !posibles.length) { toast.error('No hay ninguna fecha posible con ese período y esos días'); return }
     if (!invitados.length) { toast.error('Elegí al menos un invitado'); return }
     if (id && estado !== 'disponibilidad' && !window.confirm('El evento ya pasó a votación. Si cambiás el período o los días, revisá las opciones. ¿Guardar?')) return
     setGuardando(true)
     try {
       const datos = {
         titulo: f.titulo.trim(), descripcion: f.descripcion.trim() || null, lugar: f.lugar.trim() || null,
-        desde: f.desde, hasta: f.hasta, dias: [...f.dias].sort(), hora_inicio: f.hora_inicio, hora_fin: f.hora_fin || null,
-        fecha_limite: f.fecha_limite || null,
+        ...(modoFija ? { desde: fija, hasta: fija, dias: [diaSemana(fija)] } : { desde: f.desde, hasta: f.hasta, dias: [...f.dias].sort() }), hora_inicio: f.hora_inicio, hora_fin: f.hora_fin || null,
+        fecha_limite: modoFija ? null : f.fecha_limite || null,
       }
       if (!id) datos.fotos_max = 10   // álbum abierto por defecto en los eventos nuevos
       const ev = await guardarEvento(datos, invitados, id)
-      toast.success(id ? 'Evento actualizado' : 'Evento creado. Ahora enviá los enlaces por WhatsApp.')
+      if (modoFija) await actualizarEvento(ev.id, { estado: 'confirmado', fecha_elegida: fija })
+      toast.success(id ? 'Evento actualizado' : modoFija ? 'Plan creado con la fecha confirmada. Avisale al grupo por WhatsApp.' : 'Evento creado. Ahora enviá los enlaces por WhatsApp.')
       navigate(`/organizar/panel/evento/${ev.id}`, { replace: true })
     } catch (err) { toast.error(mensajeError(err, 'No se pudo guardar el evento')) }
     finally { setGuardando(false) }
@@ -104,7 +108,19 @@ export default function FormEvento() {
       </section>
 
       <section className={ui.tarjeta}>
-        <h2 className="font-bold">¿Cuándo podría ser?</h2>
+        <h2 className="font-bold">{modoFija ? '¿Cuándo es?' : '¿Cuándo podría ser?'}</h2>
+        {!id && (
+          <div className="mt-3 grid grid-cols-2 gap-1 rounded-2xl bg-slate-100 p-1">
+            {[[false, 'Que me digan cuándo pueden'], [true, 'Ya tengo la fecha']].map(([v, t]) => (
+              <button type="button" key={t} onClick={() => setModoFija(v)}
+                className={`min-h-11 rounded-xl px-2 py-2 text-[13px] font-bold transition ${modoFija === v ? 'bg-teal-700 text-white' : 'text-slate-500'}`}>{t}</button>
+            ))}
+          </div>
+        )}
+        {modoFija ? <>
+          <label className={`${ui.etiqueta} mt-4`}>Fecha del plan<input type="date" min={hoyTexto()} value={fija} onChange={e => setFija(e.target.value)} className={`${ui.campo} mt-1.5`} /></label>
+          <p className="mt-2 text-sm text-slate-500">El plan queda confirmado de una vez: nadie tiene que responder disponibilidad ni votar.</p>
+        </> : <>
         <div className="mt-3 grid grid-cols-2 gap-3">
           <label className={ui.etiqueta}>Desde<input type="date" value={f.desde} onChange={e => cambiar('desde', e.target.value)} className={`${ui.campo} mt-1.5`} /></label>
           <label className={ui.etiqueta}>Hasta<input type="date" min={f.desde} value={f.hasta} onChange={e => cambiar('hasta', e.target.value)} className={`${ui.campo} mt-1.5`} /></label>
@@ -117,14 +133,17 @@ export default function FormEvento() {
               className={`h-11 flex-1 rounded-xl text-sm font-bold transition ${on ? 'bg-teal-700 text-white' : 'bg-slate-100 text-slate-500'}`}>{t}</button>
           })}
         </div>
+        </>}
         <div className="mt-4 grid grid-cols-2 gap-3">
           <label className={ui.etiqueta}>Hora de inicio<input type="time" required value={f.hora_inicio} onChange={e => cambiar('hora_inicio', e.target.value)} className={`${ui.campo} mt-1.5`} /></label>
           <label className={ui.etiqueta}>Hora final <span className="font-normal text-slate-400">(vacío = en adelante)</span><input type="time" value={f.hora_fin} onChange={e => cambiar('hora_fin', e.target.value)} className={`${ui.campo} mt-1.5`} /></label>
         </div>
+        {!modoFija && <>
         <label className={`${ui.etiqueta} mt-4`}>Fecha límite para responder <span className="font-normal text-slate-400">(opcional)</span>
           <input type="date" value={f.fecha_limite} max={f.hasta} onChange={e => cambiar('fecha_limite', e.target.value)} className={`${ui.campo} mt-1.5`} />
         </label>
         <p className="mt-3 rounded-2xl bg-teal-50 p-3 text-sm font-semibold text-teal-900">{posibles.length} {posibles.length === 1 ? 'fecha posible' : 'fechas posibles'} para elegir.</p>
+        </>}
       </section>
 
       <section className={ui.tarjeta}>
