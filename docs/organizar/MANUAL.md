@@ -41,6 +41,8 @@ La lista de deseos es general de cada persona (`sno_personas.deseo`): se escribe
 Las asignaciones (`sno_sorteo_asignaciones`) no tienen reglas de lectura: ni el panel las muestra; solo dice
 quién ya vio la suya. Base de datos: `supabase/migrations/20261113000000_amigo_secreto.sql`.
 
+- **Lista de deseos por evento:** cada amigo secreto tiene su propia lista (se guarda en `sno_sorteo_participantes.deseo`). La que escribís en «Fiesta Familia Castro» no aparece en «Santa Rosa Fit». Quien te regala ve la lista de ese evento. Al instalar el cambio, la lista general que ya existía se copió a cada sorteo de la persona para no perderla. Migración `20261220000000_deseo_por_sorteo.sql`.
+
 ## Quién lleva qué (encargados, dentro de cada evento)
 En el detalle del evento: lista de encargos (sugeridos: comida, pastel, carne, arroz, hielo, vino, cerveza,
 mesas, casa, limpieza… o los propios), cada uno con «1 persona», «varias: hasta N» o «varias: sin límite» y un detalle opcional. Los invitados se apuntan con

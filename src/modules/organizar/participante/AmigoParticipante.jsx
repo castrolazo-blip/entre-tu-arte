@@ -7,7 +7,7 @@ import ListaDeseos from './ListaDeseos.jsx'
 import { fechaLarga } from '../fechas.js'
 
 // Amigo secreto dentro del evento: descubrir a quién le tocó y la lista de deseos
-export default function AmigoParticipante({ s, token, deseo, recargar }) {
+export default function AmigoParticipante({ s, token, evento, recargar }) {
   const [amigo, setAmigo] = useState(null)
   const [mostrar, setMostrar] = useState(true)
   const [cargando, setCargando] = useState(false)
@@ -61,7 +61,7 @@ export default function AmigoParticipante({ s, token, deseo, recargar }) {
         )}
       </div>
 
-      <ListaDeseos token={token} deseo={deseo} recargar={recargar} />
+      <ListaDeseos token={token} sorteo={s.id} evento={evento} deseo={s.deseo} recargar={recargar} />
     </div>
   )
 }

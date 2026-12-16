@@ -7,7 +7,6 @@ import { agenda, mensajeError } from '../servicio.js'
 import { periodo, diasTexto, horario, fechaLarga } from '../fechas.js'
 import EventoParticipante from './EventoParticipante.jsx'
 import MiCalendario from './MiCalendario.jsx'
-import ListaDeseos from './ListaDeseos.jsx'
 import { esRifa } from '../rifas.js'
 import AccesoDirecto from '../AccesoDirecto.jsx'
 
@@ -65,7 +64,6 @@ export default function Participante() {
   if (datos.estado !== 'ok') return <Aviso titulo="Este enlace ya no es válido" texto="Puede que el organizador lo haya cambiado. Pedile tu enlace nuevo por WhatsApp." />
 
   const evento = eventoId && datos.eventos.find(e => e.id === eventoId)
-  const hayAmigo = datos.eventos.some(e => e.amigo)
 
   return (
     <div className={ui.fondo}>
@@ -89,7 +87,7 @@ export default function Participante() {
           </div>
         ) : evento ? (
           <div className={seccion ? 'pt-5' : ''}>
-            <EventoParticipante ev={evento} token={token} bloqueos={datos.bloqueos} hoy={datos.hoy} deseo={datos.deseo} otros={datos.eventos}
+            <EventoParticipante ev={evento} token={token} bloqueos={datos.bloqueos} hoy={datos.hoy} otros={datos.eventos}
               onBloqueos={cambiarBloqueos} recargar={recargar} volver={() => ir({ e: null, p: null })}
               seccion={seccion} abrir={p => ir({ p })} misPlanes={datos.eventos.length} irCalendario={() => ir({ e: null, p: null, v: 'calendario' })} />
           </div>
@@ -110,7 +108,6 @@ export default function Participante() {
               ? <MiCalendario token={token} bloqueos={datos.bloqueos} eventos={datos.eventos} hoy={datos.hoy} onBloqueos={cambiarBloqueos} />
               : <>
                   <ListaEventos eventos={datos.eventos} abrir={id => ir({ e: id, p: null })} />
-                  {hayAmigo && <div className="mt-4"><ListaDeseos token={token} deseo={datos.deseo} recargar={recargar} /></div>}
                 </>}
           </>
         )}

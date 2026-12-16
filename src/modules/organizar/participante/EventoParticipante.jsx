@@ -27,7 +27,7 @@ const fechaHero = f => { const d = new Date(`${f}T12:00:00`); return `${DIAS_COR
 
 // Vista del evento para el invitado: foto grande, datos clave y «Organizar el plan» en tarjetas.
 // Cada tarjeta abre su sección (seccion = fecha | comida | lleva | cuenta | rifa | amigo).
-export default function EventoParticipante({ ev, token, bloqueos, hoy, deseo, otros = [], onBloqueos, recargar, volver, seccion, abrir, irCalendario, misPlanes = 1 }) {
+export default function EventoParticipante({ ev, token, bloqueos, hoy, otros = [], onBloqueos, recargar, volver, seccion, abrir, irCalendario, misPlanes = 1 }) {
   const t = tarjetas(ev, bloqueos)
   const [camara, setCamara] = useState(false)
   const quedanFotos = ev.fotos_max ? Math.max(0, ev.fotos_max - (ev.fotos || []).filter(f => f.mia).length) : 0
@@ -50,7 +50,7 @@ export default function EventoParticipante({ ev, token, bloqueos, hoy, deseo, ot
         {seccion === 'rifa' && <RifasParticipante ev={ev} />}
         {seccion === 'album' && ev.fotos_max && <AlbumParticipante ev={ev} token={token} recargar={recargar} />}
         {seccion === 'juegos' && <><Jugador ev={ev} /><div className="mt-4"><ResumenMio ev={ev} token={token} /></div></>}
-        {seccion === 'amigo' && ev.amigo && <AmigoParticipante s={ev.amigo} token={token} deseo={deseo} recargar={recargar} />}
+        {seccion === 'amigo' && ev.amigo && <AmigoParticipante s={ev.amigo} token={token} evento={ev.titulo} recargar={recargar} />}
       </div>
     )
   }
