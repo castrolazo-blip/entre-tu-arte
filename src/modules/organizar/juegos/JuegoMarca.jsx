@@ -48,6 +48,7 @@ export function TarjetaPista({ s, yoId, grande = false }) {
 // accion(tipo, datos): 'adivino' {id} · 'pista' · 'pasar'
 export default function PartidaMarca({ s, yoId, accion }) {
   const [abierto, setAbierto] = useState(null)
+  const enviarAdivino = useAdivinoSeguro(s, accion)
   const seg = useRestante(s)
   const miTurno = s.fase === 'jugando' && s.turno?.id === yoId
   const pistaLista = miTurno && s.ronda > s.pistaDesde && s.pistas?.[yoId] !== s.ronda
@@ -130,9 +131,35 @@ export default function PartidaMarca({ s, yoId, accion }) {
         </div>
       </section>
 
-      {abierto && <VerMarca s={s} id={abierto} cerrar={() => setAbierto(null)} adivino={() => { accion('adivino', { id: abierto }); setAbierto(null) }} />}
+      {abierto && <VerMarca s={s} id={abierto} cerrar={() => setAbierto(null)} adivino={() => { enviarAdivino(abierto); setAbierto(null) }} />}
     </div>
   )
+}
+
+// «¡Adivinó!» tiene que llegar sí o sí: se reenvía hasta que el anfitrión lo anota (si no, avisa)
+function useAdivinoSeguro(s, accion) {
+  const [pendiente, setPendiente] = useState(null)
+  const ya = pendiente && s.adivinaron.some(a => a.id === pendiente.id)
+  useEffect(() => {
+    if (!pendiente) return
+    if (ya) { setPendiente(null); return }
+    if (s.fase !== 'jugando') { setPendiente(null); return }
+    const t = setTimeout(() => {
+      if (pendiente.intento >= 4) {
+        toast.error(`No se pudo anotar que ${nombreDe(s, pendiente.id)} adivinó. Revisá que la pantalla del anfitrión siga abierta y volvé a intentarlo.`, { duration: 6000 })
+        setPendiente(null)
+        return
+      }
+      accion('adivino', { id: pendiente.id })
+      setPendiente(p => p && { ...p, intento: p.intento + 1 })
+    }, 1500)
+    return () => clearTimeout(t)
+  }, [pendiente, ya, s.fase]) // eslint-disable-line react-hooks/exhaustive-deps
+  return id => {
+    accion('adivino', { id })
+    setPendiente({ id, intento: 0 })
+    toast(`Anotando que ${nombreDe(s, id)} adivinó…`, { id: 'sno-adivino', duration: 1500 })
+  }
 }
 
 // Con bots no hay quien te diga «¡adivinaste!»: escribís tu respuesta y la app la revisa
@@ -151,18 +178,25 @@ function Responder({ enviar }) {
 function VerMarca({ s, id, cerrar, adivino }) {
   const [seguro, setSeguro] = useState(false)
   const yaAdivino = s.adivinaron.some(a => a.id === id)
-  const puede = s.fase === 'jugando' && s.turno?.id === id && !yaAdivino
-  useEffect(() => { if (!seguro) return; const t = setTimeout(() => setSeguro(false), 3000); return () => clearTimeout(t) }, [seguro])
+  const puede = s.fase === 'jugando' && !yaAdivino && (s.turno?.id === id || s.tarde === id)
   return (
     <div className="fixed inset-0 z-40 flex flex-col items-center justify-center bg-[#0e0e0e]/95 p-6 text-center backdrop-blur" onClick={cerrar}>
       <div className="w-full max-w-sm" onClick={e => e.stopPropagation()}>
         <p className="text-[15px] font-bold uppercase tracking-[0.18em] text-slate-400">La marca de {nombreDe(s, id)}</p>
         <p className="mt-4 break-words text-[52px] font-black leading-[0.95] tracking-[-0.03em] text-[color:var(--sno-acento-2)]">{revelar(s.marcas[id])}</p>
-        {puede && (
-          <button onClick={() => (seguro ? adivino() : setSeguro(true))}
-            className={`mt-10 h-16 w-full rounded-2xl text-[20px] font-black ${seguro ? 'bg-emerald-500 text-[#05210f]' : 'bg-[color:var(--sno-acento)] text-[#160a05]'}`}>
-            {seguro ? 'Tocá otra vez para confirmar' : `✅ ¡${nombreDe(s, id)} adivinó!`}
+        {puede && !seguro && (
+          <button onClick={() => setSeguro(true)} className="mt-10 h-16 w-full rounded-2xl bg-[color:var(--sno-acento)] text-[20px] font-black text-[#160a05]">
+            ✅ ¡{nombreDe(s, id)} adivinó!
           </button>
+        )}
+        {puede && seguro && (
+          <div className="mt-10 rounded-2xl border border-white/20 p-4">
+            <p className="text-[17px] font-bold text-white">¿Seguro que {nombreDe(s, id)} dijo «{revelar(s.marcas[id])}»?</p>
+            <div className="mt-3 grid grid-cols-2 gap-2">
+              <button onClick={() => setSeguro(false)} className="h-14 rounded-2xl border border-white/25 font-bold text-white">No</button>
+              <button onClick={adivino} className="h-14 rounded-2xl bg-emerald-500 text-[18px] font-black text-[#05210f]">Sí, adivinó</button>
+            </div>
+          </div>
         )}
         <button onClick={cerrar} className="mx-auto mt-5 flex items-center gap-1.5 rounded-full border border-white/25 px-5 py-2.5 font-bold text-white"><X size={16} />Cerrar</button>
       </div>
