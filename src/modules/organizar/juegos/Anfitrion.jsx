@@ -4,7 +4,7 @@ import { Play, Pause, Tv, Copy, Check, RotateCcw, Square, Volume2, VolumeX, User
 import { ui } from '../marca.jsx'
 import { MODOS, modo, carton, completo, bolsaNueva, semillaNueva, FRASES_DORMIDO, FRASES_FALSO, fraseAlAzar, letra } from './bingo.js'
 import { useCanalJuego, hablar, textoBola } from './canal.js'
-import { Bola, Tablero, MiniFigura, Cartel } from './piezas.jsx'
+import { Bola, Tablero, MiniFigura, Cartel, ElegirVoz } from './piezas.jsx'
 import { PartidaBingo, Comentario } from './Jugador.jsx'
 import { NOMBRES_BOT, esBot, idBot, azar, entre } from './bots.js'
 import { useRegistrarPartida } from './registro.js'
@@ -328,6 +328,7 @@ function Configurar({ s, cambiar, empezar, jugadores, urlTv, invitados }) {
         <Opciones titulo="Personalidad del cantor (comenta cada 3 a 5 bolitas)" valor={s.cantor || 'educadito'} opciones={PERSONALIDADES.map(p => [p.id, `${p.emoji} ${p.nombre}`])} cambiar={fijar('cantor')} />
         <p className="-mt-3 text-[12px] text-slate-500">{PERSONALIDADES.find(p => p.id === (s.cantor || 'educadito'))?.texto} Usa los nombres de los jugadores: a quién le falta poco, quién va de último, quién se olvida de marcar…</p>
         <Opciones titulo="Voz del cantor" valor={s.voz} opciones={[['mujer', 'Femenina'], ['hombre', 'Masculina'], ['no', 'Sin voz']]} cambiar={fijar('voz')} />
+        {s.voz !== 'no' && <ElegirVoz tipo={s.voz} />}
         <Opciones titulo="Regla «el que se duerme pierde»: tiempo para cantar ¡BINGO!" valor={s.ventanaSeg} opciones={[[3, '3 s'], [5, '5 s'], [10, '10 s']]} cambiar={fijar('ventanaSeg')} />
         <Opciones titulo="Castigo por bingo falso (dos rondas sin marcar)" valor={s.castigo} opciones={[[true, 'Activado'], [false, 'Sin castigo']]} cambiar={fijar('castigo')} />
       </section>

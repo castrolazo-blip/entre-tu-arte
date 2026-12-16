@@ -5,7 +5,7 @@ import { ui, Marca, useTituloApp } from '../marca.jsx'
 import { modo, letra } from './bingo.js'
 import { hablar, textoBola } from './canal.js'
 import { useEstadoJuego, Comentario } from './Jugador.jsx'
-import { Bola, Tablero, MiniFigura, Cartel } from './piezas.jsx'
+import { Bola, Tablero, MiniFigura, Cartel, ElegirVoz } from './piezas.jsx'
 import { useRestante, nombreDe, Reloj, TarjetaPista, Podio } from './JuegoMarca.jsx'
 import { categoria, revelar } from './marcas.js'
 import { TvImpostor } from './JuegoImpostor.jsx'
@@ -98,6 +98,7 @@ export default function Tv() {
         </div>
       </header>
 
+      {sonido && (!s || s.fase === 'config') && <div className="mx-auto mt-4 w-full max-w-xl"><ElegirVoz tipo={s?.voz === 'hombre' ? 'hombre' : 'mujer'} compacto /></div>}
       {!eventoId ? <p className="m-auto text-xl text-slate-500">Falta el evento en el enlace.</p>
         : s?.juego === 'marca' ? <TvMarca s={s} />
         : s?.juego === 'impostor' ? <TvImpostor s={s} />
