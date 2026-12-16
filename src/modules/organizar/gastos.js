@@ -5,16 +5,42 @@ export const dinero = c => `$${(Math.abs(c) / 100).toFixed(2)}`
 export const conSigno = c => `${c > 0 ? '+' : c < 0 ? '−' : ''}${dinero(c)}`
 
 // personas: [{ id, nombre, paga, pagado (en dólares) }]
-// → { total, cuota, pagan, saldos: { id: centavos (+ le deben / − debe) }, transferencias: [{ de, a, monto }] }
-export function calcularReparto(personas) {
+// items (opcional): [{ id, nombre, gasto (dólares, total de esa cosa), exentos: [ids que no la pagan] }]
+//   Cada cosa se divide entre los que entran en el reparto, menos los que no la pagan.
+//   Sin items, todo el total se divide parejo (como antes).
+// → { total, cuota, parejo, pagan, saldos: { id: centavos (+ le deben / − debe) }, debe: { id: centavos },
+//     detalle: { id: [{ id, nombre, parte, exento }] }, excluidos: [{ nombre, personas }], transferencias, personas }
+export function calcularReparto(personas, items = null) {
   const lista = personas.map(p => ({ ...p, c: aCentavos(p.pagado) }))
   const total = lista.reduce((s, p) => s + p.c, 0)
   const pagan = lista.filter(p => p.paga).sort((a, b) => a.nombre.localeCompare(b.nombre))
   const saldos = Object.fromEntries(lista.map(p => [p.id, p.c]))
-  if (!pagan.length || !total) return { total, cuota: 0, pagan: pagan.length, saldos, transferencias: [], personas: lista }
-  const base = Math.floor(total / pagan.length)
-  let resto = total - base * pagan.length          // los centavos que sobran los absorben los primeros
-  for (const p of pagan) { saldos[p.id] -= base + (resto > 0 ? 1 : 0); resto-- }
+  const debe = Object.fromEntries(lista.map(p => [p.id, 0]))
+  const detalle = Object.fromEntries(lista.map(p => [p.id, []]))
+  const excluidos = []
+  const base0 = { total, cuota: 0, parejo: true, pagan: pagan.length, saldos, debe, detalle, excluidos, transferencias: [], personas: lista }
+  if (!pagan.length || !total) return base0
+
+  // Cada cosa con su monto; lo que no esté en ninguna cosa se divide parejo como «Otros gastos»
+  const partes = (items || []).map(i => ({ id: i.id, nombre: i.nombre, c: aCentavos(i.gasto), ex: new Set(i.exentos || []) }))
+  const resto = total - partes.reduce((s, i) => s + i.c, 0)
+  if (resto > 0) partes.push({ id: 'otros', nombre: items ? 'Otros gastos' : 'Total', c: resto, ex: new Set() })
+  for (const it of partes) {
+    let entre = pagan.filter(p => !it.ex.has(p.id))
+    if (!entre.length) entre = pagan                 // si sacaron a todos, lo pagan todos
+    const fuera = pagan.filter(p => !entre.includes(p))
+    if (fuera.length && it.c > 0) excluidos.push({ nombre: it.nombre, personas: fuera.map(p => p.nombre) })
+    const base = Math.floor(it.c / entre.length)
+    let sobra = it.c - base * entre.length           // los centavos que sobran los absorben los primeros
+    for (const p of entre) {
+      const v = base + (sobra > 0 ? 1 : 0); sobra--
+      saldos[p.id] -= v; debe[p.id] += v
+      detalle[p.id].push({ id: it.id, nombre: it.nombre, parte: v, exento: false })
+    }
+    for (const p of fuera) detalle[p.id].push({ id: it.id, nombre: it.nombre, parte: 0, exento: true })
+  }
+  const montos = pagan.map(p => debe[p.id])
+  const parejo = Math.max(...montos) - Math.min(...montos) <= partes.length
 
   // Menos pagos posibles: el que más debe le paga al que más le deben
   const deben = lista.filter(p => saldos[p.id] < 0).map(p => ({ p, v: -saldos[p.id] })).sort((a, b) => b.v - a.v)
@@ -28,5 +54,12 @@ export function calcularReparto(personas) {
     if (!deben[i].v) i++
     if (!cobran[j].v) j++
   }
-  return { total, cuota: Math.round(total / pagan.length), pagan: pagan.length, saldos, transferencias, personas: lista }
+  return { ...base0, cuota: Math.round(total / pagan.length), parejo, transferencias }
 }
+
+// Las cosas de un evento listas para calcularReparto.
+// Panel: responsables = [ids] y gastos = { id: monto } · Invitado: responsables = [{ gasto }]
+export const itemsCuenta = encargos => encargos.map(i => ({
+  id: i.id, nombre: i.nombre, exentos: i.exentos || [],
+  gasto: (i.responsables || []).reduce((s, r) => s + Number((typeof r === 'object' ? r.gasto : i.gastos?.[r]) || 0), 0),
+}))

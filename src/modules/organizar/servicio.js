@@ -187,12 +187,13 @@ export const soltarEncargo = (token, encargo) => rpc('sno_soltar_encargo', { p_t
 
 export async function encargosDe(eventoId) {
   const { data, error } = await supabase.from('sno_encargos')
-    .select('*, sno_encargo_responsables(persona_id, created_at, gasto)').eq('evento_id', eventoId)
+    .select('*, sno_encargo_responsables(persona_id, created_at, gasto), sno_encargo_exentos(persona_id)').eq('evento_id', eventoId)
     .order('orden').order('created_at')
   if (error) throw error
   return data.map(e => {
     const rs = [...(e.sno_encargo_responsables || [])].sort((a, b) => String(a.created_at).localeCompare(String(b.created_at)))
-    return { ...e, responsables: rs.map(r => r.persona_id), gastos: Object.fromEntries(rs.map(r => [r.persona_id, r.gasto])), sno_encargo_responsables: undefined }
+    return { ...e, responsables: rs.map(r => r.persona_id), gastos: Object.fromEntries(rs.map(r => [r.persona_id, r.gasto])),
+      exentos: (e.sno_encargo_exentos || []).map(x => x.persona_id), sno_encargo_responsables: undefined, sno_encargo_exentos: undefined }
   })
 }
 export async function crearEncargos(eventoId, items) {
@@ -239,6 +240,14 @@ export async function borrarEncuestas(evento, tipos) {
 
 // ── Gastos ───────────────────────────────────────────────────────────────────
 export const registrarGasto = (token, encargo, monto) => rpc('sno_registrar_gasto', { p_token: token, p_encargo: encargo, p_monto: monto })
+// Sacar (o volver a meter) a alguien de una cosa de la cuenta: ej. no come carne → no paga la carne
+export async function cambiarExento(encargo, persona, exento) {
+  const t = supabase.from('sno_encargo_exentos')
+  const { error } = exento
+    ? await t.upsert({ encargo_id: encargo, persona_id: persona }, { onConflict: 'encargo_id,persona_id', ignoreDuplicates: true })
+    : await t.delete().eq('encargo_id', encargo).eq('persona_id', persona)
+  if (error) throw error
+}
 export async function anotarGasto(encargo, persona, monto) {
   const { error } = await supabase.from('sno_encargo_responsables').update({ gasto: monto }).eq('encargo_id', encargo).eq('persona_id', persona)
   if (error) throw error
