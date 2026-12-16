@@ -35,7 +35,7 @@ export function useEstadoJuego(eventoId, extra = {}) {
 }
 
 // Invitado: su cartón, la última bola y el botón ¡BINGO!
-export default function Jugador({ ev }) {
+export default function Jugador({ ev, alJugar }) {
   const yo = (ev.reparto || []).find(p => p.yo)
   const { estado: s, canal } = useEstadoJuego(ev.id, {
     conectado: () => yo && canal.enviar('hola', { id: yo.id, nombre: yo.nombre }),
@@ -58,6 +58,8 @@ export default function Jugador({ ev }) {
   const [vista, setVista] = useState(null)
   const activo = s ? s.juego || 'bingo' : null
   useEffect(() => { setVista(null) }, [activo, s?.partida])
+  const enPartida = !!s && s.juego === 'marca' && s.fase === 'jugando'
+  useEffect(() => { alJugar?.(enPartida) }, [enPartida]) // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!yo) return <p className="rounded-2xl border border-slate-200 p-5 text-center text-slate-500">No encontramos tu lugar en este evento.</p>
   const accion = (tipo, datos = {}) => canal.enviar('accion', { tipo, de: yo.id, ...datos })

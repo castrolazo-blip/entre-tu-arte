@@ -6,7 +6,7 @@ import { modo, letra } from './bingo.js'
 import { hablar, textoBola, useCodigoTv } from './canal.js'
 import { useEstadoJuego, Comentario } from './Jugador.jsx'
 import { Bola, Tablero, MiniFigura, Cartel, ElegirVoz } from './piezas.jsx'
-import { useRestante, nombreDe, Reloj, TarjetaPista, Podio, Siguiente } from './JuegoMarca.jsx'
+import { useRestante, nombreDe, Reloj, TarjetaPista, Podio, Siguiente, GuiaTipos } from './JuegoMarca.jsx'
 import { categoria, revelar } from './marcas.js'
 import { TvImpostor } from './JuegoImpostor.jsx'
 import { TvRapido } from './JuegoRapido.jsx'
@@ -159,6 +159,8 @@ function TvMarca({ s }) {
           <TarjetaPista s={s} grande />
         </> : <Podio s={s} grande />}
       </div>
+      <div className="space-y-6">
+      {s.fase === 'jugando' && !s.siguiente && <GuiaTipos s={s} id={s.turno.id} grande />}
       <div className="grid grid-cols-2 gap-4">
         {s.orden.map(id => {
           const a = s.adivinaron.find(x => x.id === id)
@@ -170,6 +172,7 @@ function TvMarca({ s }) {
             </div>
           )
         })}
+      </div>
       </div>
     </div>
   )

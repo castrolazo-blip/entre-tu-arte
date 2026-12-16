@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import toast from 'react-hot-toast'
-import { X, Lightbulb, SkipForward, Pause, Play } from 'lucide-react'
-import { categoria, revelar } from './marcas.js'
+import { X, Lightbulb, Pause, Play } from 'lucide-react'
+import { categoria, revelar, TIPOS } from './marcas.js'
 
 // Segundos que le quedan al turno. El anfitrión manda cuántos milisegundos faltaban;
 // cada pantalla cuenta desde que le llegó (así no importa si los relojes no coinciden).
@@ -19,6 +19,32 @@ export function useRestante(s) {
 }
 
 export const nombreDe = (s, id) => s.jugadores?.find(j => j.id === id)?.nombre || '¿?'
+
+// Guía para preguntar: todos los tipos de marca, SIN decir cuál es. El dueño del turno los va tachando
+// (❌ no es) o marcando (✅ sí es) según le contestan; todos y la TV ven cómo va.
+export function GuiaTipos({ s, id, yoId, accion, grande = false }) {
+  if (s.pistaTipo === false || !id) return null
+  const mia = s.guia?.[id] || {}
+  const puedo = id === yoId && accion && s.fase === 'jugando'
+  return (
+    <div className={grande ? 'text-center' : 'mt-3'}>
+      <p className={`font-bold text-slate-500 ${grande ? 'mb-3 text-xl' : 'mb-1.5 text-[12px]'}`}>
+        {puedo ? '¿Qué soy? Preguntá y tocá: ❌ no · ✅ sí' : `Guía de ${nombreDe(s, id)}: ¿qué tipo de marca es?`}
+      </p>
+      <div className={`flex flex-wrap gap-1.5 ${grande ? 'justify-center gap-2' : ''}`}>
+        {TIPOS.map(t => {
+          const e = mia[t.id]
+          const cls = e === 'si' ? 'border-emerald-500 bg-emerald-500/15 text-emerald-300' : e === 'no' ? 'border-slate-200 text-slate-500 line-through opacity-60' : 'border-slate-200 text-slate-200'
+          const cont = <>{e === 'si' ? '✅' : e === 'no' ? '❌' : t.emoji} {t.corto}</>
+          const base = `inline-flex items-center gap-1 rounded-full border font-semibold ${cls} ${grande ? 'px-4 py-1.5 text-xl' : 'px-2.5 py-1 text-[13px]'}`
+          return puedo
+            ? <button key={t.id} onClick={() => accion('guia', { id: t.id })} className={base}>{cont}</button>
+            : <span key={t.id} className={base}>{cont}</span>
+        })}
+      </div>
+    </div>
+  )
+}
 
 // Reloj del turno
 export function Reloj({ seg, grande = false }) {
@@ -75,37 +101,44 @@ export default function PartidaMarca({ s, yoId, accion }) {
         </section>
       )}
       {s.fase === 'jugando' && <Atascado s={s} seg={seg} />}
-      {s.fase === 'jugando' && !s.siguiente && (
-        <section className={`flex items-center gap-4 rounded-3xl border p-4 ${miTurno ? 'border-[color:var(--sno-acento)] bg-[color:var(--sno-acento-fondo)]' : 'border-slate-200 bg-white'}`}>
-          <Reloj seg={seg} />
-          <div className="min-w-0 flex-1">
-            <p className="text-[12px] font-bold uppercase tracking-[0.14em] text-slate-500">Ronda {s.ronda}{s.enPausa ? ' · en pausa' : ''}</p>
-            <p className="text-[24px] font-black leading-tight">{miTurno ? '¡Es tu turno!' : `Turno de ${nombreDe(s, s.turno.id)}`}</p>
-            <p className="text-[14px] text-slate-500">{miTurno ? 'Preguntá cosas de sí o no para descubrir tu marca.' : 'Tocá su nombre para ver su marca y contestale.'}</p>
-          </div>
+
+      {/* Mi turno: limpio, solo el reloj y la guía para preguntar */}
+      {s.fase === 'jugando' && !s.siguiente && miTurno && (
+        <section className="space-y-5 text-center">
+          <p className="text-[26px] font-black leading-tight">¡Es tu turno!</p>
+          <div className="flex justify-center"><Reloj seg={seg} grande /></div>
+          <GuiaTipos s={s} id={yoId} yoId={yoId} accion={accion} />
+          {pistaLista && (
+            <button onClick={() => accion('pista')} className="inline-flex h-11 items-center gap-2 rounded-full border-2 border-[#f2b134] px-5 font-bold text-[#f2b134]"><Lightbulb size={17} />Pedir pista</button>
+          )}
         </section>
       )}
-
-      {miTurno && !s.siguiente && (
-        <div className="grid grid-cols-2 gap-2">
-          <button onClick={() => accion('pista')} disabled={!pistaLista}
-            className="flex h-14 items-center justify-center gap-2 rounded-2xl border-2 border-[#f2b134] font-bold text-[#f2b134] disabled:border-slate-200 disabled:text-slate-400">
-            <Lightbulb size={18} />{pistaLista ? 'Pedir pista' : s.pistas?.[yoId] === s.ronda ? 'Pista usada' : `Pista desde ronda ${s.pistaDesde + 1}`}
-          </button>
-          <button onClick={() => accion('pasar')} className="flex h-14 items-center justify-center gap-2 rounded-2xl border border-slate-200 font-bold"><SkipForward size={18} />Terminar mi turno</button>
-        </div>
-      )}
-
-      {s.fase === 'jugando' && !s.enPausa && !s.siguiente && (
-        <button onClick={() => accion('pausa')} className="inline-flex h-10 items-center gap-1.5 rounded-full border border-slate-200 px-4 text-[14px] font-semibold text-slate-500"><Pause size={15} />Pausar (alguien se paró)</button>
-      )}
-
       {miTurno && !s.siguiente && s.hayBots && <Responder enviar={texto => accion('respuesta', { texto })} />}
+
+      {/* Turno de otro: de quién es, el reloj, su marca en grande y el botón «adivinó» */}
+      {s.fase === 'jugando' && !s.siguiente && !miTurno && s.turno && (
+        <TurnoDeOtro s={s} seg={seg} adivino={enviarAdivino} />
+      )}
 
       <TarjetaPista s={s} yoId={yoId} />
 
+      {/* Adivinó al filo: se acabó su turno pero todavía se le puede marcar */}
+      {s.fase === 'jugando' && s.tarde && s.tarde !== yoId && (s.siguiente || s.tarde !== s.turno?.id) && !s.adivinaron.some(a => a.id === s.tarde) && (
+        <button onClick={() => setAbierto(s.tarde)} className="w-full rounded-2xl border border-slate-200 px-4 py-3 text-[14px] font-semibold text-slate-500">
+          ¿{nombreDe(s, s.tarde)} había adivinado justo al final? Marcalo aquí
+        </button>
+      )}
+
+      {s.fase === 'jugando' && !s.enPausa && !s.siguiente && !miTurno && (
+        <div className="text-center">
+          <button onClick={() => accion('pausa')} className="inline-flex items-center gap-1.5 px-3 py-2 text-[13px] font-semibold text-slate-500"><Pause size={14} />Pausar</button>
+        </div>
+      )}
+
       {s.fase === 'fin' && <Podio s={s} />}
 
+      {/* Los nombres y marcas de todos: solo antes de empezar y al final */}
+      {s.fase !== 'jugando' && (
       <section>
         <p className="mb-2 flex items-baseline justify-between text-[13px] font-bold text-slate-500">
           <span>Jugadores · {categoria(s.categoria).nombre}</span>
@@ -115,21 +148,16 @@ export default function PartidaMarca({ s, yoId, accion }) {
           {s.orden.map(id => {
             const adivino = s.adivinaron.find(a => a.id === id)
             const yo = id === yoId
-            const enTurno = s.fase === 'jugando' && !s.siguiente && s.turno?.id === id
-            const oculto = yo && !adivino && s.fase !== 'fin'
             return (
-              <button key={id} onClick={() => !oculto && setAbierto(id)} disabled={oculto}
-                className={`relative min-h-[84px] rounded-2xl border-2 p-3 text-left transition active:scale-[0.98] ${enTurno ? 'border-[color:var(--sno-acento)] bg-[color:var(--sno-acento-fondo)]' : 'border-slate-200 bg-white'}`}>
-                {enTurno && <span className="absolute right-2.5 top-2.5 rounded-full bg-[color:var(--sno-acento)] px-2 py-0.5 text-[10px] font-black uppercase text-[#160a05]">En turno</span>}
-                <span className="block pr-14 text-[19px] font-black leading-tight">{yo ? `${nombreDe(s, id)} (vos)` : `${s.jugadores?.find(j => j.id === id)?.bot ? '🤖 ' : ''}${nombreDe(s, id)}`}</span>
-                <span className="mt-1 block text-[13px] font-semibold text-slate-500">
-                  {adivino || s.fase === 'fin' ? <>{adivino ? '✅ ' : ''}{revelar(s.marcas[id])}</> : oculto ? '❓ Tu marca es secreta' : 'Tocá para ver su marca'}
-                </span>
-              </button>
+              <div key={id} className="min-h-[72px] rounded-2xl border-2 border-slate-200 bg-white p-3 text-left">
+                <span className="block text-[19px] font-black leading-tight">{yo ? `${nombreDe(s, id)} (vos)` : `${s.jugadores?.find(j => j.id === id)?.bot ? '🤖 ' : ''}${nombreDe(s, id)}`}</span>
+                <span className="mt-1 block text-[13px] font-semibold text-slate-500">{adivino ? '✅ ' : '🐢 '}{revelar(s.marcas[id])}</span>
+              </div>
             )
           })}
         </div>
       </section>
+      )}
 
       {abierto && <VerMarca s={s} id={abierto} cerrar={() => setAbierto(null)} adivino={() => { enviarAdivino(abierto); setAbierto(null) }} />}
     </div>
@@ -171,6 +199,38 @@ function Responder({ enviar }) {
         className="h-12 min-w-0 flex-1 rounded-2xl border border-slate-200 bg-white px-4 text-[15px] outline-none focus:border-[color:var(--sno-acento)]" />
       <button className="h-12 shrink-0 rounded-2xl bg-[color:var(--sno-acento)] px-4 font-bold text-[#160a05]">Responder</button>
     </form>
+  )
+}
+
+// Pantalla de quien NO está en turno: limpia, con la marca de quien juega y el botón para cuando adivina
+function TurnoDeOtro({ s, seg, adivino }) {
+  const id = s.turno.id
+  const [seguro, setSeguro] = useState(false)
+  useEffect(() => setSeguro(false), [id])
+  const ya = s.adivinaron.some(a => a.id === id)
+  return (
+    <section className="space-y-4 text-center">
+      <div className="flex items-center justify-center gap-4">
+        <Reloj seg={seg} />
+        <p className="text-left text-[22px] font-black leading-tight">Turno de<br />{nombreDe(s, id)}</p>
+      </div>
+      <div className="rounded-3xl border border-slate-200 bg-white px-4 py-8">
+        <p className="text-[12px] font-bold uppercase tracking-[0.16em] text-slate-500">Su marca</p>
+        <p className="mt-2 break-words text-[48px] font-black leading-[0.95] tracking-[-0.03em] text-[color:var(--sno-acento-2)]">{revelar(s.marcas[id])}</p>
+      </div>
+      {!ya && !seguro && (
+        <button onClick={() => setSeguro(true)} className="h-16 w-full rounded-2xl bg-[color:var(--sno-acento)] text-[20px] font-black text-[#160a05]">✅ ¡{nombreDe(s, id)} adivinó!</button>
+      )}
+      {!ya && seguro && (
+        <div className="rounded-2xl border border-slate-200 p-4">
+          <p className="text-[17px] font-bold">¿Seguro que dijo «{revelar(s.marcas[id])}»?</p>
+          <div className="mt-3 grid grid-cols-2 gap-2">
+            <button onClick={() => setSeguro(false)} className="h-14 rounded-2xl border border-slate-200 font-bold">No</button>
+            <button onClick={() => { adivino(id); setSeguro(false) }} className="h-14 rounded-2xl bg-emerald-500 text-[18px] font-black text-[#05210f]">Sí, adivinó</button>
+          </div>
+        </div>
+      )}
+    </section>
   )
 }
 

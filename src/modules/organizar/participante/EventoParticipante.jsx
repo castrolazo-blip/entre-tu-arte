@@ -30,6 +30,7 @@ const fechaHero = f => { const d = new Date(`${f}T12:00:00`); return `${DIAS_COR
 export default function EventoParticipante({ ev, token, bloqueos, hoy, otros = [], onBloqueos, recargar, volver, seccion, abrir, irCalendario, misPlanes = 1 }) {
   const t = tarjetas(ev, bloqueos)
   const [camara, setCamara] = useState(false)
+  const [jugando, setJugando] = useState(false)   // durante una partida, la pantalla de juegos va limpia
   const quedanFotos = ev.fotos_max ? Math.max(0, ev.fotos_max - (ev.fotos || []).filter(f => f.mia).length) : 0
   async function alTomar(blob) {
     try { await subirFotoAlbum(token, ev.id, blob) }
@@ -49,7 +50,7 @@ export default function EventoParticipante({ ev, token, bloqueos, hoy, otros = [
         {seccion === 'cuenta' && <GastosParticipante ev={ev} />}
         {seccion === 'rifa' && <RifasParticipante ev={ev} />}
         {seccion === 'album' && ev.fotos_max && <AlbumParticipante ev={ev} token={token} recargar={recargar} />}
-        {seccion === 'juegos' && <><Jugador ev={ev} /><div className="mt-4"><ResumenMio ev={ev} token={token} /></div></>}
+        {seccion === 'juegos' && <><Jugador ev={ev} alJugar={setJugando} />{!jugando && <div className="mt-4"><ResumenMio ev={ev} token={token} /></div>}</>}
         {seccion === 'amigo' && ev.amigo && <AmigoParticipante s={ev.amigo} token={token} evento={ev.titulo} recargar={recargar} />}
       </div>
     )
