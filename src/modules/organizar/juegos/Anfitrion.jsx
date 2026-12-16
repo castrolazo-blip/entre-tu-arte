@@ -1,7 +1,7 @@
 import { useEffect, useReducer, useRef, useState } from 'react'
 import toast from 'react-hot-toast'
-import { Play, Pause, Tv, Copy, Check, RotateCcw, Square, Volume2, VolumeX, Users, Bot } from 'lucide-react'
-import { ui } from '../marca.jsx'
+import { Play, Pause, Tv, Copy, Check, RotateCcw, Square, Volume2, VolumeX, Users, Bot, Settings2, X } from 'lucide-react'
+import { ui, Marca } from '../marca.jsx'
 import { MODOS, modo, carton, completo, bolsaNueva, semillaNueva, FRASES_DORMIDO, FRASES_FALSO, fraseAlAzar, letra } from './bingo.js'
 import { useCanalJuego, hablar, textoBola, conectarTv, usePantallaEncendida } from './canal.js'
 import { Bola, Tablero, MiniFigura, Cartel, ElegirVoz } from './piezas.jsx'
@@ -231,12 +231,22 @@ export default function Anfitrion({ ev, invitados = [] }) {
       </div>
 
       {s.fase === 'config' && <Configurar s={s} cambiar={cambiar} empezar={empezar} jugadores={jugadores} urlTv={urlTv} invitados={invitados} />}
-      {s.fase !== 'config' && s.yo && s.jugadores[s.yo] && (
-        <PartidaBingo s={publico(s)} yo={{ id: s.yo, nombre: s.jugadores[s.yo].nombre }} sinCartel
-          canal={{ enviar: (e, p) => { if (e === 'bingo') reclamar(p.id, p.nombre); else if (e === 'accion' && p.tipo === 'marcas') { g.current.marcas ||= {}; g.current.marcas[p.de] = p.marcas } } }} />
+      {s.fase !== 'config' && (
+        <ModoJugador activo={!!(s.yo && s.jugadores[s.yo])} nombre={s.jugadores[s.yo]?.nombre} terminado={s.fase === 'fin'}
+          extra={s.fase === 'jugando' && (s.cantados?.length || 0) < 75 && (
+            <div className="grid grid-cols-2 gap-2">
+              {!s.auto && <button onClick={cantar} className={`${ui.btnSuave} h-12`}>🎱 Cantar número</button>}
+              <button onClick={() => cambiar(x => { x.auto = !x.auto })} className={`${ui.btnSuave} h-12 ${s.auto ? 'col-span-2' : ''}`}>{s.auto ? <><Pause size={16} />Pausar automático</> : <><Play size={16} />Automático</>}</button>
+            </div>
+          )}
+          controles={<Partida s={s} cambiar={cambiar} cantar={cantar} terminar={terminar} jugadores={jugadores} juego={!!s.yo}
+            nueva={() => cambiar(x => { x.fase = 'config'; x.banner = null; x.cantados = [] })} />}>
+          {s.yo && s.jugadores[s.yo] && (
+            <PartidaBingo s={publico(s)} yo={{ id: s.yo, nombre: s.jugadores[s.yo].nombre }} sinCartel
+              canal={{ enviar: (e, p) => { if (e === 'bingo') reclamar(p.id, p.nombre); else if (e === 'accion' && p.tipo === 'marcas') { g.current.marcas ||= {}; g.current.marcas[p.de] = p.marcas } } }} />
+          )}
+        </ModoJugador>
       )}
-      {s.fase !== 'config' && <Partida s={s} cambiar={cambiar} cantar={cantar} terminar={terminar} jugadores={jugadores} juego={!!s.yo}
-        nueva={() => cambiar(x => { x.fase = 'config'; x.banner = null; x.cantados = [] })} />}
       <Cartel banner={s.banner} premio={s.premio} />
     </div>
   )
@@ -418,13 +428,62 @@ export function TambienJuego({ s, cambiar, invitados, nota }) {
   return (
     <label className="block">
       <span className="mb-2 block text-[13px] font-bold text-slate-500">¿Vos también jugás?</span>
-      {yo && <span className="mb-2 flex items-center gap-2 rounded-2xl bg-[color:var(--sno-acento-fondo)] px-3 py-2 text-[14px] font-semibold text-[color:var(--sno-acento-2)]">🎮 Jugás como {yo.nombre.split(' ')[0]} desde aquí: activás, dirigís y jugás con este mismo enlace.</span>}
+      {yo && <span className="mb-2 flex items-center gap-2 rounded-2xl bg-[color:var(--sno-acento-fondo)] px-3 py-2 text-[14px] font-semibold text-[color:var(--sno-acento-2)]">🎮 Jugás como {yo.nombre.split(' ')[0]}. Al empezar, tu pantalla queda igual que la de los invitados; los controles quedan en «⚙️ Controles».</span>}
       <select className={ui.campo} value={s.yo || ''} onChange={e => { const v = e.target.value; guardarYo(v); cambiar(x => { x.yo = v }) }}>
         <option value="">No, solo dirijo el juego</option>
         {invitados.map(i => <option key={i.persona_id} value={i.persona_id}>Sí, juego como {i.nombre}</option>)}
       </select>
-      <span className="mt-1.5 block text-[12px] text-slate-500">{nota || 'Si jugás, tu cartón aparece aquí mismo, junto a los controles.'} No uses además tu enlace de invitado. Lo recordamos para los próximos juegos.</span>
+      <span className="mt-1.5 block text-[12px] text-slate-500">{nota || 'Elegí tu nombre, ajustá y tocá empezar: listo, ya estás jugando.'} No hace falta abrir tu enlace de invitado (y no cierres esta página: aquí corre el juego). Lo recordamos para los próximos juegos.</span>
     </label>
+  )
+}
+
+// Cuando el organizador también juega: al empezar la partida su teléfono queda IGUAL que el de los invitados
+// (pantalla limpia) y los controles del anfitrión quedan guardados detrás de «⚙️». Este panel tiene que
+// seguir abierto: aquí corre el juego.
+export function ModoJugador({ activo, nombre, controles, children, terminado = false, extra = null }) {
+  const [panel, setPanel] = useState(false)
+  const [hoja, setHoja] = useState(false)
+  if (!activo) return <>{controles}{children}</>
+  if (panel) {
+    return (
+      <>
+        <button onClick={() => setPanel(false)} className={`${ui.btn} w-full`}>🎮 Volver a mi pantalla de jugador</button>
+        {controles}
+        {children}
+      </>
+    )
+  }
+  return (
+    <div className="fixed inset-0 z-30 overflow-y-auto bg-[color:var(--sno-fondo)]">
+      <header className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-[color:var(--sno-borde)] bg-[color:var(--sno-fondo)] px-4 py-3">
+        <Marca chica />
+        <button onClick={() => setHoja(true)} className="inline-flex h-10 items-center gap-1.5 rounded-full border border-slate-200 px-3.5 text-[13px] font-semibold text-slate-500" aria-label="Controles del anfitrión">
+          <Settings2 size={16} />Controles
+        </button>
+      </header>
+      <main className="mx-auto max-w-xl px-4 pb-16 pt-4">
+        {nombre && <p className="mb-3 text-center text-[12px] font-semibold text-slate-500">Jugás como {nombre}</p>}
+        {children}
+        {extra && <div className="mt-4">{extra}</div>}
+        {terminado && (
+          <button onClick={() => setPanel(true)} className={`${ui.btn} mt-6 w-full`}><RotateCcw size={17} />Ir al panel para otra partida</button>
+        )}
+      </main>
+      {hoja && (
+        <div className="fixed inset-0 z-40 flex items-end bg-black/60" onClick={() => setHoja(false)}>
+          <div className="w-full space-y-4 rounded-t-3xl bg-[color:var(--sno-tarjeta)] p-5 pb-8" onClick={e => e.stopPropagation()}>
+            <div className="flex items-center justify-between">
+              <p className="text-[17px] font-bold">⚙️ Controles del anfitrión</p>
+              <button onClick={() => setHoja(false)} aria-label="Cerrar" className="grid h-9 w-9 place-items-center rounded-full border border-slate-200"><X size={16} /></button>
+            </div>
+            <div onClick={() => setTimeout(() => setHoja(false), 150)}>{controles}</div>
+            <button onClick={() => { setHoja(false); setPanel(true) }} className="text-[13px] font-semibold text-slate-500 underline">Ver el panel completo</button>
+            <p className="text-[12px] text-slate-500">No cierres esta página: el juego corre en tu teléfono.</p>
+          </div>
+        </div>
+      )}
+    </div>
   )
 }
 

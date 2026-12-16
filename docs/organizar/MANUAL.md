@@ -232,3 +232,10 @@ Después de sacar o agregar a alguien con el sorteo ya hecho, tocá **🔍 ¿Tod
 5. Al final del turno el juez revisa cada palabra (✓ Vale / ✗ No) y confirma. Al terminar las 3 rondas gana el equipo con más puntos.
 
 **SQL:** para el ranking, ejecutá `supabase/migrations/20261219000000_juego_mimica.sql` en Supabase.
+
+## Juegos: el organizador también juega
+1. En 🎮 Juegos elegí el juego, ajustalo y en «¿Vos también jugás?» elegí «Sí, juego como …» (se recuerda).
+2. Tocá empezar. Tu teléfono queda **igual que el de los invitados** (pantalla limpia). No hace falta abrir tu enlace de invitado.
+3. Los controles del anfitrión (pausar, pasar turno, terminar, voz) quedan en **⚙️ Controles**, arriba a la derecha. Al terminar sale «Ir al panel para otra partida».
+4. **No cierres esa página**: el juego corre en tu teléfono.
+- Juegos que necesitan al anfitrión: en el **Bingo** debajo del cartón tenés «🎱 Cantar número» y «Automático». En **Bachillerato Stop** vos puntuás y pasás de categoría desde tu misma pantalla. En **Mimos y muecas** el actor empieza su turno y el juez confirma; si no responden, en ⚙️ está «Empezar el turno de …» / «Seguir». En **Papa caliente con pelota** tu teléfono es la pantalla de todos (vos jugás con la pelota). Marca, Impostor y Más rápido avanzan solos.

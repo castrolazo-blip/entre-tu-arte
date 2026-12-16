@@ -5,7 +5,7 @@ import { CATEGORIAS, TODAS, PREGUNTAS_PISTA, FRASES_ULTIMO, alAzar, barajar, rep
 import { useCanalJuego, hablar, usePantallaEncendida } from './canal.js'
 import { Cartel } from './piezas.jsx'
 import PartidaMarca from './JuegoMarca.jsx'
-import { ModoTv, Opciones, EnVivo, PreguntaTv, TambienJuego, ModoPrueba } from './Anfitrion.jsx'
+import { ModoTv, Opciones, EnVivo, PreguntaTv, TambienJuego, ModoPrueba, ModoJugador } from './Anfitrion.jsx'
 import { esBot, azar, entre, acierta, pistaDeBot } from './bots.js'
 import { useRegistrarPartida } from './registro.js'
 
@@ -297,7 +297,7 @@ export default function AnfitrionMarca({ ev, invitados }) {
           <p className="text-center text-[12px] text-slate-500">Se necesitan al menos 2 jugadores. Los que lleguen tarde reciben su marca al entrar.</p>
         </div>
       ) : (
-        <>
+        <ModoJugador terminado={s.fase === 'fin'} activo={!!s.yo} nombre={invitados.find(i => i.persona_id === s.yo)?.nombre?.split(' ')[0]} controles={<>
           {s.fase === 'jugando' && (
             <div className="flex flex-wrap gap-2">
               <button onClick={() => cambiar(x => { x.vozAqui = !x.vozAqui })} className={ui.btnMini}>{s.vozAqui ? <><Volume2 size={14} />Voz aquí: sí</> : <><VolumeX size={14} />Voz aquí: no</>}</button>
@@ -307,8 +307,9 @@ export default function AnfitrionMarca({ ev, invitados }) {
             </div>
           )}
           {s.fase === 'fin' && <button onClick={() => cambiar(x => { x.fase = 'config'; x.banner = null; x.turno = null })} className={`${ui.btn} w-full`}><RotateCcw size={17} />Nueva partida</button>}
+        </>}>
           <PartidaMarca s={vista} yoId={s.yo || null} accion={(tipo, datos = {}) => accion(tipo, { de: tipo === 'pausa' ? s.yo || undefined : s.yo || s.turno?.id, ...datos })} />
-        </>
+        </ModoJugador>
       )}
       <Cartel banner={s.banner} />
     </div>

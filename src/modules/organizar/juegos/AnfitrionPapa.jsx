@@ -8,7 +8,7 @@ import { esBot, azar, entre } from './bots.js'
 import { useAnfitrion, primerNombre } from './useAnfitrion.js'
 import { Cartel } from './piezas.jsx'
 import PartidaPapa from './JuegoPapa.jsx'
-import { ModoTv, Opciones, EnVivo, PreguntaTv, TambienJuego, ModoPrueba } from './Anfitrion.jsx'
+import { ModoTv, Opciones, EnVivo, PreguntaTv, TambienJuego, ModoPrueba, ModoJugador } from './Anfitrion.jsx'
 import { useRegistrarPartida } from './registro.js'
 
 const INICIAL = { juego: 'papa', fase: 'config', modo: 'pelota', elegidos: null, vidasIni: 3, mecha: 'normal', retos: true, tv: false, vozAqui: true, yo: '', jugadores: {} }
@@ -246,7 +246,7 @@ export default function AnfitrionPapa({ ev, invitados }) {
           {total < 2 && <p className="-mt-3 text-center text-[13px] text-slate-500">Se necesitan al menos 2 jugadores.</p>}
         </div>
       ) : (
-        <>
+        <ModoJugador terminado={s.fase === 'fin'} activo={!!s.yo && !conPelota(s)} nombre={invitados.find(i => i.persona_id === s.yo)?.nombre?.split(' ')[0]} controles={<>
           <div className="flex flex-wrap gap-2">
             <button onClick={() => cambiar(x => { x.vozAqui = !x.vozAqui })} className={ui.btnMini}>{s.vozAqui ? <><Volume2 size={14} />Voz aquí: sí</> : <><VolumeX size={14} />Voz aquí: no</>}</button>
             {conPelota(s) && s.fase === 'jugando' && <button onClick={otraCategoria} className={ui.btnMini}><Shuffle size={14} />Otra categoría</button>}
@@ -257,9 +257,10 @@ export default function AnfitrionPapa({ ev, invitados }) {
             : <button onClick={() => siguienteRonda(s.ronda)} className={`${ui.btn} h-14 w-full text-base`}><Trophy size={19} />Ver al ganador</button>)}
           {s.fase === 'boom' && <p className="-mt-2 text-center text-[13px] text-slate-500">{s.boom?.reto ? 'Cuando cumpla el reto, tocá el botón.' : 'Cuando estén listos, tocá el botón.'}</p>}
           {s.fase === 'fin' && <button onClick={() => cambiar(x => { x.fase = 'config'; x.banner = null })} className={`${ui.btn} w-full`}><RotateCcw size={17} />Jugar otra vez</button>}
+        </>}>
           <PartidaPapa s={publico(s)} yoId={conPelota(s) ? null : s.yo || null} accion={(tipo, d) => tipo === 'pasar' && s.yo && pasar(s.yo, d.a)}
             sonar={s.vozAqui !== false} onQuien={marcarQuien} />
-        </>
+        </ModoJugador>
       )}
       <Cartel banner={s.banner} />
     </div>
