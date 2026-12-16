@@ -77,3 +77,44 @@ export function hablar(texto, tipo = 'mujer') {
   s.speak(u)
 }
 export const textoBola = n => `${HABLADA['BINGO'[Math.floor((n - 1) / 15)]]}, ${n}`
+
+// ── Conectar la tele con un código (como Netflix): la tele abre entretuarte.com/tv, muestra 4 números
+// y el anfitrión los escribe en su teléfono. Así nadie tiene que escribir el enlace largo con el control.
+const codigoNuevo = () => { const r = new Uint32Array(1); crypto.getRandomValues(r); return String(1000 + (r[0] % 9000)) }
+
+// En la tele: muestra el código y espera que el anfitrión le mande el evento
+export function useCodigoTv(activo, alConectar) {
+  const [codigo, setCodigo] = useState(null)
+  const ref = useRef(alConectar)
+  ref.current = alConectar
+  useEffect(() => {
+    if (!activo) return
+    const c = codigoNuevo()
+    setCodigo(c)
+    const ch = supabase.channel(`sno-tv-${c}`, { config: { broadcast: { self: false } } })
+    ch.on('broadcast', { event: 'conectar' }, ({ payload }) => {
+      if (!payload?.e) return
+      ch.send({ type: 'broadcast', event: 'listo', payload: {} })
+      setTimeout(() => ref.current(payload.e), 300)
+    })
+    ch.subscribe()
+    return () => { supabase.removeChannel(ch) }
+  }, [activo])
+  return codigo
+}
+
+// En el teléfono del anfitrión: le manda el evento a la tele del código. true si la tele contestó.
+export function conectarTv(codigo, eventoId) {
+  return new Promise(resolve => {
+    const ch = supabase.channel(`sno-tv-${codigo}`, { config: { broadcast: { self: false } } })
+    let listo = false, intervalo = null
+    const fin = ok => { if (listo) return; listo = true; clearInterval(intervalo); clearTimeout(t); supabase.removeChannel(ch); resolve(ok) }
+    const t = setTimeout(() => fin(false), 8000)
+    ch.on('broadcast', { event: 'listo' }, () => fin(true))
+    ch.subscribe(s => {
+      if (s !== 'SUBSCRIBED') return
+      const mandar = () => ch.send({ type: 'broadcast', event: 'conectar', payload: { e: eventoId } })
+      mandar(); intervalo = setInterval(mandar, 1500)
+    })
+  })
+}

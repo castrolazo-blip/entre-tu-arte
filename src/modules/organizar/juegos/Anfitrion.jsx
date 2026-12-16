@@ -1,9 +1,9 @@
 import { useEffect, useReducer, useRef, useState } from 'react'
 import toast from 'react-hot-toast'
-import { Play, Pause, Tv, Copy, Check, QrCode, RotateCcw, Square, Volume2, VolumeX, Users, Bot } from 'lucide-react'
+import { Play, Pause, Tv, Copy, Check, RotateCcw, Square, Volume2, VolumeX, Users, Bot } from 'lucide-react'
 import { ui } from '../marca.jsx'
 import { MODOS, modo, carton, completo, bolsaNueva, semillaNueva, FRASES_DORMIDO, FRASES_FALSO, fraseAlAzar, letra } from './bingo.js'
-import { useCanalJuego, hablar, textoBola } from './canal.js'
+import { useCanalJuego, hablar, textoBola, conectarTv } from './canal.js'
 import { Bola, Tablero, MiniFigura, Cartel, ElegirVoz } from './piezas.jsx'
 import { PartidaBingo, Comentario } from './Jugador.jsx'
 import { NOMBRES_BOT, esBot, idBot, azar, entre } from './bots.js'
@@ -251,34 +251,63 @@ export function EnVivo({ conectado }) {
 
 export function ModoTv({ url }) {
   const [ok, setOk] = useState(false)
-  const [qr, setQr] = useState(null)
-  async function verQr() {
-    try {
-      const { toDataURL } = await import('qrcode')
-      setQr(await toDataURL(url, { width: 560, margin: 2, errorCorrectionLevel: 'M' }))
-    } catch { toast.error('No se pudo hacer el código QR') }
-  }
+  const [abierto, setAbierto] = useState(false)
   async function copiar() {
     try { await navigator.clipboard.writeText(url); setOk(true); setTimeout(() => setOk(false), 2000) }
     catch { toast(url, { duration: 8000 }) }
   }
   return (
-    <span className="inline-flex gap-1.5">
-      <a href={url} target="_blank" rel="noreferrer" className={ui.btnMini}><Tv size={14} />Modo TV</a>
-      <button onClick={verQr} className={ui.btnMini}><QrCode size={14} />Código QR</button>
+    <span className="inline-flex flex-wrap gap-1.5">
+      <button onClick={() => setAbierto(true)} className={ui.btnMini}><Tv size={14} />Conectar TV</button>
+      <a href={url} target="_blank" rel="noreferrer" className={ui.btnMini}><Tv size={14} />Abrir aquí</a>
       <button onClick={copiar} className={ui.btnMini}>{ok ? <Check size={14} /> : <Copy size={14} />}{ok ? 'Copiado' : 'Copiar enlace TV'}</button>
-      {qr && (
-        <div role="dialog" aria-label="Código QR de la TV" onClick={() => setQr(null)} className="fixed inset-0 z-50 grid place-items-center bg-black/80 p-5">
-          <div onClick={e => e.stopPropagation()} className="w-full max-w-sm rounded-3xl border border-slate-200 bg-white p-5 text-center">
-            <p className="text-[20px] font-bold">📺 Abrí la pantalla de la TV</p>
-            <p className="mt-1 text-[14px] text-slate-500">Escanealo con la cámara de la tablet, teléfono o tele que va a mostrar el juego.</p>
-            <img src={qr} alt="Código QR del enlace de la TV" className="mx-auto mt-4 w-full max-w-[280px] rounded-2xl bg-[#ffffff]" />
-            <p className="mt-3 text-[12px] text-slate-500">Después tocá «Pantalla completa» y «Activar voz» en ese aparato.</p>
-            <button onClick={() => setQr(null)} className={`${ui.btnSuave} mt-4 h-11 w-full`}>Listo</button>
-          </div>
-        </div>
-      )}
+      {abierto && <ConectarTv url={url} cerrar={() => setAbierto(false)} />}
     </span>
+  )
+}
+
+// Ventana «Conectar TV»: la tele muestra 4 números en entretuarte.com/tv y aquí se escriben
+function ConectarTv({ url, cerrar }) {
+  const [codigo, setCodigo] = useState('')
+  const [estado, setEstado] = useState(null) // null | 'buscando' | 'no'
+  const [qr, setQr] = useState(null)
+  const eventoId = new URL(url).searchParams.get('e')
+  const corto = `${window.location.host.replace(/^www\./, '')}${import.meta.env.BASE_URL}tv`
+  async function conectar(e) {
+    e.preventDefault()
+    if (codigo.length !== 4) return
+    setEstado('buscando')
+    if (await conectarTv(codigo, eventoId)) { toast.success('¡TV conectada! 📺'); cerrar() }
+    else setEstado('no')
+  }
+  async function verQr() {
+    try { const { toDataURL } = await import('qrcode'); setQr(await toDataURL(url, { width: 480, margin: 2 })) }
+    catch { toast.error('No se pudo hacer el código QR') }
+  }
+  return (
+    <div role="dialog" aria-label="Conectar TV" onClick={cerrar} className="fixed inset-0 z-50 grid place-items-center overflow-y-auto bg-black/80 p-5">
+      <div onClick={e => e.stopPropagation()} className="w-full max-w-sm rounded-3xl border border-slate-200 bg-white p-5">
+        <p className="text-[20px] font-bold">📺 Conectar la TV</p>
+        <ol className="mt-3 space-y-3 text-[15px]">
+          <li><b>1.</b> En el navegador de la tele escribí:
+            <span className="mt-1.5 block rounded-2xl bg-slate-50 py-3 text-center text-[24px] font-black tracking-[-0.01em] text-[color:var(--sno-acento-2)]">{corto}</span></li>
+          <li><b>2.</b> Va a salir un código de 4 números. Escribilo aquí:</li>
+        </ol>
+        <form onSubmit={conectar} className="mt-3 flex gap-2">
+          <input autoFocus inputMode="numeric" pattern="[0-9]*" maxLength={4} placeholder="0000" value={codigo}
+            onChange={e => { setCodigo(e.target.value.replace(/\D/g, '').slice(0, 4)); setEstado(null) }}
+            className={`${ui.campo} min-w-0 flex-1 text-center text-[28px] font-black tracking-[0.3em]`} />
+          <button disabled={codigo.length !== 4 || estado === 'buscando'} className={`${ui.btn} h-12 shrink-0`}>{estado === 'buscando' ? 'Buscando…' : 'Conectar'}</button>
+        </form>
+        {estado === 'no' && <p className="mt-2 text-[13px] font-semibold text-rose-600">No encontré esa tele. Revisá el código y que la pantalla siga abierta.</p>}
+        <p className="mt-3 text-[12px] text-slate-500">Después, en la tele: «Pantalla completa» y «Activar voz». La tele queda conectada a este evento para todos los juegos.</p>
+        <details className="mt-3" onToggle={e => e.currentTarget.open && !qr && verQr()}>
+          <summary className="cursor-pointer text-[13px] font-semibold text-slate-500">¿Usás una tablet o un teléfono conectado a la tele? Escaneá un QR</summary>
+          {qr && <img src={qr} alt="Código QR del enlace de la TV" className="mx-auto mt-3 w-full max-w-[220px] rounded-2xl bg-[#ffffff]" />}
+        </details>
+        <button onClick={cerrar} className={`${ui.btnSuave} mt-4 h-11 w-full`}>Cerrar</button>
+      </div>
+    </div>
   )
 }
 
