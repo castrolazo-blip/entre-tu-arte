@@ -101,6 +101,7 @@ máximo por persona. Base de datos: `supabase/migrations/20261214000000_album_fo
   - Personalidades: 🤐 Callado (solo números) · 😇 Educadito (amable y familiar) · 😏 Bocón (burlón y competitivo) · 😈 Sin filtro (malicioso, doble sentido, para amigos de confianza).
   - El comentario sale como globito 🎙️ en los teléfonos, en el panel y en la TV, y la voz lo dice después del número. Frases en `juegos/cantor.js`.
 - **Voz de este aparato:** debajo de «Voz del cantor» (y en la TV, al activar la voz) se elige la voz de ese teléfono o tele, con «Probar». En automático usa la más natural que haya (las ✨ Natural/Online/mejoradas) y ya no fuerza el tono, que era lo que la hacía sonar a robot. La elección se guarda en cada aparato y sirve para todos los juegos.
+- **Código QR de la TV:** junto a «Modo TV» y «Copiar enlace TV» (en todos los juegos) está «Código QR». Se escanea con la tablet, teléfono o tele que va a mostrar el juego y abre directo la pantalla de la TV de ese evento.
 - **¿Hay TV?** «Sin TV» (por defecto): tu teléfono canta y cada invitado puede ver en el suyo los números que salieron. «Con TV»: aparece el enlace «Modo TV»; el enlace se abre en el navegador de la tele: bola grande, tablero de 75 y los carteles. «Activar voz» hace que la tele cante los números.
 - Funciona en vivo (Supabase Realtime), sin tablas nuevas ni SQL. La partida vive en el teléfono del anfitrión: si recarga la página, sigue donde iba.
 

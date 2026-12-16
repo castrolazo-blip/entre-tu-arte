@@ -1,6 +1,6 @@
 import { useEffect, useReducer, useRef, useState } from 'react'
 import toast from 'react-hot-toast'
-import { Play, Pause, Tv, Copy, Check, RotateCcw, Square, Volume2, VolumeX, Users, Bot } from 'lucide-react'
+import { Play, Pause, Tv, Copy, Check, QrCode, RotateCcw, Square, Volume2, VolumeX, Users, Bot } from 'lucide-react'
 import { ui } from '../marca.jsx'
 import { MODOS, modo, carton, completo, bolsaNueva, semillaNueva, FRASES_DORMIDO, FRASES_FALSO, fraseAlAzar, letra } from './bingo.js'
 import { useCanalJuego, hablar, textoBola } from './canal.js'
@@ -251,6 +251,13 @@ export function EnVivo({ conectado }) {
 
 export function ModoTv({ url }) {
   const [ok, setOk] = useState(false)
+  const [qr, setQr] = useState(null)
+  async function verQr() {
+    try {
+      const { toDataURL } = await import('qrcode')
+      setQr(await toDataURL(url, { width: 560, margin: 2, errorCorrectionLevel: 'M' }))
+    } catch { toast.error('No se pudo hacer el código QR') }
+  }
   async function copiar() {
     try { await navigator.clipboard.writeText(url); setOk(true); setTimeout(() => setOk(false), 2000) }
     catch { toast(url, { duration: 8000 }) }
@@ -258,7 +265,19 @@ export function ModoTv({ url }) {
   return (
     <span className="inline-flex gap-1.5">
       <a href={url} target="_blank" rel="noreferrer" className={ui.btnMini}><Tv size={14} />Modo TV</a>
+      <button onClick={verQr} className={ui.btnMini}><QrCode size={14} />Código QR</button>
       <button onClick={copiar} className={ui.btnMini}>{ok ? <Check size={14} /> : <Copy size={14} />}{ok ? 'Copiado' : 'Copiar enlace TV'}</button>
+      {qr && (
+        <div role="dialog" aria-label="Código QR de la TV" onClick={() => setQr(null)} className="fixed inset-0 z-50 grid place-items-center bg-black/80 p-5">
+          <div onClick={e => e.stopPropagation()} className="w-full max-w-sm rounded-3xl border border-slate-200 bg-white p-5 text-center">
+            <p className="text-[20px] font-bold">📺 Abrí la pantalla de la TV</p>
+            <p className="mt-1 text-[14px] text-slate-500">Escanealo con la cámara de la tablet, teléfono o tele que va a mostrar el juego.</p>
+            <img src={qr} alt="Código QR del enlace de la TV" className="mx-auto mt-4 w-full max-w-[280px] rounded-2xl bg-[#ffffff]" />
+            <p className="mt-3 text-[12px] text-slate-500">Después tocá «Pantalla completa» y «Activar voz» en ese aparato.</p>
+            <button onClick={() => setQr(null)} className={`${ui.btnSuave} mt-4 h-11 w-full`}>Listo</button>
+          </div>
+        </div>
+      )}
     </span>
   )
 }
