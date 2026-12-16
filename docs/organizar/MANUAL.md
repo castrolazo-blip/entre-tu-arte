@@ -113,6 +113,10 @@ máximo por persona. Base de datos: `supabase/migrations/20261214000000_album_fo
 - **Pista:** después de las rondas elegidas (5 por defecto), en su turno puede pedir una pista por ronda. La app sortea la pregunta y quién la contesta; esa persona ve la marca en su pantalla. El turno se alarga para escuchar la respuesta.
 - **¿Hay TV?** «Sin TV» (por defecto): todo se ve en los teléfonos y el del organizador anuncia en voz alta turnos, pistas y quién adivinó. «Con TV»: la TV muestra el turno, el reloj, la pista y los que ya adivinaron, nunca la marca de quien está jugando. El juego termina cuando queda uno sin adivinar.
 
+- **Entre turnos (2 s):** al terminar un turno (tiempo, «Terminar mi turno», «Pasar turno» o alguien adivinó) todos ven «Terminó el turno de X · 👉 Le toca a Y» (o «¡Te toca a vos!») durante 2 segundos; después arranca el reloj y la voz dice «Turno de Y».
+- **Pausa:** cualquier jugador puede tocar «Pausar (alguien se paró)»; todos ven «⏸️ Juego en pausa · lo pausó X» con «Seguir el juego», y el reloj se congela. El anfitrión también puede pausar desde el panel.
+- **Pantalla encendida:** mientras hay partida, el panel del anfitrión pide que no se apague la pantalla (en todos los juegos). Si igual se congela, los invitados ven «⏳ Esperando al anfitrión… Pedile que abra el panel». Consejo: si el anfitrión juega, que juegue desde el panel («¿Vos también jugás?»), no desde su enlace de invitado.
+
 ## Juegos: El impostor
 
 - Categorías: Lugares de El Salvador, Comidas, Personajes famosos, Objetos, Situaciones comprometedoras, Solo para adultos o todas mezcladas. Tiempo por pista: sin tiempo (por defecto) o 10, 15 o 20 s y vueltas antes de votar (1, 2 o 3). Mínimo 3 jugadores.

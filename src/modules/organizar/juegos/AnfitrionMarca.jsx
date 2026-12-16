@@ -2,7 +2,7 @@ import { useEffect, useReducer, useRef } from 'react'
 import { Play, Pause, SkipForward, Square, RotateCcw, Users, Volume2, VolumeX } from 'lucide-react'
 import { ui } from '../marca.jsx'
 import { CATEGORIAS, TODAS, PREGUNTAS_PISTA, FRASES_ULTIMO, alAzar, barajar, repartir, ocultar, semillaMarca } from './marcas.js'
-import { useCanalJuego, hablar } from './canal.js'
+import { useCanalJuego, hablar, usePantallaEncendida } from './canal.js'
 import { Cartel } from './piezas.jsx'
 import PartidaMarca from './JuegoMarca.jsx'
 import { ModoTv, Opciones, EnVivo, PreguntaTv, TambienJuego, ModoPrueba } from './Anfitrion.jsx'
@@ -15,13 +15,15 @@ function leer(id) {
   try { const g = JSON.parse(localStorage.getItem(clave(id))); if (g?.fase) return g } catch { /* sin memoria */ }
   return { ...INICIAL }
 }
+const ESPERA_MS = 2000
 const primerNombre = s => (s || '').trim().split(/\s+/)[0] || 'Alguien'
 
 function publico(g) {
-  const turno = g.turno && { id: g.turno.id, n: g.turno.n, restanMs: g.pausa != null ? g.pausa : Math.max(0, g.turno.hasta - Date.now()) }
+  const turno = g.turno && { id: g.turno.id, n: g.turno.n, restanMs: g.siguiente ? 0 : g.pausa != null ? g.pausa : Math.max(0, g.turno.hasta - Date.now()) }
   return {
     juego: 'marca', partida: g.partida, fase: g.fase, categoria: g.categoria, turnoSeg: g.turnoSeg, pistaDesde: g.pistaDesde, tv: !!g.tv,
-    ronda: g.ronda, orden: g.orden || [], adivinaron: g.adivinaron || [], turno, pausa: g.pausa != null, pista: g.pista || null,
+    ronda: g.ronda, orden: g.orden || [], adivinaron: g.adivinaron || [], turno, pausa: g.pausa != null || !!g.siguiente, pista: g.pista || null,
+    enPausa: g.pausa != null, pausaDe: g.pausaDe || null, siguiente: g.siguiente ? { id: g.siguiente.id, antes: g.turno?.id } : null,
     pistas: g.pistas || {}, banner: g.banner || null, aviso: g.aviso || null,
     marcas: Object.fromEntries(Object.entries(g.marcas || {}).map(([id, m]) => [id, ocultar(m)])),
     jugadores: Object.entries(g.jugadores || {}).map(([id, j]) => ({ id, nombre: j.nombre, bot: esBot(id) })),
@@ -36,6 +38,7 @@ export default function AnfitrionMarca({ ev, invitados }) {
   const [, render] = useReducer(x => x + 1, 0)
   const reloj = useRef(null)
   const relojBot = useRef(null)
+  const relojCambio = useRef(null)
 
   const canal = useCanalJuego(ev.id, {
     conectado: () => emitir(),
@@ -65,7 +68,7 @@ export default function AnfitrionMarca({ ev, invitados }) {
   function armar() {
     clearTimeout(reloj.current)
     const s = g.current
-    if (s.fase !== 'jugando' || s.pausa != null) return
+    if (s.fase !== 'jugando' || s.pausa != null || s.siguiente) return
     const n = s.turno.n
     reloj.current = setTimeout(() => finTurno(n, 'tiempo'), Math.max(0, s.turno.hasta - Date.now()))
   }
@@ -107,15 +110,32 @@ export default function AnfitrionMarca({ ev, invitados }) {
     for (let j = 1; j <= s.orden.length; j++) {
       const k = (i + j) % s.orden.length
       if (adivino(s.orden[k])) continue
-      if (k <= i) s.ronda += 1
-      nuevoTurno(s.orden[k])
+      // Respiro de 2 s entre turnos: todos ven quién sigue y después arranca su reloj
+      clearTimeout(reloj.current); clearTimeout(relojBot.current)
+      s.siguiente = { id: s.orden[k], sube: k <= i, hasta: Date.now() + ESPERA_MS }
+      s.pista = null
+      esperarSiguiente()
       return
     }
   }
+  function esperarSiguiente() {
+    clearTimeout(relojCambio.current)
+    const sig = g.current.siguiente
+    if (sig) relojCambio.current = setTimeout(arrancarSiguiente, Math.max(0, sig.hasta - Date.now()))
+  }
+  function arrancarSiguiente() {
+    const s = g.current
+    const sig = s.siguiente
+    if (s.fase !== 'jugando' || !sig) return
+    s.siguiente = null
+    if (sig.sube) s.ronda += 1
+    nuevoTurno(sig.id)
+    listo()
+  }
   function terminar(ultimo) {
     const s = g.current
-    clearTimeout(reloj.current); clearTimeout(relojBot.current)
-    s.fase = 'fin'; s.pausa = null
+    clearTimeout(reloj.current); clearTimeout(relojBot.current); clearTimeout(relojCambio.current)
+    s.fase = 'fin'; s.pausa = null; s.siguiente = null
     if (ultimo) s.banner = { tipo: 'ultimo', emoji: '🐢', t: Date.now(), titulo: `¡${nombre(ultimo)} se quedó sin adivinar!`, frase: `Era ${s.marcas[ultimo]}. ${alAzar(FRASES_ULTIMO)}` }
   }
 
@@ -131,6 +151,17 @@ export default function AnfitrionMarca({ ev, invitados }) {
   function accion(tipo, { de, id, texto } = {}) {
     const s = g.current
     if (s.fase !== 'jugando') return
+    if (tipo === 'pausa') {
+      // Cualquiera puede pausar (alguien se paró) y cualquiera puede seguir
+      if (s.siguiente) return
+      const quien = de ? nombre(de) : 'El anfitrión'
+      alternarPausa()
+      s.pausaDe = s.pausa != null ? quien : null
+      s.aviso = { t: Date.now(), texto: s.pausa != null ? `⏸️ ${quien} pausó el juego` : `▶️ ${quien} siguió el juego` }
+      listo()
+      return
+    }
+    if (s.siguiente) return
     if (tipo === 'adivino') {
       if (id !== s.turno.id || adivino(id)) return
       marcarAdivino(id)
@@ -164,28 +195,31 @@ export default function AnfitrionMarca({ ev, invitados }) {
     const orden = barajar(ids)
     Object.assign(s, {
       fase: 'jugando', partida: semillaMarca(), orden, marcas: repartir(orden, s.categoria), adivinaron: [], ronda: 1,
-      pistas: {}, pista: null, banner: null, aviso: null, turno: null,
+      pistas: {}, pista: null, banner: null, aviso: null, turno: null, siguiente: null, pausa: null, pausaDe: null,
     })
     nuevoTurno(orden[0])
     listo()
   }
-  function pausar() {
-    cambiar(s => {
-      if (s.pausa != null) { s.turno.hasta = Date.now() + s.pausa; s.pausa = null; armar() }
-      else { s.pausa = Math.max(0, s.turno.hasta - Date.now()); clearTimeout(reloj.current) }
-    })
+  function alternarPausa() {
+    const s = g.current
+    if (s.pausa != null) { s.turno.hasta = Date.now() + s.pausa; s.pausa = null; armar() }
+    else { s.pausa = Math.max(0, s.turno.hasta - Date.now()); clearTimeout(reloj.current) }
   }
+  const pausar = () => accion('pausa', {})
 
   useEffect(() => {
     armar()
+    esperarSiguiente()
     const s = g.current
-    if (s.fase === 'jugando' && esBot(s.turno?.id)) relojBot.current = setTimeout(() => jugarBot(s.turno.n), 3000)
-    return () => { clearTimeout(reloj.current); clearTimeout(relojBot.current) }
+    if (s.fase === 'jugando' && !s.siguiente && esBot(s.turno?.id)) relojBot.current = setTimeout(() => jugarBot(s.turno.n), 3000)
+    return () => { clearTimeout(reloj.current); clearTimeout(relojBot.current); clearTimeout(relojCambio.current) }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   const s = g.current
   useRegistrarPartida(ev, s)
+  // Si se apaga la pantalla del anfitrión, el juego se congela: la mantenemos encendida
+  usePantallaEncendida(s.fase === 'jugando')
   const dicho = useRef({ turno: s.turno?.n, banner: s.banner?.t, pista: s.pista?.t })
   useEffect(() => {
     const d = dicho.current
@@ -236,13 +270,13 @@ export default function AnfitrionMarca({ ev, invitados }) {
           {s.fase === 'jugando' && (
             <div className="flex flex-wrap gap-2">
               <button onClick={() => cambiar(x => { x.vozAqui = !x.vozAqui })} className={ui.btnMini}>{s.vozAqui ? <><Volume2 size={14} />Voz aquí: sí</> : <><VolumeX size={14} />Voz aquí: no</>}</button>
-              <button onClick={pausar} className={ui.btnMini}>{s.pausa != null ? <><Play size={14} />Seguir</> : <><Pause size={14} />Pausar</>}</button>
+              <button onClick={pausar} disabled={!!s.siguiente} className={ui.btnMini}>{s.pausa != null ? <><Play size={14} />Seguir</> : <><Pause size={14} />Pausar</>}</button>
               <button onClick={() => accion('pasar', {})} className={ui.btnMini}><SkipForward size={14} />Pasar turno</button>
               <button onClick={() => window.confirm('¿Terminar el juego ahora?') && cambiar(() => terminar())} className={ui.btnMini}><Square size={13} />Terminar</button>
             </div>
           )}
           {s.fase === 'fin' && <button onClick={() => cambiar(x => { x.fase = 'config'; x.banner = null; x.turno = null })} className={`${ui.btn} w-full`}><RotateCcw size={17} />Nueva partida</button>}
-          <PartidaMarca s={vista} yoId={s.yo || null} accion={(tipo, datos = {}) => accion(tipo, { de: s.yo || s.turno?.id, ...datos })} />
+          <PartidaMarca s={vista} yoId={s.yo || null} accion={(tipo, datos = {}) => accion(tipo, { de: tipo === 'pausa' ? s.yo || undefined : s.yo || s.turno?.id, ...datos })} />
         </>
       )}
       <Cartel banner={s.banner} />

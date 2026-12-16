@@ -6,7 +6,7 @@ import { modo, letra } from './bingo.js'
 import { hablar, textoBola, useCodigoTv } from './canal.js'
 import { useEstadoJuego, Comentario } from './Jugador.jsx'
 import { Bola, Tablero, MiniFigura, Cartel, ElegirVoz } from './piezas.jsx'
-import { useRestante, nombreDe, Reloj, TarjetaPista, Podio } from './JuegoMarca.jsx'
+import { useRestante, nombreDe, Reloj, TarjetaPista, Podio, Siguiente } from './JuegoMarca.jsx'
 import { categoria, revelar } from './marcas.js'
 import { TvImpostor } from './JuegoImpostor.jsx'
 import { TvRapido } from './JuegoRapido.jsx'
@@ -152,8 +152,8 @@ function TvMarca({ s }) {
   return (
     <div className="mt-6 grid flex-1 items-center gap-10 lg:grid-cols-[1fr,1fr]">
       <div className="space-y-8 text-center">
-        {s.fase === 'jugando' ? <>
-          <p className="text-3xl font-bold uppercase tracking-[0.18em] text-slate-500">Ronda {s.ronda}{s.pausa ? ' · pausa' : ''}</p>
+        {s.fase === 'jugando' && s.siguiente ? <Siguiente s={s} grande /> : s.fase === 'jugando' ? <>
+          <p className="text-3xl font-bold uppercase tracking-[0.18em] text-slate-500">Ronda {s.ronda}{s.enPausa ? ' · ⏸️ en pausa' : ''}</p>
           <p className="text-[88px] font-black leading-none tracking-[-0.04em]">Turno de {nombreDe(s, s.turno.id)}</p>
           <Reloj seg={seg} grande />
           <TarjetaPista s={s} grande />
@@ -162,7 +162,7 @@ function TvMarca({ s }) {
       <div className="grid grid-cols-2 gap-4">
         {s.orden.map(id => {
           const a = s.adivinaron.find(x => x.id === id)
-          const turno = s.fase === 'jugando' && s.turno?.id === id
+          const turno = s.fase === 'jugando' && !s.siguiente && s.turno?.id === id
           return (
             <div key={id} className={`rounded-3xl border-4 p-5 ${turno ? 'border-[color:var(--sno-acento)] bg-[color:var(--sno-acento-fondo)]' : 'border-white/10'}`}>
               <p className="text-4xl font-black">{nombreDe(s, id)}</p>

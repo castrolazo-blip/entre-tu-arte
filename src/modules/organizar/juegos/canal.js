@@ -136,3 +136,19 @@ export function conectarTv(codigo, eventoId) {
     })
   })
 }
+
+// Mantiene encendida la pantalla del anfitrión mientras hay partida: si se bloquea, el navegador
+// congela la página y los turnos dejan de avanzar hasta que la vuelvan a abrir.
+export function usePantallaEncendida(activo) {
+  useEffect(() => {
+    if (!activo || !navigator.wakeLock) return
+    let bloqueo = null, vivo = true
+    const pedir = async () => {
+      if (document.hidden || !vivo) return
+      try { bloqueo = await navigator.wakeLock.request('screen') } catch { /* sin permiso o sin batería */ }
+    }
+    pedir()
+    document.addEventListener('visibilitychange', pedir)
+    return () => { vivo = false; document.removeEventListener('visibilitychange', pedir); bloqueo?.release?.().catch(() => {}) }
+  }, [activo])
+}

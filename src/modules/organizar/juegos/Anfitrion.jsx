@@ -3,7 +3,7 @@ import toast from 'react-hot-toast'
 import { Play, Pause, Tv, Copy, Check, RotateCcw, Square, Volume2, VolumeX, Users, Bot } from 'lucide-react'
 import { ui } from '../marca.jsx'
 import { MODOS, modo, carton, completo, bolsaNueva, semillaNueva, FRASES_DORMIDO, FRASES_FALSO, fraseAlAzar, letra } from './bingo.js'
-import { useCanalJuego, hablar, textoBola, conectarTv } from './canal.js'
+import { useCanalJuego, hablar, textoBola, conectarTv, usePantallaEncendida } from './canal.js'
 import { Bola, Tablero, MiniFigura, Cartel, ElegirVoz } from './piezas.jsx'
 import { PartidaBingo, Comentario } from './Jugador.jsx'
 import { NOMBRES_BOT, esBot, idBot, azar, entre } from './bots.js'
@@ -203,6 +203,7 @@ export default function Anfitrion({ ev, invitados = [] }) {
   // Cantor automático
   const s = g.current
   useRegistrarPartida(ev, s)
+  usePantallaEncendida(s.fase === 'jugando')
   useEffect(() => {
     if (s.fase !== 'jugando' || !s.auto) return
     const t = setInterval(cantar, s.velocidad * 1000)
