@@ -29,4 +29,6 @@ const admin = pagina('Si nos organizamos! · Administración', 'Panel del organi
 writeFileSync('dist/organizar/entrar.html', admin)
 writeFileSync('dist/organizar/panel.html', admin)
 writeFileSync('dist/organizar/tv.html', pagina('Si nos organizamos! · Modo TV', 'Pantalla del juego para la tele.'))
+// Atajo para escribir en la tele: entretuarte.com/tv → pantalla de la TV (muestra el código para conectarla)
+writeFileSync('dist/tv.html', '<!doctype html><meta charset="utf-8"><meta name="robots" content="noindex"><title>Modo TV</title><meta http-equiv="refresh" content="0;url=/organizar/tv"><script>location.replace("/organizar/tv")</script><a href="/organizar/tv">Abrir Modo TV</a>')
 console.log('Páginas de Si nos organizamos!: dist/organizar/{mi,entrar,panel,tv}.html')

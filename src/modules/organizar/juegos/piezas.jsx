@@ -1,5 +1,8 @@
 import { useEffect, useState } from 'react'
+import { Volume2 } from 'lucide-react'
+import { ui } from '../marca.jsx'
 import { LETRAS, letra, celdasFigura, modo } from './bingo.js'
+import { hablar, vocesEs, vozElegida, elegirVoz } from './canal.js'
 
 // Bola grande con la letra y el número
 export function Bola({ n, grande = false }) {
@@ -107,6 +110,41 @@ export function Cartel({ banner, premio, cerrable = true, grande = false }) {
       {banner.frase && <p className={`mt-5 max-w-3xl font-semibold opacity-90 [text-wrap:balance] ${grande ? 'text-4xl' : 'text-xl'}`}>{banner.frase}</p>}
       {banner.tipo === 'gano' && premio && <p className={`mt-6 rounded-full bg-black/15 px-6 py-2 font-bold ${grande ? 'text-4xl' : 'text-lg'}`}>Premio: {premio}</p>}
       {cerrable && <button onClick={() => setVisto(banner.t)} className="mt-10 rounded-full border-2 border-current px-6 py-2 text-base font-bold opacity-80">Cerrar</button>}
+    </div>
+  )
+}
+
+// Elegir la voz del cantor en ESTE aparato (las voces dependen del teléfono, la compu o la tele)
+export function ElegirVoz({ tipo = 'mujer', compacto = false }) {
+  const [voces, setVoces] = useState(() => vocesEs())
+  const [elegida, setElegida] = useState(vozElegida)
+  useEffect(() => {
+    const s = window.speechSynthesis
+    if (!s) return
+    const cargar = () => setVoces(vocesEs())
+    cargar()
+    s.addEventListener?.('voiceschanged', cargar)
+    const t = setTimeout(cargar, 1200)
+    return () => { s.removeEventListener?.('voiceschanged', cargar); clearTimeout(t) }
+  }, [])
+  if (!window.speechSynthesis) return null
+  const cambiar = v => { setElegida(v); elegirVoz(v); hablar('Be, cinco. ¡Bienvenidos al bingo!', tipo) }
+  const natural = v => /(natural|neural|online|premium|enhanced|mejorada|wavenet|siri)/i.test(v.name)
+  const hayNatural = voces.some(natural)
+  return (
+    <div>
+      {!compacto && <p className="mb-2 text-[13px] font-bold text-slate-500">Voz de este aparato</p>}
+      <div className="flex gap-2">
+        <select className={`${ui.campo} min-w-0 flex-1`} value={elegida} onChange={e => cambiar(e.target.value)}>
+          <option value="">Automática (la más natural)</option>
+          {voces.map(v => <option key={v.name} value={v.name}>{natural(v) ? '✨ ' : ''}{v.name.replace(/^Microsoft\s+/, '')} · {v.lang}</option>)}
+        </select>
+        <button type="button" onClick={() => hablar('Be, cinco. ¡Bienvenidos al bingo!', tipo)} className={`${ui.btnSuave} h-12 shrink-0`}><Volume2 size={16} />Probar</button>
+      </div>
+      {!compacto && <p className="mt-1.5 text-[12px] text-slate-500">
+        {hayNatural ? 'Las que tienen ✨ suenan más naturales.' : 'Este aparato solo tiene voces básicas.'}{' '}
+        Para una voz más humana: en <b>iPhone</b>, Ajustes › Accesibilidad › Contenido leído › Voces › Español (México) y descargá una «mejorada» (Paulina o Mónica). En <b>Android</b>, instalá «Servicios de voz de Google». En <b>compu o tele</b>, abrí el juego en <b>Microsoft Edge</b>: trae voces naturales gratis (Dalia, Jorge).
+      </p>}
     </div>
   )
 }

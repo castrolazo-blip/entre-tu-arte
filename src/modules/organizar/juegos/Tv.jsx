@@ -3,9 +3,9 @@ import { useSearchParams } from 'react-router-dom'
 import { Volume2, VolumeX, Maximize } from 'lucide-react'
 import { ui, Marca, useTituloApp } from '../marca.jsx'
 import { modo, letra } from './bingo.js'
-import { hablar, textoBola } from './canal.js'
+import { hablar, textoBola, useCodigoTv } from './canal.js'
 import { useEstadoJuego, Comentario } from './Jugador.jsx'
-import { Bola, Tablero, MiniFigura, Cartel } from './piezas.jsx'
+import { Bola, Tablero, MiniFigura, Cartel, ElegirVoz } from './piezas.jsx'
 import { useRestante, nombreDe, Reloj, TarjetaPista, Podio } from './JuegoMarca.jsx'
 import { categoria, revelar } from './marcas.js'
 import { TvImpostor } from './JuegoImpostor.jsx'
@@ -17,7 +17,7 @@ import { TvMimica } from './JuegoMimica.jsx'
 // Modo TV: se abre en el navegador de la tele (o una compu conectada). Solo mira y, si querés, canta.
 export default function Tv() {
   useTituloApp('Modo TV')
-  const [params] = useSearchParams()
+  const [params, setParams] = useSearchParams()
   const eventoId = params.get('e')
   const [sonido, setSonido] = useState(false)
   const sonidoRef = useRef(sonido)
@@ -88,9 +88,9 @@ export default function Tv() {
       <header className="flex items-center justify-between gap-4">
         <Marca chica />
         <div className="flex items-center gap-2">
-          <span className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[13px] font-semibold ${canal.conectado ? 'bg-emerald-50 text-emerald-800' : 'bg-amber-50 text-amber-800'}`}>
+          {eventoId && <span className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[13px] font-semibold ${canal.conectado ? 'bg-emerald-50 text-emerald-800' : 'bg-amber-50 text-amber-800'}`}>
             <span className={`h-2 w-2 rounded-full ${canal.conectado ? 'bg-emerald-500' : 'bg-amber-500'}`} />{canal.conectado ? 'En vivo' : 'Conectando…'}
-          </span>
+          </span>}
           <button onClick={() => { setSonido(x => !x); if (!sonido) hablar('Sonido activado', s?.voz === 'hombre' ? 'hombre' : 'mujer') }} className={ui.btnMini}>
             {sonido ? <Volume2 size={14} /> : <VolumeX size={14} />}{sonido ? 'Voz en la TV' : 'Activar voz'}
           </button>
@@ -98,7 +98,8 @@ export default function Tv() {
         </div>
       </header>
 
-      {!eventoId ? <p className="m-auto text-xl text-slate-500">Falta el evento en el enlace.</p>
+      {sonido && (!s || s.fase === 'config') && <div className="mx-auto mt-4 w-full max-w-xl"><ElegirVoz tipo={s?.voz === 'hombre' ? 'hombre' : 'mujer'} compacto /></div>}
+      {!eventoId ? <Emparejar alConectar={e => setParams({ e }, { replace: true })} />
         : s?.juego === 'marca' ? <TvMarca s={s} />
         : s?.juego === 'impostor' ? <TvImpostor s={s} />
         : s?.juego === 'rapido' ? <TvRapido s={s} />
@@ -170,6 +171,20 @@ function TvMarca({ s }) {
           )
         })}
       </div>
+    </div>
+  )
+}
+
+// Tele sin evento (entretuarte.com/tv): muestra un código para conectarla desde el teléfono del anfitrión
+function Emparejar({ alConectar }) {
+  const codigo = useCodigoTv(true, alConectar)
+  return (
+    <div className="m-auto text-center">
+      <p className="text-[64px] leading-none">📺</p>
+      <h1 className="mt-5 text-[44px] font-black leading-none tracking-[-0.03em]">Conectá esta tele</h1>
+      <p className="mx-auto mt-4 max-w-3xl text-2xl text-slate-400">En tu teléfono: <b className="text-white">🎮 Juegos</b> › <b className="text-white">Sí, hay TV</b> › <b className="text-white">Conectar TV</b> y escribí este código:</p>
+      <p className="mt-8 font-black tabular-nums leading-none tracking-[0.25em] text-[color:var(--sno-acento-2)] text-[150px]">{codigo || '····'}</p>
+      <p className="mt-6 text-xl text-slate-500">Dejá esta pantalla abierta. Se conecta sola.</p>
     </div>
   )
 }

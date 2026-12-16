@@ -34,21 +34,87 @@ const HABLADA = { B: 'be', I: 'i', N: 'ene', G: 'ge', O: 'o' }
 const MUJER = /(female|mujer|paulina|monica|mónica|helena|sabina|laura|lucia|lucía|elvira|dalia|marisol|esperanza|paloma|isabela|camila|francisca|soledad|google español)/i
 const HOMBRE = /(male|hombre|jorge|diego|juan|pablo|carlos|alvaro|álvaro|enrique|raul|raúl|jose|josé|andres|andrés|gerardo|tomas|tomás)/i
 
+// Calidad de una voz: las «naturales» (Edge, Chrome en línea, iPhone mejoradas) suenan mucho menos robóticas
+const NATURAL = /(natural|neural|online|premium|enhanced|mejorada|wavenet|siri)/i
+function puntaje(v) {
+  let p = 0
+  if (NATURAL.test(v.name)) p += 50
+  if (/google/i.test(v.name)) p += 20
+  if (/es[-_](MX|US|419|SV|GT|HN|CO|AR|CL|PE)/i.test(v.lang)) p += 10
+  if (/compact|eloquence|espeak/i.test(v.name)) p -= 40
+  return p
+}
+export function vocesEs() {
+  const s = window.speechSynthesis
+  if (!s) return []
+  return s.getVoices().filter(v => v.lang?.toLowerCase().startsWith('es')).sort((a, b) => puntaje(b) - puntaje(a))
+}
+// La voz que eligió este aparato (cada teléfono o tele tiene voces distintas)
+const CLAVE_VOZ = 'sno-voz-elegida'
+export const vozElegida = () => { try { return localStorage.getItem(CLAVE_VOZ) || '' } catch { return '' } }
+export const elegirVoz = nombre => { try { if (nombre) localStorage.setItem(CLAVE_VOZ, nombre); else localStorage.removeItem(CLAVE_VOZ) } catch { /* sin memoria */ } }
+
 export function hablar(texto, tipo = 'mujer') {
   const s = window.speechSynthesis
   if (!s || tipo === 'no') return
-  const voces = s.getVoices().filter(v => v.lang?.toLowerCase().startsWith('es'))
+  const voces = vocesEs()
   const buscada = tipo === 'hombre' ? HOMBRE : MUJER
   const contraria = tipo === 'hombre' ? MUJER : HOMBRE
-  const voz = voces.find(v => buscada.test(v.name) && !(tipo === 'mujer' && /\bmale\b/i.test(v.name)))
+  const propia = vozElegida()
+  // Primero la elegida en este aparato; si no, la más natural del tipo pedido
+  const voz = (propia && voces.find(v => v.name === propia))
+    || voces.find(v => buscada.test(v.name) && !(tipo === 'mujer' && /\bmale\b/i.test(v.name)) && puntaje(v) >= 20)
+    || voces.find(v => puntaje(v) >= 20 && !contraria.test(v.name))
+    || voces.find(v => buscada.test(v.name))
     || voces.find(v => !contraria.test(v.name)) || voces[0]
   const u = new SpeechSynthesisUtterance(texto)
-  u.lang = voz?.lang || 'es-ES'
+  u.lang = voz?.lang || 'es-MX'
   if (voz) u.voice = voz
-  // Si no hay una voz del tipo pedido, se ajusta el tono
-  u.pitch = voz && buscada.test(voz.name) ? 1 : tipo === 'hombre' ? 0.7 : 1.25
-  u.rate = 0.95
+  // Tono natural: forzar el tono es lo que más la hace sonar a robot
+  u.pitch = 1
+  u.rate = NATURAL.test(voz?.name || '') ? 1 : 0.95
   s.cancel()
   s.speak(u)
 }
 export const textoBola = n => `${HABLADA['BINGO'[Math.floor((n - 1) / 15)]]}, ${n}`
+
+// ── Conectar la tele con un código (como Netflix): la tele abre entretuarte.com/tv, muestra 4 números
+// y el anfitrión los escribe en su teléfono. Así nadie tiene que escribir el enlace largo con el control.
+const codigoNuevo = () => { const r = new Uint32Array(1); crypto.getRandomValues(r); return String(1000 + (r[0] % 9000)) }
+
+// En la tele: muestra el código y espera que el anfitrión le mande el evento
+export function useCodigoTv(activo, alConectar) {
+  const [codigo, setCodigo] = useState(null)
+  const ref = useRef(alConectar)
+  ref.current = alConectar
+  useEffect(() => {
+    if (!activo) return
+    const c = codigoNuevo()
+    setCodigo(c)
+    const ch = supabase.channel(`sno-tv-${c}`, { config: { broadcast: { self: false } } })
+    ch.on('broadcast', { event: 'conectar' }, ({ payload }) => {
+      if (!payload?.e) return
+      ch.send({ type: 'broadcast', event: 'listo', payload: {} })
+      setTimeout(() => ref.current(payload.e), 300)
+    })
+    ch.subscribe()
+    return () => { supabase.removeChannel(ch) }
+  }, [activo])
+  return codigo
+}
+
+// En el teléfono del anfitrión: le manda el evento a la tele del código. true si la tele contestó.
+export function conectarTv(codigo, eventoId) {
+  return new Promise(resolve => {
+    const ch = supabase.channel(`sno-tv-${codigo}`, { config: { broadcast: { self: false } } })
+    let listo = false, intervalo = null
+    const fin = ok => { if (listo) return; listo = true; clearInterval(intervalo); clearTimeout(t); supabase.removeChannel(ch); resolve(ok) }
+    const t = setTimeout(() => fin(false), 8000)
+    ch.on('broadcast', { event: 'listo' }, () => fin(true))
+    ch.subscribe(s => {
+      if (s !== 'SUBSCRIBED') return
+      const mandar = () => ch.send({ type: 'broadcast', event: 'conectar', payload: { e: eventoId } })
+      mandar(); intervalo = setInterval(mandar, 1500)
+    })
+  })
+}
