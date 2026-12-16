@@ -176,16 +176,22 @@ export const encargoCubierto = i => (i.cupos == null ? i.nombres.length > 0 : i.
 export const textoCupos = c => (c == null ? 'varios, sin límite' : c === 1 ? '1 persona' : `hasta ${c} personas`)
 
 // items: [{ nombre, detalle, cupos, nombres: ['Laura', …] }]
+// Separado en dos bloques: primero lo que falta (para que alguien se apunte) y después lo ya cubierto
 export function textoEncargos(ev, items) {
-  const cubiertos = items.filter(encargoCubierto).length
-  const lineas = items.map(i => {
-    const quien = i.nombres.length ? lista(i.nombres) : ''
-    const det = i.detalle ? ` (${i.detalle})` : ''
-    if (i.cupos == null) return `• ${i.nombre}${det} · pueden ser varios: ${quien || '⏳ nadie todavía'}`
-    const falta = i.cupos - i.nombres.length
-    return `• ${i.nombre}${det}: ${quien}${falta > 0 ? `${quien ? ' + ' : ''}⏳ ${falta === 1 && !quien ? 'falta' : `falta${falta > 1 ? 'n' : ''} ${falta}`}` : ' ✅'}`
-  })
-  return `🧾 *${ev.titulo}* · quién lleva qué\n${cubiertos} de ${items.length} cubiertos\n\n${lineas.join('\n')}\n\nPara apuntarte, abrí tu enlace del evento y tocá «Yo lo llevo».` + firma
+  const cubiertos = items.filter(encargoCubierto)
+  const faltan = items.filter(i => !encargoCubierto(i))
+  const det = i => (i.detalle ? ` (${i.detalle})` : '')
+  const lineaFalta = i => {
+    if (!i.nombres.length) return `• ${i.nombre}${det(i)}`
+    const n = i.cupos - i.nombres.length
+    return `• ${i.nombre}${det(i)}: ${lista(i.nombres)} + falta${n > 1 ? `n ${n}` : ' 1'}`
+  }
+  const lineaCubierto = i => `• ${i.nombre}${det(i)}: ${lista(i.nombres)}${i.cupos == null ? ' (pueden llevar más)' : ''}`
+  const partes = [`🧾 *${ev.titulo}* · quién lleva qué\n${cubiertos.length} de ${items.length} cubiertos`]
+  if (faltan.length) partes.push(`⏳ *Falta quién lleve (${faltan.length}):*\n${faltan.map(lineaFalta).join('\n')}`)
+  if (cubiertos.length) partes.push(`✅ *Ya cubierto (${cubiertos.length}):*\n${cubiertos.map(lineaCubierto).join('\n')}`)
+  partes.push(faltan.length ? 'Para apuntarte, abrí tu enlace del evento y tocá «Yo lo llevo».' : '🎉 ¡Ya está todo cubierto!')
+  return partes.join('\n\n') + firma
 }
 
 // ── ¿Qué comemos? ────────────────────────────────────────────────────────────
