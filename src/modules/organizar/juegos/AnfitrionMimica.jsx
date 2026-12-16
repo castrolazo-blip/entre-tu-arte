@@ -8,7 +8,7 @@ import { esBot, azar, entre } from './bots.js'
 import { useAnfitrion, primerNombre } from './useAnfitrion.js'
 import { Cartel } from './piezas.jsx'
 import PartidaMimica from './JuegoMimica.jsx'
-import { ModoTv, Opciones, EnVivo, PreguntaTv, TambienJuego, ModoPrueba } from './Anfitrion.jsx'
+import { ModoTv, Opciones, EnVivo, PreguntaTv, TambienJuego, ModoPrueba, ModoJugador } from './Anfitrion.jsx'
 import { useRegistrarPartida } from './registro.js'
 
 const INICIAL = { juego: 'mimica', fase: 'config', armado: 'azar', asignar: {}, juecesElegidos: {}, tv: false, vozAqui: true, yo: '', jugadores: {} }
@@ -237,7 +237,7 @@ export default function AnfitrionMimica({ ev, invitados }) {
           {!listoParaEmpezar && s.armado === 'azar' && <p className="-mt-3 text-center text-[13px] text-slate-500">Se necesitan al menos 2 jugadores.</p>}
         </div>
       ) : (
-        <>
+        <ModoJugador terminado={s.fase === 'fin'} activo={!!s.yo} nombre={invitados.find(i => i.persona_id === s.yo)?.nombre?.split(' ')[0]} controles={<>
           <div className="flex flex-wrap gap-2">
             <button onClick={() => cambiar(x => { x.vozAqui = !x.vozAqui })} className={ui.btnMini}>{s.vozAqui ? <><Volume2 size={14} />Voz aquí: sí</> : <><VolumeX size={14} />Voz aquí: no</>}</button>
             {s.fase === 'listo' && t && t.actor !== s.yo && <button onClick={() => empezarTurno(null)} className={ui.btnMini}><Play size={14} />Empezar el turno de {nombre(t.actor)}</button>}
@@ -245,6 +245,7 @@ export default function AnfitrionMimica({ ev, invitados }) {
             {s.fase !== 'fin' && <button onClick={terminar} className={ui.btnMini}><Square size={13} />Terminar</button>}
           </div>
           {s.fase === 'fin' && <button onClick={() => cambiar(x => { x.fase = 'config'; x.banner = null })} className={`${ui.btn} w-full`}><RotateCcw size={17} />Jugar otra vez</button>}
+        </>}>
           <PartidaMimica s={publico(s)} yoId={s.yo || null} director={!s.yo}
             accion={(tipo, d = {}) => {
               const de = s.yo || null
@@ -253,7 +254,7 @@ export default function AnfitrionMimica({ ev, invitados }) {
               if (tipo === 'marcar') marcar(de, d.idx, d.ok)
               if (tipo === 'confirmar') confirmar(de)
             }} />
-        </>
+        </ModoJugador>
       )}
       <Cartel banner={s.banner} />
     </div>

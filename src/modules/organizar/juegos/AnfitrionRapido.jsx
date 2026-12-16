@@ -8,7 +8,7 @@ import { esBot, azar, entre } from './bots.js'
 import { useAnfitrion, primerNombre } from './useAnfitrion.js'
 import { Cartel } from './piezas.jsx'
 import PartidaRapido from './JuegoRapido.jsx'
-import { ModoTv, Opciones, EnVivo, PreguntaTv, TambienJuego, ModoPrueba } from './Anfitrion.jsx'
+import { ModoTv, Opciones, EnVivo, PreguntaTv, TambienJuego, ModoPrueba, ModoJugador } from './Anfitrion.jsx'
 import { useRegistrarPartida } from './registro.js'
 
 const PAUSA_RESULTADO = 7000
@@ -154,7 +154,7 @@ export default function AnfitrionRapido({ ev, invitados }) {
           <button onClick={empezar} disabled={total < 1} className={`${ui.btn} h-14 w-full text-base`}><Play size={19} />Empezar las preguntas</button>
         </div>
       ) : (
-        <>
+        <ModoJugador terminado={s.fase === 'fin'} activo={!!s.yo} nombre={invitados.find(i => i.persona_id === s.yo)?.nombre?.split(' ')[0]} controles={<>
           <div className="flex flex-wrap gap-2">
             <button onClick={() => cambiar(x => { x.vozAqui = !x.vozAqui })} className={ui.btnMini}>{s.vozAqui ? <><Volume2 size={14} />Voz aquí: sí</> : <><VolumeX size={14} />Voz aquí: no</>}</button>
             {s.fase === 'pregunta' && <button onClick={() => revelar(s.i)} className={ui.btnMini}><SkipForward size={14} />Cerrar pregunta</button>}
@@ -162,8 +162,9 @@ export default function AnfitrionRapido({ ev, invitados }) {
             {s.fase !== 'fin' && <button onClick={() => window.confirm('¿Terminar el juego?') && cambiar(x => { limpiar(); x.fase = 'config'; x.banner = null })} className={ui.btnMini}><Square size={13} />Terminar</button>}
           </div>
           {s.fase === 'fin' && <button onClick={() => cambiar(x => { x.fase = 'config'; x.banner = null })} className={`${ui.btn} w-full`}><RotateCcw size={17} />Jugar otra vez</button>}
+        </>}>
           <PartidaRapido s={publico(s)} yoId={s.yo || null} accion={(tipo, d) => tipo === 'responder' && s.yo && responder(s.yo, d.opcion)} />
-        </>
+        </ModoJugador>
       )}
       <Cartel banner={s.banner} />
     </div>

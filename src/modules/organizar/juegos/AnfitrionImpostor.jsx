@@ -8,7 +8,7 @@ import { esBot, azar, entre } from './bots.js'
 import { useAnfitrion, primerNombre } from './useAnfitrion.js'
 import { Cartel } from './piezas.jsx'
 import PartidaImpostor from './JuegoImpostor.jsx'
-import { ModoTv, Opciones, EnVivo, PreguntaTv, TambienJuego, ModoPrueba } from './Anfitrion.jsx'
+import { ModoTv, Opciones, EnVivo, PreguntaTv, TambienJuego, ModoPrueba, ModoJugador } from './Anfitrion.jsx'
 import { useRegistrarPartida } from './registro.js'
 
 const VOTO_SEG = 40
@@ -215,7 +215,7 @@ export default function AnfitrionImpostor({ ev, invitados }) {
           {Object.keys(s.marcador).length > 0 && <button onClick={() => window.confirm('¿Borrar el marcador de la noche?') && cambiar(x => { x.marcador = {} })} className={ui.btnMini}>Borrar marcador</button>}
         </div>
       ) : (
-        <>
+        <ModoJugador terminado={s.fase === 'fin'} activo={!!s.yo} nombre={invitados.find(i => i.persona_id === s.yo)?.nombre?.split(' ')[0]} controles={<>
           <div className="flex flex-wrap gap-2">
             <button onClick={() => cambiar(x => { x.vozAqui = !x.vozAqui })} className={ui.btnMini}>{s.vozAqui ? <><Volume2 size={14} />Voz aquí: sí</> : <><VolumeX size={14} />Voz aquí: no</>}</button>
             {s.fase === 'pistas' && <button onClick={() => finTurno(s.turno.n)} className={ui.btnMini}><SkipForward size={14} />Pasar turno</button>}
@@ -223,8 +223,9 @@ export default function AnfitrionImpostor({ ev, invitados }) {
             {s.fase !== 'fin' && <button onClick={() => window.confirm('¿Terminar la ronda sin resultado?') && cambiar(x => { limpiar(); x.fase = 'config'; x.banner = null })} className={ui.btnMini}><Square size={13} />Terminar</button>}
           </div>
           {s.fase === 'fin' && <button onClick={() => cambiar(x => { x.fase = 'config'; x.banner = null })} className={`${ui.btn} w-full`}><RotateCcw size={17} />Otra ronda</button>}
+        </>}>
           <PartidaImpostor s={publico(s)} yoId={s.yo || null} accion={accionYo} puedeVerSecreto={!s.yo} />
-        </>
+        </ModoJugador>
       )}
       <Cartel banner={s.banner} />
     </div>

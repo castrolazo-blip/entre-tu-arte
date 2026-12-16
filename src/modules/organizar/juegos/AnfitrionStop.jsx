@@ -7,7 +7,7 @@ import { esBot, azar, entre } from './bots.js'
 import { useAnfitrion, primerNombre } from './useAnfitrion.js'
 import { Cartel } from './piezas.jsx'
 import PartidaStop from './JuegoStop.jsx'
-import { ModoTv, Opciones, EnVivo, PreguntaTv, TambienJuego, ModoPrueba } from './Anfitrion.jsx'
+import { ModoTv, Opciones, EnVivo, PreguntaTv, TambienJuego, ModoPrueba, ModoJugador } from './Anfitrion.jsx'
 import { useRegistrarPartida } from './registro.js'
 
 const STOP_MS = 5000      // tiempo para terminar después de «¡Bachillerato Stop!»
@@ -260,16 +260,17 @@ export default function AnfitrionStop({ ev, invitados }) {
           <button onClick={empezar} disabled={total < 1 || s.cats.length < 2} className={`${ui.btn} h-14 w-full text-base`}><Play size={19} />Sacar la primera letra</button>
         </div>
       ) : (
-        <>
+        <ModoJugador terminado={s.fase === 'fin'} activo={!!s.yo} nombre={invitados.find(i => i.persona_id === s.yo)?.nombre?.split(' ')[0]} controles={<>
           <div className="flex flex-wrap gap-2">
             <button onClick={() => cambiar(x => { x.vozAqui = !x.vozAqui })} className={ui.btnMini}>{s.vozAqui ? <><Volume2 size={14} />Voz aquí: sí</> : <><VolumeX size={14} />Voz aquí: no</>}</button>
             {s.fase === 'escribir' && <button onClick={() => cerrar(s.n)} className={ui.btnMini}><SkipForward size={14} />Cortar el tiempo</button>}
             {s.fase !== 'fin' && <button onClick={() => window.confirm('¿Terminar el juego?') && cambiar(x => { limpiar(); x.fase = 'config'; x.banner = null })} className={ui.btnMini}><Square size={13} />Terminar</button>}
           </div>
           {s.fase === 'fin' && <button onClick={() => cambiar(x => { x.fase = 'config'; x.banner = null })} className={`${ui.btn} w-full`}><RotateCcw size={17} />Jugar otra vez</button>}
+        </>}>
           <PartidaStop s={vista} yoId={s.yo || null} accion={accionYo}
             anfitrion={{ puntuar, dudar: id => dudar(s.yo || 'admin', id), siguienteCategoria, siguienteLetra, ultima: vista.ci + 1 >= vista.cats.length, ultimaLetra: s.n + 1 >= (s.letras?.length || 0) }} />
-        </>
+        </ModoJugador>
       )}
       <Cartel banner={s.banner} />
     </div>
