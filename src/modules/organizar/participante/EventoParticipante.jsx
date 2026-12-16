@@ -4,7 +4,7 @@ import { ArrowLeft, Check, Lock, CalendarPlus, Download, Loader2, Vote, PartyPop
 import { ui } from '../marca.jsx'
 import { FondoFoto } from '../FotoEvento.jsx'
 import { esRifa } from '../rifas.js'
-import { calcularReparto, conSigno, dinero } from '../gastos.js'
+import { calcularReparto, conSigno, dinero, itemsCuenta } from '../gastos.js'
 import Calendario from '../Calendario.jsx'
 import AmigoParticipante from './AmigoParticipante.jsx'
 import EncargosParticipante from './EncargosParticipante.jsx'
@@ -156,7 +156,7 @@ function tarjetas(ev) {
 
   t.push({ id: 'juegos', titulo: '🎮 Juegos', estado: 'Bingo, marca, impostor, rápido, stop · ranking', pendiente: false })
 
-  const r = calcularReparto((ev.reparto || []).map(p => ({ ...p, pagado: Number(p.pagado) })))
+  const r = calcularReparto((ev.reparto || []).map(p => ({ ...p, pagado: Number(p.pagado) })), itemsCuenta((ev.encargos || []).filter(i => !esRifa(i))))
   if (r.total) {
     const yo = (ev.reparto || []).find(p => p.yo)
     const mio = yo ? r.saldos[yo.id] || 0 : 0

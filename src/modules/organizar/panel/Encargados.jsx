@@ -2,8 +2,8 @@ import { useCallback, useEffect, useState } from 'react'
 import toast from 'react-hot-toast'
 import { ClipboardList, Plus, X, Copy, Check, MessageCircle, Trash2, Loader2, Wallet } from 'lucide-react'
 import { ui } from '../marca.jsx'
-import { encargosDe, crearEncargos, actualizarEncargo, borrarEncargo, asignarEncargo, quitarResponsable, anotarGasto, pagadores, cambiarPaga, mensajeError } from '../servicio.js'
-import { calcularReparto, dinero } from '../gastos.js'
+import { encargosDe, crearEncargos, actualizarEncargo, borrarEncargo, asignarEncargo, quitarResponsable, anotarGasto, pagadores, cambiarPaga, cambiarExento, mensajeError } from '../servicio.js'
+import { calcularReparto, dinero, itemsCuenta } from '../gastos.js'
 import TablaReparto, { QuienPagaAQuien } from '../TablaReparto.jsx'
 import { esRifa } from '../rifas.js'
 import { SUGERIDOS, SUGERIDOS_VARIOS, textoEncargos, encargoCubierto, textoGastos } from '../whatsapp.js'
@@ -57,7 +57,11 @@ export default function Encargados({ ev, invitados, parte }) {
 
   const resumen = (
     <ResumenGastos ev={ev} items={items} invitados={invitados} paga={paga} ocupado={ocupado}
-      alternarPaga={(pid, v) => { setPaga(x => ({ ...x, [pid]: v })); hacer(() => cambiarPaga(ev.id, pid, v)) }} />
+      alternarPaga={(pid, v) => { setPaga(x => ({ ...x, [pid]: v })); hacer(() => cambiarPaga(ev.id, pid, v)) }}
+      alternarExento={(pid, encargo, exento) => {
+        setItems(xs => xs.map(i => i.id !== encargo ? i : { ...i, exentos: exento ? [...i.exentos, pid] : i.exentos.filter(x => x !== pid) }))
+        hacer(() => cambiarExento(encargo, pid, exento))
+      }} />
   )
   if (parte === 'cuenta') {
     const hayGastos = items.some(i => Object.values(i.gastos || {}).some(g => g != null))
@@ -143,7 +147,7 @@ export default function Encargados({ ev, invitados, parte }) {
   )
 }
 
-function ResumenGastos({ ev, items, invitados, paga, ocupado, alternarPaga }) {
+function ResumenGastos({ ev, items, invitados, paga, alternarPaga, alternarExento }) {
   const [copiado, setCopiado] = useState(false)
   const [conPagos, setConPagos] = useState(false)
   const pagado = {}
@@ -154,7 +158,7 @@ function ResumenGastos({ ev, items, invitados, paga, ocupado, alternarPaga }) {
   }
   if (!detalle.length) return null
   const personas = invitados.map(x => ({ id: x.persona_id, nombre: x.nombre, paga: paga[x.persona_id] !== false, pagado: pagado[x.persona_id] || 0 }))
-  const r = calcularReparto(personas)
+  const r = calcularReparto(personas, itemsCuenta(items))
   const texto = textoGastos(ev, r, detalle, conPagos)
   async function copiar() {
     try { await navigator.clipboard.writeText(texto); setCopiado(true); setTimeout(() => setCopiado(false), 1500) } catch { toast.error('No se pudo copiar') }
@@ -162,17 +166,17 @@ function ResumenGastos({ ev, items, invitados, paga, ocupado, alternarPaga }) {
   return (
     <div className="mt-5 rounded-2xl bg-slate-50 p-4">
       <div className="flex flex-wrap items-center gap-2">
-        <p className="flex flex-1 items-center gap-2 font-bold"><Wallet size={18} className="text-teal-700" />Gastos: {dinero(r.total)} · {r.pagan} pagan · {dinero(r.cuota)} c/u</p>
+        <p className="flex flex-1 items-center gap-2 font-bold"><Wallet size={18} className="text-teal-700" />Gastos: {dinero(r.total)} · {r.pagan} pagan · {r.parejo ? `${dinero(r.cuota)} c/u` : 'a cada quien lo suyo'}</p>
         <button onClick={copiar} className={ui.btnMini}>{copiado ? <Check size={14} /> : <Copy size={14} />}Copiar</button>
         <a href={`https://wa.me/?text=${encodeURIComponent(texto)}`} target="_blank" rel="noreferrer" className={ui.btnMini}><MessageCircle size={14} className="text-[#25D366]" />Enviar al grupo</a>
       </div>
-      <TablaReparto personas={personas} r={r} alternarPaga={alternarPaga} nombreCompleto />
+      <TablaReparto personas={personas} r={r} alternarPaga={alternarPaga} alternarExento={alternarExento} nombreCompleto />
       <QuienPagaAQuien transferencias={r.transferencias} />
       <label className="mt-3 flex items-center gap-2 text-[13px] text-slate-600">
         <input id="mensaje-con-pagos" type="checkbox" checked={conPagos} onChange={e => setConPagos(e.target.checked)} className="h-4 w-4 accent-teal-700" />
         Incluir «quién le paga a quién» en el mensaje al grupo
       </label>
-      <p className="mt-2 text-[12px] text-slate-500">«Le toca» es el total dividido entre los que pagan. «−» es lo que le falta poner y «+» lo que puso de más y le devuelven. Destildá a quien no entra en el reparto (por ejemplo, un niño); para anotar o corregir un gasto, tocá el monto junto al nombre en la lista de arriba.</p>
+      <p className="mt-2 text-[12px] text-slate-500">«Le toca» es el total dividido entre los que pagan. «−» es lo que le falta poner y «+» lo que puso de más y le devuelven. Destildá a quien no entra en nada (por ejemplo, un niño). <b>Tocá un nombre</b> para ver cuánto le toca de cada cosa y quitarle lo que no paga (ej.: no come carne). Para anotar o corregir un gasto, tocá el monto junto al nombre en la lista de arriba.</p>
     </div>
   )
 }

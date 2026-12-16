@@ -63,6 +63,13 @@ tocando el monto junto al nombre. La app suma, divide entre los invitados que pa
 y calcula quién le paga a quién con el menor número de pagos, al centavo. Los montos y el cuadre los ven todos los
 invitados del evento. Base de datos: `supabase/migrations/20261116000000_gastos.sql`.
 
+**Partes de la cuenta (quién no paga qué):** en «La cuenta», el administrador toca el nombre de una persona y ve
+cuánto le toca de cada cosa (carne, postre…). Destildando una cosa, esa persona no la paga (ej.: Ivonne no come
+carne) y su parte se reparte entre los demás. Si alguien no paga nada, se destilda la casilla de la derecha. El
+invitado ve su propio desglose («no paga» en lo que se le quitó) y el mensaje al grupo agrega «No pagan». Lo que se
+gastó sin anotarse en ninguna cosa se reparte entre todos como «Otros gastos».
+Base de datos: `supabase/migrations/20261221000000_partes_cuenta.sql`.
+
 ## Recordatorio del evento (fecha confirmada)
 Cuando la fecha está confirmada, todavía no pasó y hay lista de «Quién lleva qué», el botón grande del evento
 pasa a ser «⏰ Recordatorio al grupo»: cuánto falta, qué lleva cada quien y qué cosas siguen pendientes.

@@ -222,7 +222,9 @@ export function textoGastos(ev, r, detalle, conPagos = false) {
   const pagos = r.transferencias.map(t => `➡️ ${primerNombre(t.de.nombre)} le paga ${dinero(t.monto)} a ${primerNombre(t.a.nombre)}`)
   const totales = (r.personas || []).filter(p => p.paga || r.saldos[p.id]).map(p => [p, r.saldos[p.id] || 0])
     .sort((a, b) => a[1] - b[1]).map(([p, v]) => `• ${primerNombre(p.nombre)}: ${conSigno(v)}${v ? '' : ' ✅'}`)
-  return `💸 *${ev.titulo}* · gastos\nTotal: ${dinero(r.total)} · somos ${r.pagan} · toca ${dinero(r.cuota)} c/u\n\n${lineas.join('\n')}` +
+  const fuera = (r.excluidos || []).map(x => `• ${x.nombre}: ${x.personas.map(primerNombre).join(', ')}`)
+  return `💸 *${ev.titulo}* · gastos\nTotal: ${dinero(r.total)} · somos ${r.pagan} · ${r.parejo === false ? 'a cada quien le toca según lo que consume' : `toca ${dinero(r.cuota)} c/u`}\n\n${lineas.join('\n')}` +
+    (fuera.length ? `\n\n*No pagan:*\n${fuera.join('\n')}` : '') +
     (totales.length ? `\n\n*Total por persona* (− pone · + le devuelven):\n${totales.join('\n')}` : '') +
     (conPagos && pagos.length ? `\n\n*Quién le paga a quién:*\n${pagos.join('\n')}` : '') + firma
 }
