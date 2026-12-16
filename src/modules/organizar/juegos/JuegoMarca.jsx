@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import toast from 'react-hot-toast'
 import { X, Lightbulb, SkipForward, Pause, Play } from 'lucide-react'
-import { categoria, revelar, tipoDe } from './marcas.js'
+import { categoria, revelar, TIPOS } from './marcas.js'
 
 // Segundos que le quedan al turno. El anfitrión manda cuántos milisegundos faltaban;
 // cada pantalla cuenta desde que le llegó (así no importa si los relojes no coinciden).
@@ -20,14 +20,29 @@ export function useRestante(s) {
 
 export const nombreDe = (s, id) => s.jugadores?.find(j => j.id === id)?.nombre || '¿?'
 
-// Pista inicial del turno: qué tipo de cosa es la marca (bebida, comida, transporte…)
-export function PistaTipo({ s, id, grande = false }) {
-  const t = s.pistaTipo !== false && id && tipoDe(revelar(s.marcas?.[id] || ''))
-  if (!t) return null
+// Guía para preguntar: todos los tipos de marca, SIN decir cuál es. El dueño del turno los va tachando
+// (❌ no es) o marcando (✅ sí es) según le contestan; todos y la TV ven cómo va.
+export function GuiaTipos({ s, id, yoId, accion, grande = false }) {
+  if (s.pistaTipo === false || !id) return null
+  const mia = s.guia?.[id] || {}
+  const puedo = id === yoId && accion && s.fase === 'jugando'
   return (
-    <p className={`inline-flex items-center gap-2 rounded-full border border-[color:var(--sno-acento)] font-bold ${grande ? 'px-8 py-3 text-4xl' : 'mt-2 px-3 py-1 text-[14px]'}`}>
-      <span>{t.emoji}</span><span>Pista: {t.texto}</span>
-    </p>
+    <div className={grande ? 'text-center' : 'mt-3'}>
+      <p className={`font-bold text-slate-500 ${grande ? 'mb-3 text-xl' : 'mb-1.5 text-[12px]'}`}>
+        {puedo ? '¿Qué tipo de marca soy? Preguntá y tocá para marcar ❌ o ✅' : `Guía de ${nombreDe(s, id)}: ¿qué tipo de marca es?`}
+      </p>
+      <div className={`flex flex-wrap gap-1.5 ${grande ? 'justify-center gap-2' : ''}`}>
+        {TIPOS.map(t => {
+          const e = mia[t.id]
+          const cls = e === 'si' ? 'border-emerald-500 bg-emerald-500/15 text-emerald-300' : e === 'no' ? 'border-slate-200 text-slate-500 line-through opacity-60' : 'border-slate-200 text-slate-200'
+          const cont = <>{e === 'si' ? '✅' : e === 'no' ? '❌' : t.emoji} {t.corto}</>
+          const base = `inline-flex items-center gap-1 rounded-full border font-semibold ${cls} ${grande ? 'px-4 py-1.5 text-xl' : 'px-2.5 py-1 text-[13px]'}`
+          return puedo
+            ? <button key={t.id} onClick={() => accion('guia', { id: t.id })} className={base}>{cont}</button>
+            : <span key={t.id} className={base}>{cont}</span>
+        })}
+      </div>
+    </div>
   )
 }
 
@@ -93,10 +108,10 @@ export default function PartidaMarca({ s, yoId, accion }) {
             <p className="text-[12px] font-bold uppercase tracking-[0.14em] text-slate-500">Ronda {s.ronda}{s.enPausa ? ' · en pausa' : ''}</p>
             <p className="text-[24px] font-black leading-tight">{miTurno ? '¡Es tu turno!' : `Turno de ${nombreDe(s, s.turno.id)}`}</p>
             <p className="text-[14px] text-slate-500">{miTurno ? 'Preguntá cosas de sí o no para descubrir tu marca.' : 'Tocá su nombre para ver su marca y contestale.'}</p>
-            <PistaTipo s={s} id={s.turno.id} />
           </div>
         </section>
       )}
+      {s.fase === 'jugando' && !s.siguiente && <GuiaTipos s={s} id={s.turno.id} yoId={yoId} accion={accion} />}
 
       {miTurno && !s.siguiente && (
         <div className="grid grid-cols-2 gap-2">

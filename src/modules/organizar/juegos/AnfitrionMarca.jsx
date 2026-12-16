@@ -1,7 +1,7 @@
 import { useEffect, useReducer, useRef } from 'react'
 import { Play, Pause, SkipForward, Square, RotateCcw, Users, Volume2, VolumeX } from 'lucide-react'
 import { ui } from '../marca.jsx'
-import { CATEGORIAS, TODAS, PREGUNTAS_PISTA, FRASES_ULTIMO, alAzar, barajar, repartir, ocultar, semillaMarca, tipoDe } from './marcas.js'
+import { CATEGORIAS, TODAS, PREGUNTAS_PISTA, FRASES_ULTIMO, alAzar, barajar, repartir, ocultar, semillaMarca, TIPOS } from './marcas.js'
 import { useCanalJuego, hablar, usePantallaEncendida } from './canal.js'
 import { Cartel } from './piezas.jsx'
 import PartidaMarca from './JuegoMarca.jsx'
@@ -26,6 +26,7 @@ function publico(g) {
     ronda: g.ronda, orden: g.orden || [], adivinaron: g.adivinaron || [], turno, pausa: g.pausa != null || !!g.siguiente, pista: g.pista || null,
     enPausa: g.pausa != null, pausaDe: g.pausaDe || null, siguiente: g.siguiente ? { id: g.siguiente.id, antes: g.turno?.id } : null,
     tarde: g.ultimo && Date.now() < g.ultimo.hasta ? g.ultimo.id : null,
+    guia: g.guia || {},
     pistas: g.pistas || {}, banner: g.banner || null, aviso: g.aviso || null,
     marcas: Object.fromEntries(Object.entries(g.marcas || {}).map(([id, m]) => [id, ocultar(m)])),
     jugadores: Object.entries(g.jugadores || {}).map(([id, j]) => ({ id, nombre: j.nombre, bot: esBot(id) })),
@@ -175,6 +176,17 @@ export default function AnfitrionMarca({ ev, invitados }) {
       listo()
       return
     }
+    if (tipo === 'guia') {
+      // El jugador va marcando lo que le contestan: sin marcar → ❌ no es → ✅ sí es → sin marcar
+      if (!de || !s.orden.includes(de) || !TIPOS.some(t => t.id === id)) return
+      s.guia = s.guia || {}
+      const mia = { ...(s.guia[de] || {}) }
+      const ahora = mia[id] === 'no' ? 'si' : mia[id] === 'si' ? null : 'no'
+      if (ahora) mia[id] = ahora; else delete mia[id]
+      s.guia[de] = mia
+      listo()
+      return
+    }
     if (tipo === 'adivino') {
       const vale = id === s.turno.id || (s.ultimo?.id === id && Date.now() < s.ultimo.hasta)
       if (!vale || adivino(id)) return
@@ -213,7 +225,7 @@ export default function AnfitrionMarca({ ev, invitados }) {
     const orden = barajar(ids)
     Object.assign(s, {
       fase: 'jugando', partida: semillaMarca(), orden, marcas: repartir(orden, s.categoria), adivinaron: [], ronda: 1,
-      pistas: {}, pista: null, banner: null, aviso: null, turno: null, siguiente: null, pausa: null, pausaDe: null, ultimo: null,
+      pistas: {}, pista: null, banner: null, aviso: null, turno: null, siguiente: null, pausa: null, pausaDe: null, ultimo: null, guia: {},
     })
     nuevoTurno(orden[0])
     listo()
@@ -244,7 +256,7 @@ export default function AnfitrionMarca({ ev, invitados }) {
     if (s.fase !== 'config' && s.vozAqui !== false) {
       if (s.banner && s.banner.t !== d.banner) hablar(`${s.banner.titulo} ${s.banner.frase || ''}`, 'mujer')
       else if (s.pista && s.pista.t !== d.pista) hablar(`Pista para ${nombre(s.pista.para)}. Contesta ${nombre(s.pista.de)}: ${s.pista.pregunta}`, 'mujer')
-      else if (s.fase === 'jugando' && s.turno && s.turno.n !== d.turno) hablar(`Turno de ${nombre(s.turno.id)}.${s.pistaTipo !== false && tipoDe(s.marcas[s.turno.id]) ? ` Pista: ${tipoDe(s.marcas[s.turno.id]).texto}.` : ''}`, 'mujer')
+      else if (s.fase === 'jugando' && s.turno && s.turno.n !== d.turno) hablar(`Turno de ${nombre(s.turno.id)}`, 'mujer')
     }
     dicho.current = { turno: s.turno?.n, banner: s.banner?.t, pista: s.pista?.t }
   })
@@ -272,7 +284,7 @@ export default function AnfitrionMarca({ ev, invitados }) {
           <section className={`${ui.tarjeta} space-y-5`}>
             <Opciones titulo="Categoría de marcas" valor={s.categoria} opciones={[TODAS, ...CATEGORIAS].map(c => [c.id, c.nombre])} cambiar={v => cambiar(x => { x.categoria = v })} />
             <Opciones titulo="Tiempo por turno" valor={s.turnoSeg} opciones={[[20, '20 s'], [30, '30 s'], [45, '45 s'], [60, '60 s']]} cambiar={v => cambiar(x => { x.turnoSeg = v })} />
-            <Opciones titulo="Pista inicial en cada turno (ej.: «🥤 Es una bebida»)" valor={s.pistaTipo !== false} opciones={[[true, 'Sí'], [false, 'No']]} cambiar={v => cambiar(x => { x.pistaTipo = v })} />
+            <Opciones titulo="Guía para preguntar: lista de tipos (¿soy bebida? ¿transporte?…)" valor={s.pistaTipo !== false} opciones={[[true, 'Sí'], [false, 'No']]} cambiar={v => cambiar(x => { x.pistaTipo = v })} />
             <Opciones titulo="Pista: se puede pedir después de" valor={s.pistaDesde} opciones={[[3, '3 rondas'], [5, '5 rondas'], [7, '7 rondas']]} cambiar={v => cambiar(x => { x.pistaDesde = v })} />
             <TambienJuego s={s} cambiar={cambiar} invitados={invitados} nota="Si jugás, en esta pantalla no vas a ver tu marca." />
             <ModoPrueba s={s} cambiar={cambiar} />

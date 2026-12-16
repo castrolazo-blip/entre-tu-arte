@@ -6,7 +6,7 @@ import { modo, letra } from './bingo.js'
 import { hablar, textoBola, useCodigoTv } from './canal.js'
 import { useEstadoJuego, Comentario } from './Jugador.jsx'
 import { Bola, Tablero, MiniFigura, Cartel, ElegirVoz } from './piezas.jsx'
-import { useRestante, nombreDe, Reloj, TarjetaPista, Podio, Siguiente, PistaTipo } from './JuegoMarca.jsx'
+import { useRestante, nombreDe, Reloj, TarjetaPista, Podio, Siguiente, GuiaTipos } from './JuegoMarca.jsx'
 import { categoria, revelar } from './marcas.js'
 import { TvImpostor } from './JuegoImpostor.jsx'
 import { TvRapido } from './JuegoRapido.jsx'
@@ -155,11 +155,12 @@ function TvMarca({ s }) {
         {s.fase === 'jugando' && s.siguiente ? <Siguiente s={s} grande /> : s.fase === 'jugando' ? <>
           <p className="text-3xl font-bold uppercase tracking-[0.18em] text-slate-500">Ronda {s.ronda}{s.enPausa ? ' · ⏸️ en pausa' : ''}</p>
           <p className="text-[88px] font-black leading-none tracking-[-0.04em]">Turno de {nombreDe(s, s.turno.id)}</p>
-          <PistaTipo s={s} id={s.turno.id} grande />
           <Reloj seg={seg} grande />
           <TarjetaPista s={s} grande />
         </> : <Podio s={s} grande />}
       </div>
+      <div className="space-y-6">
+      {s.fase === 'jugando' && !s.siguiente && <GuiaTipos s={s} id={s.turno.id} grande />}
       <div className="grid grid-cols-2 gap-4">
         {s.orden.map(id => {
           const a = s.adivinaron.find(x => x.id === id)
@@ -171,6 +172,7 @@ function TvMarca({ s }) {
             </div>
           )
         })}
+      </div>
       </div>
     </div>
   )
