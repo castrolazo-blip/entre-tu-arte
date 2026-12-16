@@ -9,6 +9,26 @@ export const CATEGORIAS = [
   { id: 'sv', nombre: 'De El Salvador y la región', marcas: ['Pollo Campero', 'Pilsener', 'Golden', 'Suprema', 'Kolashanpan', 'Salvacola', 'Diana', 'Super Selectos', 'Pan Lido', 'Simán', 'Pops', 'Biggest', 'Mister Donut', 'Tigo', 'Claro', 'Banco Agrícola', 'Sello de Oro', 'La Prensa Gráfica', 'El Diario de Hoy', 'Avianca', 'PriceSmart', 'Walmart'] },
 ]
 export const TODAS = { id: 'todas', nombre: 'Todas mezcladas' }
+
+// Pista inicial: qué tipo de cosa es la marca. Toda marca de arriba tiene que estar en uno de estos tipos
+// (lo revisa scripts/revisar-marcas.mjs).
+export const TIPOS = [
+  { id: 'bebida', emoji: '🥤', texto: 'Es una bebida', marcas: ['Coca-Cola', 'Pepsi', 'Red Bull', 'Gatorade', 'Heineken', 'Corona', 'Fanta', 'Sprite', "Jack Daniel's", 'Pilsener', 'Golden', 'Suprema', 'Kolashanpan', 'Salvacola'] },
+  { id: 'comida', emoji: '🍫', texto: 'Es comida (algo que se compra para comer)', marcas: ['Nestlé', 'Doritos', "Lay's", 'Oreo', 'Nutella', "Kellogg's", 'Maggi', 'Kit Kat', "M&M's", 'Pringles', 'Gerber', 'Diana', 'Pan Lido', 'Sello de Oro'] },
+  { id: 'restaurante', emoji: '🍔', texto: 'Es un lugar: restaurante o café', marcas: ["McDonald's", 'Burger King', 'KFC', 'Pizza Hut', "Domino's", 'Starbucks', 'Subway', 'Taco Bell', "Wendy's", 'Little Caesars', 'Pollo Campero', 'Pops', 'Biggest', 'Mister Donut'] },
+  { id: 'tienda', emoji: '🛒', texto: 'Es un lugar: tienda o supermercado', marcas: ['Super Selectos', 'Simán', 'PriceSmart', 'Walmart'] },
+  { id: 'transporte', emoji: '🚗', texto: 'Es transporte (carros, motos o aviones)', marcas: ['Toyota', 'Honda', 'Nissan', 'Ford', 'Chevrolet', 'BMW', 'Mercedes-Benz', 'Audi', 'Ferrari', 'Lamborghini', 'Porsche', 'Volkswagen', 'Kia', 'Hyundai', 'Mazda', 'Jeep', 'Harley-Davidson', 'Yamaha', 'Suzuki', 'Mitsubishi', 'Volvo', 'Tesla', 'Land Rover', 'Subaru', 'Ducati', 'Avianca'] },
+  { id: 'carro', emoji: '⛽', texto: 'Es algo para el carro (gasolina o llantas)', marcas: ['Shell', 'Texaco', 'Michelin', 'Goodyear', 'Bridgestone'] },
+  { id: 'tecnologia', emoji: '💻', texto: 'Es tecnología (aparatos o computadoras)', marcas: ['Apple', 'Samsung', 'Google', 'Microsoft', 'Sony', 'PlayStation', 'Nintendo', 'Xbox', 'Huawei', 'Xiaomi', 'Intel', 'HP', 'Canon'] },
+  { id: 'app', emoji: '📱', texto: 'Es una app o página de internet', marcas: ['Facebook', 'Instagram', 'WhatsApp', 'TikTok', 'YouTube', 'Netflix', 'Spotify', 'Amazon', 'Uber', 'Airbnb', 'Zoom', 'Waze', 'Disney+', 'Shein', 'Temu', 'Mercado Libre'] },
+  { id: 'ropa', emoji: '👕', texto: 'Es moda: ropa, zapatos o perfume', marcas: ['Nike', 'Adidas', 'Puma', 'Reebok', 'Under Armour', 'Converse', 'Vans', 'New Balance', 'Zara', 'H&M', "Levi's", 'Gucci', 'Louis Vuitton', 'Chanel', 'Crocs', 'Tommy Hilfiger', 'Calvin Klein', 'Lacoste', "Victoria's Secret", 'The North Face', 'Skechers', 'Guess', 'Forever 21', 'Ralph Lauren'] },
+  { id: 'accesorio', emoji: '⌚', texto: 'Es un accesorio (relojes, lentes o joyas)', marcas: ['Ray-Ban', 'Rolex', 'Pandora', 'Swarovski', 'Oakley', 'Casio'] },
+  { id: 'servicio', emoji: '📶', texto: 'Es un servicio (teléfono o banco)', marcas: ['Tigo', 'Claro', 'Banco Agrícola'] },
+  { id: 'periodico', emoji: '📰', texto: 'Es un periódico', marcas: ['La Prensa Gráfica', 'El Diario de Hoy'] },
+]
+const TIPO_DE = Object.fromEntries(TIPOS.flatMap(t => t.marcas.map(m => [m, t])))
+export const tipoDe = marca => TIPO_DE[marca] || null
+
 export const categoria = id => CATEGORIAS.find(c => c.id === id) || TODAS
 
 // Preguntas de la pista: la app sortea una y quién la contesta

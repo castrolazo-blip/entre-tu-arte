@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import toast from 'react-hot-toast'
 import { X, Lightbulb, SkipForward, Pause, Play } from 'lucide-react'
-import { categoria, revelar } from './marcas.js'
+import { categoria, revelar, tipoDe } from './marcas.js'
 
 // Segundos que le quedan al turno. El anfitrión manda cuántos milisegundos faltaban;
 // cada pantalla cuenta desde que le llegó (así no importa si los relojes no coinciden).
@@ -19,6 +19,17 @@ export function useRestante(s) {
 }
 
 export const nombreDe = (s, id) => s.jugadores?.find(j => j.id === id)?.nombre || '¿?'
+
+// Pista inicial del turno: qué tipo de cosa es la marca (bebida, comida, transporte…)
+export function PistaTipo({ s, id, grande = false }) {
+  const t = s.pistaTipo !== false && id && tipoDe(revelar(s.marcas?.[id] || ''))
+  if (!t) return null
+  return (
+    <p className={`inline-flex items-center gap-2 rounded-full border border-[color:var(--sno-acento)] font-bold ${grande ? 'px-8 py-3 text-4xl' : 'mt-2 px-3 py-1 text-[14px]'}`}>
+      <span>{t.emoji}</span><span>Pista: {t.texto}</span>
+    </p>
+  )
+}
 
 // Reloj del turno
 export function Reloj({ seg, grande = false }) {
@@ -82,6 +93,7 @@ export default function PartidaMarca({ s, yoId, accion }) {
             <p className="text-[12px] font-bold uppercase tracking-[0.14em] text-slate-500">Ronda {s.ronda}{s.enPausa ? ' · en pausa' : ''}</p>
             <p className="text-[24px] font-black leading-tight">{miTurno ? '¡Es tu turno!' : `Turno de ${nombreDe(s, s.turno.id)}`}</p>
             <p className="text-[14px] text-slate-500">{miTurno ? 'Preguntá cosas de sí o no para descubrir tu marca.' : 'Tocá su nombre para ver su marca y contestale.'}</p>
+            <PistaTipo s={s} id={s.turno.id} />
           </div>
         </section>
       )}

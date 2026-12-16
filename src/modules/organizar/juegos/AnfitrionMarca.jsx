@@ -1,7 +1,7 @@
 import { useEffect, useReducer, useRef } from 'react'
 import { Play, Pause, SkipForward, Square, RotateCcw, Users, Volume2, VolumeX } from 'lucide-react'
 import { ui } from '../marca.jsx'
-import { CATEGORIAS, TODAS, PREGUNTAS_PISTA, FRASES_ULTIMO, alAzar, barajar, repartir, ocultar, semillaMarca } from './marcas.js'
+import { CATEGORIAS, TODAS, PREGUNTAS_PISTA, FRASES_ULTIMO, alAzar, barajar, repartir, ocultar, semillaMarca, tipoDe } from './marcas.js'
 import { useCanalJuego, hablar, usePantallaEncendida } from './canal.js'
 import { Cartel } from './piezas.jsx'
 import PartidaMarca from './JuegoMarca.jsx'
@@ -9,7 +9,7 @@ import { ModoTv, Opciones, EnVivo, PreguntaTv, TambienJuego, ModoPrueba } from '
 import { esBot, azar, entre, acierta, pistaDeBot } from './bots.js'
 import { useRegistrarPartida } from './registro.js'
 
-const INICIAL = { juego: 'marca', fase: 'config', categoria: 'todas', turnoSeg: 30, pistaDesde: 5, yo: '', jugadores: {}, tv: false, vozAqui: true }
+const INICIAL = { juego: 'marca', fase: 'config', categoria: 'todas', turnoSeg: 30, pistaDesde: 5, pistaTipo: true, yo: '', jugadores: {}, tv: false, vozAqui: true }
 const clave = id => `sno-marca-${id}`
 function leer(id) {
   try { const g = JSON.parse(localStorage.getItem(clave(id))); if (g?.fase) return g } catch { /* sin memoria */ }
@@ -22,7 +22,7 @@ const primerNombre = s => (s || '').trim().split(/\s+/)[0] || 'Alguien'
 function publico(g) {
   const turno = g.turno && { id: g.turno.id, n: g.turno.n, restanMs: g.siguiente ? 0 : g.pausa != null ? g.pausa : Math.max(0, g.turno.hasta - Date.now()) }
   return {
-    juego: 'marca', partida: g.partida, fase: g.fase, categoria: g.categoria, turnoSeg: g.turnoSeg, pistaDesde: g.pistaDesde, tv: !!g.tv,
+    juego: 'marca', partida: g.partida, fase: g.fase, categoria: g.categoria, turnoSeg: g.turnoSeg, pistaDesde: g.pistaDesde, pistaTipo: g.pistaTipo !== false, tv: !!g.tv,
     ronda: g.ronda, orden: g.orden || [], adivinaron: g.adivinaron || [], turno, pausa: g.pausa != null || !!g.siguiente, pista: g.pista || null,
     enPausa: g.pausa != null, pausaDe: g.pausaDe || null, siguiente: g.siguiente ? { id: g.siguiente.id, antes: g.turno?.id } : null,
     tarde: g.ultimo && Date.now() < g.ultimo.hasta ? g.ultimo.id : null,
@@ -244,7 +244,7 @@ export default function AnfitrionMarca({ ev, invitados }) {
     if (s.fase !== 'config' && s.vozAqui !== false) {
       if (s.banner && s.banner.t !== d.banner) hablar(`${s.banner.titulo} ${s.banner.frase || ''}`, 'mujer')
       else if (s.pista && s.pista.t !== d.pista) hablar(`Pista para ${nombre(s.pista.para)}. Contesta ${nombre(s.pista.de)}: ${s.pista.pregunta}`, 'mujer')
-      else if (s.fase === 'jugando' && s.turno && s.turno.n !== d.turno) hablar(`Turno de ${nombre(s.turno.id)}`, 'mujer')
+      else if (s.fase === 'jugando' && s.turno && s.turno.n !== d.turno) hablar(`Turno de ${nombre(s.turno.id)}.${s.pistaTipo !== false && tipoDe(s.marcas[s.turno.id]) ? ` Pista: ${tipoDe(s.marcas[s.turno.id]).texto}.` : ''}`, 'mujer')
     }
     dicho.current = { turno: s.turno?.n, banner: s.banner?.t, pista: s.pista?.t }
   })
@@ -272,6 +272,7 @@ export default function AnfitrionMarca({ ev, invitados }) {
           <section className={`${ui.tarjeta} space-y-5`}>
             <Opciones titulo="Categoría de marcas" valor={s.categoria} opciones={[TODAS, ...CATEGORIAS].map(c => [c.id, c.nombre])} cambiar={v => cambiar(x => { x.categoria = v })} />
             <Opciones titulo="Tiempo por turno" valor={s.turnoSeg} opciones={[[20, '20 s'], [30, '30 s'], [45, '45 s'], [60, '60 s']]} cambiar={v => cambiar(x => { x.turnoSeg = v })} />
+            <Opciones titulo="Pista inicial en cada turno (ej.: «🥤 Es una bebida»)" valor={s.pistaTipo !== false} opciones={[[true, 'Sí'], [false, 'No']]} cambiar={v => cambiar(x => { x.pistaTipo = v })} />
             <Opciones titulo="Pista: se puede pedir después de" valor={s.pistaDesde} opciones={[[3, '3 rondas'], [5, '5 rondas'], [7, '7 rondas']]} cambiar={v => cambiar(x => { x.pistaDesde = v })} />
             <TambienJuego s={s} cambiar={cambiar} invitados={invitados} nota="Si jugás, en esta pantalla no vas a ver tu marca." />
             <ModoPrueba s={s} cambiar={cambiar} />
