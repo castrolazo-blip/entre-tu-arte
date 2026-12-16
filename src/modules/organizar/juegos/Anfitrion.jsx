@@ -402,16 +402,28 @@ function Configurar({ s, cambiar, empezar, jugadores, urlTv, invitados }) {
   )
 }
 
-// «¿Vos también jugás?»: el organizador juega desde el panel con su propio cartón o marca
+// «¿Vos también jugás?»: el organizador juega desde el panel con su propio cartón o marca.
+// Se recuerda en este teléfono: en los próximos juegos y eventos ya arranca jugando como esa persona.
+const CLAVE_YO = 'sno-yo-juego'
+const leerYo = () => { try { return localStorage.getItem(CLAVE_YO) } catch { return null } }
+const guardarYo = v => { try { localStorage.setItem(CLAVE_YO, v || 'no') } catch { /* sin memoria */ } }
 export function TambienJuego({ s, cambiar, invitados, nota }) {
+  // Si ya elegiste antes quién sos y estás en este evento, queda puesto solo
+  useEffect(() => {
+    const recordado = leerYo()
+    if (!s.yo && recordado && recordado !== 'no' && invitados.some(i => i.persona_id === recordado)) cambiar(x => { x.yo = recordado })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [invitados])
+  const yo = invitados.find(i => i.persona_id === s.yo)
   return (
     <label className="block">
       <span className="mb-2 block text-[13px] font-bold text-slate-500">¿Vos también jugás?</span>
-      <select className={ui.campo} value={s.yo || ''} onChange={e => cambiar(x => { x.yo = e.target.value })}>
+      {yo && <span className="mb-2 flex items-center gap-2 rounded-2xl bg-[color:var(--sno-acento-fondo)] px-3 py-2 text-[14px] font-semibold text-[color:var(--sno-acento-2)]">🎮 Jugás como {yo.nombre.split(' ')[0]} desde aquí: activás, dirigís y jugás con este mismo enlace.</span>}
+      <select className={ui.campo} value={s.yo || ''} onChange={e => { const v = e.target.value; guardarYo(v); cambiar(x => { x.yo = v }) }}>
         <option value="">No, solo dirijo el juego</option>
         {invitados.map(i => <option key={i.persona_id} value={i.persona_id}>Sí, juego como {i.nombre}</option>)}
       </select>
-      <span className="mt-1.5 block text-[12px] text-slate-500">{nota || 'Si jugás, tu cartón aparece aquí mismo, junto a los controles.'} No uses además tu enlace de invitado.</span>
+      <span className="mt-1.5 block text-[12px] text-slate-500">{nota || 'Si jugás, tu cartón aparece aquí mismo, junto a los controles.'} No uses además tu enlace de invitado. Lo recordamos para los próximos juegos.</span>
     </label>
   )
 }
