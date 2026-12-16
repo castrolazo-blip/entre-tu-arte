@@ -6,7 +6,7 @@ import AnfitrionRapido from './AnfitrionRapido.jsx'
 import AnfitrionStop from './AnfitrionStop.jsx'
 import AnfitrionPapa from './AnfitrionPapa.jsx'
 import AnfitrionMimica from './AnfitrionMimica.jsx'
-import { ResumenAdmin } from './Resumen.jsx'
+import { ResumenAdmin, RankingPlegado } from './Resumen.jsx'
 import { Portada } from './MenuJuegos.jsx'
 import { CATALOGO } from './catalogo.js'
 
@@ -39,7 +39,7 @@ export default function Juegos({ ev, invitados }) {
         : activo === 'papa' ? <AnfitrionPapa key="papa" ev={ev} invitados={invitados} />
         : activo === 'stop' ? <AnfitrionStop key="stop" ev={ev} invitados={invitados} />
         : <Anfitrion key="bingo" ev={ev} invitados={invitados} />}
-      <ResumenAdmin ev={ev} />
+      <RankingPlegado><ResumenAdmin ev={ev} /></RankingPlegado>
     </div>
   )
 }

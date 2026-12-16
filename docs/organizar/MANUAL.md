@@ -164,6 +164,7 @@ Para que cuente en el ranking hay que ejecutar una vez `supabase/migrations/2026
 ## Juegos: resumen de la noche y ranking
 Requiere ejecutar una vez `supabase/migrations/20261215000000_juegos_ranking.sql` en el SQL Editor.
 Cada partida que termina (Bingo con ganador, Marca, Impostor, Más rápido) se guarda sola desde el panel.
+**Dónde se ve:** detrás del botón «🏆 Ver ranking» (en el panel y en la pantalla de juegos del invitado). Mientras hay una partida o se muestran sus resultados, el invitado no ve el ranking: la pantalla queda solo con el juego.
 Las partidas con bots (modo prueba) no cuentan. Puntos: ganar 5, segundo 3, tercero 1 (Marca y Más rápido);
 Bingo 5 al ganador; Impostor: 3 al impostor si gana, 1 a cada uno del grupo si lo descubren.
 En la sección Juegos (panel e invitados) está «🏆 Resumen y ranking»: **Esta noche** (ranking y cada partida

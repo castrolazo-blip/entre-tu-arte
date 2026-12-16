@@ -150,6 +150,22 @@ export default function Resumen({ ev, cargar, refrescarCada = 0, ocultarSinSql =
   )
 }
 
+// El ranking no va a la vista: queda guardado detrás de un botón para que las pantallas de juego sean limpias
+export function RankingPlegado({ children }) {
+  const [abierto, setAbierto] = useState(false)
+  if (abierto) return (
+    <div className="space-y-2">
+      <button onClick={() => setAbierto(false)} className="inline-flex items-center gap-1.5 px-1 text-[13px] font-semibold text-slate-500">🏆 Ocultar ranking</button>
+      {children}
+    </div>
+  )
+  return (
+    <div className="text-center">
+      <button onClick={() => setAbierto(true)} className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 px-4 py-2 text-[13px] font-semibold text-slate-500">🏆 Ver ranking</button>
+    </div>
+  )
+}
+
 export function ResumenAdmin({ ev }) {
   const cargar = useCallback(() => resumenJuegos(ev.id), [ev.id])
   return <Resumen ev={ev} cargar={cargar} />
