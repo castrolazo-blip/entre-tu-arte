@@ -16,6 +16,7 @@ function leer(id) {
   return { ...INICIAL }
 }
 const ESPERA_MS = 2000
+const TARDE_MS = 20000
 const primerNombre = s => (s || '').trim().split(/\s+/)[0] || 'Alguien'
 
 function publico(g) {
@@ -24,6 +25,7 @@ function publico(g) {
     juego: 'marca', partida: g.partida, fase: g.fase, categoria: g.categoria, turnoSeg: g.turnoSeg, pistaDesde: g.pistaDesde, tv: !!g.tv,
     ronda: g.ronda, orden: g.orden || [], adivinaron: g.adivinaron || [], turno, pausa: g.pausa != null || !!g.siguiente, pista: g.pista || null,
     enPausa: g.pausa != null, pausaDe: g.pausaDe || null, siguiente: g.siguiente ? { id: g.siguiente.id, antes: g.turno?.id } : null,
+    tarde: g.ultimo && Date.now() < g.ultimo.hasta ? g.ultimo.id : null,
     pistas: g.pistas || {}, banner: g.banner || null, aviso: g.aviso || null,
     marcas: Object.fromEntries(Object.entries(g.marcas || {}).map(([id, m]) => [id, ocultar(m)])),
     jugadores: Object.entries(g.jugadores || {}).map(([id, j]) => ({ id, nombre: j.nombre, bot: esBot(id) })),
@@ -39,6 +41,7 @@ export default function AnfitrionMarca({ ev, invitados }) {
   const reloj = useRef(null)
   const relojBot = useRef(null)
   const relojCambio = useRef(null)
+  const relojTarde = useRef(null)
 
   const canal = useCanalJuego(ev.id, {
     conectado: () => emitir(),
@@ -97,6 +100,10 @@ export default function AnfitrionMarca({ ev, invitados }) {
   function finTurno(n, motivo) {
     const s = g.current
     if (s.fase !== 'jugando' || s.turno.n !== n) return
+    // Si adivinó justo cuando se acabó el turno, todavía se le puede marcar un rato
+    s.ultimo = { id: s.turno.id, hasta: Date.now() + TARDE_MS }
+    clearTimeout(relojTarde.current)
+    relojTarde.current = setTimeout(() => { if (g.current.ultimo?.hasta <= Date.now()) { g.current.ultimo = null; listo() } }, TARDE_MS + 50)
     s.aviso = { t: Date.now(), texto: motivo === 'tiempo' ? `⏰ Se acabó el tiempo de ${nombre(s.turno.id)}` : motivo === 'salto' ? `Se saltó el turno de ${nombre(s.turno.id)}` : `${nombre(s.turno.id)} pasó el turno` }
     avanzar()
     listo()
@@ -144,8 +151,15 @@ export default function AnfitrionMarca({ ev, invitados }) {
     s.adivinaron.push({ id, ronda: s.ronda })
     const puesto = s.adivinaron.length
     s.banner = { tipo: 'adivino', emoji: '🎯', t: Date.now(), titulo: `¡${nombre(id)} adivinó!`, frase: `Era ${s.marcas[id]}. ${puesto === 1 ? '¡Primer lugar!' : `Puesto ${puesto}`} · ronda ${s.ronda}.` }
-    clearTimeout(relojBot.current)
-    avanzar()
+    if (s.ultimo?.id === id) s.ultimo = null
+    if (id === s.turno.id && !s.siguiente) {
+      clearTimeout(relojBot.current)
+      avanzar()
+      return
+    }
+    // Adivinó al filo (en el respiro o al empezar el turno de otro): solo revisamos si ya terminó la partida
+    const faltan = s.orden.filter(x => !adivino(x))
+    if (faltan.length <= 1) terminar(faltan[0])
   }
 
   function accion(tipo, { de, id, texto } = {}) {
@@ -161,11 +175,15 @@ export default function AnfitrionMarca({ ev, invitados }) {
       listo()
       return
     }
-    if (s.siguiente) return
     if (tipo === 'adivino') {
-      if (id !== s.turno.id || adivino(id)) return
+      const vale = id === s.turno.id || (s.ultimo?.id === id && Date.now() < s.ultimo.hasta)
+      if (!vale || adivino(id)) return
       marcarAdivino(id)
-    } else if (tipo === 'respuesta') {
+      listo()
+      return
+    }
+    if (s.siguiente) return
+    if (tipo === 'respuesta') {
       // Respuesta escrita (cuando se juega con bots, que no pueden contestar de viva voz)
       if (!de || de !== s.turno.id || !texto?.trim()) return
       if (acierta(texto, s.marcas[de])) marcarAdivino(de)
@@ -195,7 +213,7 @@ export default function AnfitrionMarca({ ev, invitados }) {
     const orden = barajar(ids)
     Object.assign(s, {
       fase: 'jugando', partida: semillaMarca(), orden, marcas: repartir(orden, s.categoria), adivinaron: [], ronda: 1,
-      pistas: {}, pista: null, banner: null, aviso: null, turno: null, siguiente: null, pausa: null, pausaDe: null,
+      pistas: {}, pista: null, banner: null, aviso: null, turno: null, siguiente: null, pausa: null, pausaDe: null, ultimo: null,
     })
     nuevoTurno(orden[0])
     listo()
@@ -212,7 +230,7 @@ export default function AnfitrionMarca({ ev, invitados }) {
     esperarSiguiente()
     const s = g.current
     if (s.fase === 'jugando' && !s.siguiente && esBot(s.turno?.id)) relojBot.current = setTimeout(() => jugarBot(s.turno.n), 3000)
-    return () => { clearTimeout(reloj.current); clearTimeout(relojBot.current); clearTimeout(relojCambio.current) }
+    return () => { clearTimeout(reloj.current); clearTimeout(relojBot.current); clearTimeout(relojCambio.current); clearTimeout(relojTarde.current) }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
