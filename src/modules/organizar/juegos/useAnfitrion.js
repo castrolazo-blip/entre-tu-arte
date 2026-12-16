@@ -1,5 +1,5 @@
 import { useEffect, useReducer, useRef } from 'react'
-import { useCanalJuego } from './canal.js'
+import { useCanalJuego, usePantallaEncendida } from './canal.js'
 
 // Base común de los anfitriones: estado guardado en el teléfono, canal en vivo y relojes.
 // manejar: { publico(g), hola({id,nombre}), accion(datos), reanudar() }
@@ -33,6 +33,8 @@ export function useAnfitrion(ev, clave, inicial, manejar) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
+  // Pantalla encendida mientras se juega: si se bloquea, el juego se congela
+  usePantallaEncendida(!['config', 'fin'].includes(g.current.fase))
   return { g, s: g.current, listo, cambiar, reloj, limpiar, canal }
 }
 

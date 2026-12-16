@@ -138,7 +138,8 @@ export const nuevoEnlace = id => rpc('sno_nuevo_enlace', { p_persona: id })
 
 // ── Amigo secreto ────────────────────────────────────────────────────────────
 export const verAmigo = (token, sorteo) => rpc('sno_ver_amigo', { p_token: token, p_sorteo: sorteo })
-export const guardarDeseo = (token, deseo) => rpc('sno_mi_deseo', { p_token: token, p_deseo: deseo })
+// Lista de deseos de UN amigo secreto (cada sorteo tiene la suya)
+export const guardarDeseo = (token, deseo, sorteo) => rpc('sno_mi_deseo', { p_token: token, p_deseo: deseo, p_sorteo: sorteo })
 export const sortear = id => rpc('sno_sortear', { p_sorteo: id })
 export const revisarAmigo = id => rpc('sno_revisar_amigo', { p_sorteo: id })
 export const arreglarAmigo = id => rpc('sno_arreglar_amigo', { p_sorteo: id })
@@ -149,12 +150,12 @@ export const activarAmigo = (evento, { monto, fecha, mensaje } = {}) =>
 // Amigo secreto de un evento (o null si no está activado). Nunca trae quién le regala a quién.
 export async function amigoDeEvento(eventoId) {
   const { data, error } = await supabase.from('sno_sorteos')
-    .select('*, sno_sorteo_participantes(persona_id, visto_en, sno_personas(id, nombre, telefono, token, activo, deseo))')
+    .select('*, sno_sorteo_participantes(persona_id, visto_en, deseo, sno_personas(id, nombre, telefono, token, activo))')
     .eq('evento_id', eventoId).maybeSingle()
   if (error) throw error
   if (!data) return null
   const participantes = (data.sno_sorteo_participantes || [])
-    .map(p => ({ ...p.sno_personas, deseo: undefined, persona_id: p.persona_id, visto_en: p.visto_en, tiene_deseo: !!p.sno_personas?.deseo }))
+    .map(p => ({ ...p.sno_personas, deseo: undefined, persona_id: p.persona_id, visto_en: p.visto_en, tiene_deseo: !!p.deseo }))
     .sort((a, b) => a.nombre.localeCompare(b.nombre))
   return { ...data, sno_sorteo_participantes: undefined, participantes }
 }

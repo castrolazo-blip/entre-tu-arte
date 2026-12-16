@@ -41,6 +41,8 @@ La lista de deseos es general de cada persona (`sno_personas.deseo`): se escribe
 Las asignaciones (`sno_sorteo_asignaciones`) no tienen reglas de lectura: ni el panel las muestra; solo dice
 quién ya vio la suya. Base de datos: `supabase/migrations/20261113000000_amigo_secreto.sql`.
 
+- **Lista de deseos por evento:** cada amigo secreto tiene su propia lista (se guarda en `sno_sorteo_participantes.deseo`). La que escribís en «Fiesta Familia Castro» no aparece en «Santa Rosa Fit». Quien te regala ve la lista de ese evento. Al instalar el cambio, la lista general que ya existía se copió a cada sorteo de la persona para no perderla. Migración `20261220000000_deseo_por_sorteo.sql`.
+
 ## Quién lleva qué (encargados, dentro de cada evento)
 En el detalle del evento: lista de encargos (sugeridos: comida, pastel, carne, arroz, hielo, vino, cerveza,
 mesas, casa, limpieza… o los propios), cada uno con «1 persona», «varias: hasta N» o «varias: sin límite» y un detalle opcional. Los invitados se apuntan con
@@ -112,6 +114,10 @@ máximo por persona. Base de datos: `supabase/migrations/20261214000000_album_fo
 - En su turno pregunta cosas de sí o no. Cuando acierta, cualquiera abre su nombre y toca «✅ ¡Adivinó!» dos veces; sale el cartel para todos y el turno pasa.
 - **Pista:** después de las rondas elegidas (5 por defecto), en su turno puede pedir una pista por ronda. La app sortea la pregunta y quién la contesta; esa persona ve la marca en su pantalla. El turno se alarga para escuchar la respuesta.
 - **¿Hay TV?** «Sin TV» (por defecto): todo se ve en los teléfonos y el del organizador anuncia en voz alta turnos, pistas y quién adivinó. «Con TV»: la TV muestra el turno, el reloj, la pista y los que ya adivinaron, nunca la marca de quien está jugando. El juego termina cuando queda uno sin adivinar.
+
+- **Entre turnos (2 s):** al terminar un turno (tiempo, «Terminar mi turno», «Pasar turno» o alguien adivinó) todos ven «Terminó el turno de X · 👉 Le toca a Y» (o «¡Te toca a vos!») durante 2 segundos; después arranca el reloj y la voz dice «Turno de Y».
+- **Pausa:** cualquier jugador puede tocar «Pausar (alguien se paró)»; todos ven «⏸️ Juego en pausa · lo pausó X» con «Seguir el juego», y el reloj se congela. El anfitrión también puede pausar desde el panel.
+- **Pantalla encendida:** mientras hay partida, el panel del anfitrión pide que no se apague la pantalla (en todos los juegos). Si igual se congela, los invitados ven «⏳ Esperando al anfitrión… Pedile que abra el panel». Consejo: si el anfitrión juega, que juegue desde el panel («¿Vos también jugás?»), no desde su enlace de invitado.
 
 ## Juegos: El impostor
 

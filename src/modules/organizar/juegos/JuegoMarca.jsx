@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import toast from 'react-hot-toast'
-import { X, Lightbulb, SkipForward } from 'lucide-react'
+import { X, Lightbulb, SkipForward, Pause, Play } from 'lucide-react'
 import { categoria, revelar } from './marcas.js'
 
 // Segundos que le quedan al turno. El anfitrión manda cuántos milisegundos faltaban;
@@ -65,18 +65,27 @@ export default function PartidaMarca({ s, yoId, accion }) {
 
   return (
     <div className="space-y-4">
-      {s.fase === 'jugando' && (
+      {s.fase === 'jugando' && s.siguiente && <Siguiente s={s} yoId={yoId} />}
+      {s.fase === 'jugando' && s.enPausa && (
+        <section className="rounded-3xl border-2 border-amber-400 bg-amber-50 p-5 text-center text-amber-900">
+          <p className="text-[24px] font-black">⏸️ Juego en pausa</p>
+          <p className="mt-1 text-[14px]">{s.pausaDe ? `Lo pausó ${s.pausaDe}.` : ''} Cuando estén listos, cualquiera puede seguir.</p>
+          <button onClick={() => accion('pausa')} className="mt-3 inline-flex h-12 items-center gap-2 rounded-full bg-[color:var(--sno-acento)] px-6 font-bold text-[#160a05]"><Play size={18} />Seguir el juego</button>
+        </section>
+      )}
+      {s.fase === 'jugando' && <Atascado s={s} seg={seg} />}
+      {s.fase === 'jugando' && !s.siguiente && (
         <section className={`flex items-center gap-4 rounded-3xl border p-4 ${miTurno ? 'border-[color:var(--sno-acento)] bg-[color:var(--sno-acento-fondo)]' : 'border-slate-200 bg-white'}`}>
           <Reloj seg={seg} />
           <div className="min-w-0 flex-1">
-            <p className="text-[12px] font-bold uppercase tracking-[0.14em] text-slate-500">Ronda {s.ronda}{s.pausa ? ' · en pausa' : ''}</p>
+            <p className="text-[12px] font-bold uppercase tracking-[0.14em] text-slate-500">Ronda {s.ronda}{s.enPausa ? ' · en pausa' : ''}</p>
             <p className="text-[24px] font-black leading-tight">{miTurno ? '¡Es tu turno!' : `Turno de ${nombreDe(s, s.turno.id)}`}</p>
             <p className="text-[14px] text-slate-500">{miTurno ? 'Preguntá cosas de sí o no para descubrir tu marca.' : 'Tocá su nombre para ver su marca y contestale.'}</p>
           </div>
         </section>
       )}
 
-      {miTurno && (
+      {miTurno && !s.siguiente && (
         <div className="grid grid-cols-2 gap-2">
           <button onClick={() => accion('pista')} disabled={!pistaLista}
             className="flex h-14 items-center justify-center gap-2 rounded-2xl border-2 border-[#f2b134] font-bold text-[#f2b134] disabled:border-slate-200 disabled:text-slate-400">
@@ -86,7 +95,11 @@ export default function PartidaMarca({ s, yoId, accion }) {
         </div>
       )}
 
-      {miTurno && s.hayBots && <Responder enviar={texto => accion('respuesta', { texto })} />}
+      {s.fase === 'jugando' && !s.enPausa && !s.siguiente && (
+        <button onClick={() => accion('pausa')} className="inline-flex h-10 items-center gap-1.5 rounded-full border border-slate-200 px-4 text-[14px] font-semibold text-slate-500"><Pause size={15} />Pausar (alguien se paró)</button>
+      )}
+
+      {miTurno && !s.siguiente && s.hayBots && <Responder enviar={texto => accion('respuesta', { texto })} />}
 
       <TarjetaPista s={s} yoId={yoId} />
 
@@ -101,7 +114,7 @@ export default function PartidaMarca({ s, yoId, accion }) {
           {s.orden.map(id => {
             const adivino = s.adivinaron.find(a => a.id === id)
             const yo = id === yoId
-            const enTurno = s.fase === 'jugando' && s.turno?.id === id
+            const enTurno = s.fase === 'jugando' && !s.siguiente && s.turno?.id === id
             const oculto = yo && !adivino && s.fase !== 'fin'
             return (
               <button key={id} onClick={() => !oculto && setAbierto(id)} disabled={oculto}
@@ -179,4 +192,31 @@ export function Podio({ s, grande = false }) {
       </ol>
     </section>
   )
+}
+
+// Entre turno y turno: 2 segundos para que todos vean a quién le toca
+export function Siguiente({ s, yoId, grande = false }) {
+  const mio = s.siguiente.id === yoId
+  return (
+    <section className={`rounded-3xl border-2 border-[color:var(--sno-acento)] bg-[color:var(--sno-acento-fondo)] text-center ${grande ? 'p-10' : 'p-6'}`}>
+      <p className={`font-bold uppercase tracking-[0.16em] text-slate-500 ${grande ? 'text-3xl' : 'text-[12px]'}`}>Terminó el turno de {nombreDe(s, s.siguiente.antes)}</p>
+      <p className={`mt-2 font-black leading-tight ${grande ? 'text-[96px]' : 'text-[30px]'}`}>👉 {mio ? '¡Te toca a vos!' : `Le toca a ${nombreDe(s, s.siguiente.id)}`}</p>
+      <p className={`mt-1 text-slate-500 ${grande ? 'text-3xl' : 'text-[14px]'}`}>Preparate…</p>
+    </section>
+  )
+}
+
+// Si el reloj llegó a 0 y el turno no cambia, la pantalla del anfitrión está bloqueada o cerrada
+function Atascado({ s, seg }) {
+  const [viejo, setViejo] = useState(false)
+  // Trabado: el respiro entre turnos no termina, o el reloj llegó a 0 y no pasa nada
+  const trabado = s.siguiente ? `s${s.siguiente.id}` : seg <= 0 && !s.enPausa ? `t${s.turno?.n}` : null
+  useEffect(() => {
+    setViejo(false)
+    if (!trabado) return
+    const t = setTimeout(() => setViejo(true), 6000)
+    return () => clearTimeout(t)
+  }, [trabado])
+  if (!viejo) return null
+  return <p className="rounded-2xl bg-amber-50 p-3 text-center text-[14px] font-semibold text-amber-800">⏳ Esperando al anfitrión… Pedile que abra el panel del juego (si su pantalla se bloquea, el juego se detiene).</p>
 }
