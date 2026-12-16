@@ -9,9 +9,25 @@ export function useCanalJuego(eventoId, handlers) {
   ref.current = handlers
   const canal = useRef(null)
   const [conectado, setConectado] = useState(false)
+  // Al volver a la pantalla (el teléfono estuvo bloqueado o en otra app) la conexión puede quedar muerta:
+  // se rehace el canal. También si se cae y no vuelve sola en unos segundos.
+  const [vuelta, setVuelta] = useState(0)
+  useEffect(() => {
+    let oculto = 0
+    const ver = () => {
+      if (document.hidden) { oculto = Date.now(); return }
+      if (oculto && Date.now() - oculto > 3000) setVuelta(v => v + 1)
+      oculto = 0
+    }
+    const online = () => setVuelta(v => v + 1)
+    document.addEventListener('visibilitychange', ver)
+    window.addEventListener('online', online)
+    return () => { document.removeEventListener('visibilitychange', ver); window.removeEventListener('online', online) }
+  }, [])
 
   useEffect(() => {
     if (!eventoId) return
+    let reintento = null
     const ch = supabase.channel(`sno-juego-${eventoId}`, { config: { broadcast: { self: false } } })
     for (const ev of ['estado', 'hola', 'bingo', 'pedir', 'aviso', 'accion']) {
       ch.on('broadcast', { event: ev }, ({ payload }) => ref.current[ev]?.(payload || {}))
@@ -19,11 +35,13 @@ export function useCanalJuego(eventoId, handlers) {
     ch.subscribe(s => {
       const ok = s === 'SUBSCRIBED'
       setConectado(ok)
+      clearTimeout(reintento)
       if (ok) ref.current.conectado?.()
+      else if (s === 'CHANNEL_ERROR' || s === 'TIMED_OUT' || s === 'CLOSED') reintento = setTimeout(() => setVuelta(v => v + 1), 4000)
     })
     canal.current = ch
-    return () => { canal.current = null; supabase.removeChannel(ch) }
-  }, [eventoId])
+    return () => { clearTimeout(reintento); canal.current = null; supabase.removeChannel(ch) }
+  }, [eventoId, vuelta])
 
   const enviar = (evento, payload) => canal.current?.send({ type: 'broadcast', event: evento, payload })
   return { enviar, conectado }

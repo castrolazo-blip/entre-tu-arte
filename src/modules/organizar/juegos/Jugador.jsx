@@ -73,8 +73,13 @@ export default function Jugador({ ev }) {
   const info = s && INFO[activo]
   if (!s && !esperando) return <div className="grid h-40 place-items-center"><Loader2 className="animate-spin text-slate-400" /></div>
   const enEspera = !s || s.fase === 'config'
-  if (enEspera && vista && vista !== 'menu') return <DetalleJuego id={vista} activo={activo} entrar={() => setVista(null)} volver={() => setVista('menu')} />
-  if (enEspera && (!s || vista === 'menu')) return <MenuJuegos activo={activo} abrir={setVista} />
+  const aviso = !canal.conectado && (
+    <p className="mb-3 flex items-center justify-center gap-2 rounded-2xl bg-amber-50 p-3 text-[14px] font-semibold text-amber-800">
+      <Loader2 size={15} className="animate-spin" />Conectando con el anfitrión… Si tarda, recargá la página.
+    </p>
+  )
+  if (enEspera && vista && vista !== 'menu') return <>{aviso}<DetalleJuego id={vista} activo={activo} entrar={() => setVista(null)} volver={() => setVista('menu')} /></>
+  if (enEspera && (!s || vista === 'menu')) return <>{aviso}<MenuJuegos activo={activo} abrir={setVista} /></>
   if (s.fase === 'config') {
     return (
       <div className="space-y-3">
