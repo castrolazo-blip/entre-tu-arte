@@ -58,7 +58,7 @@ export default function Jugador({ ev, alJugar }) {
   const [vista, setVista] = useState(null)
   const activo = s ? s.juego || 'bingo' : null
   useEffect(() => { setVista(null) }, [activo, s?.partida])
-  const enPartida = !!s && s.juego === 'marca' && s.fase === 'jugando'
+  const enPartida = !!s && s.fase !== 'config'  // jugando o en resultados: sin ranking
   useEffect(() => { alJugar?.(enPartida) }, [enPartida]) // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!yo) return <p className="rounded-2xl border border-slate-200 p-5 text-center text-slate-500">No encontramos tu lugar en este evento.</p>

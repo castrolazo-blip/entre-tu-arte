@@ -14,7 +14,7 @@ import RifasParticipante from './RifasParticipante.jsx'
 import AlbumParticipante from './AlbumParticipante.jsx'
 import Camara from './Camara.jsx'
 import Jugador from '../juegos/Jugador.jsx'
-import { ResumenMio } from '../juegos/Resumen.jsx'
+import { ResumenMio, RankingPlegado } from '../juegos/Resumen.jsx'
 import { bloquear, desbloquear, marcarListo, votar, mensajeError, subirFotoAlbum } from '../servicio.js'
 import { fechasEvento, periodo, horario, fechaLarga, fechaCorta, choca, textoBloqueo, enlaceGoogle, descargarIcs, hhmm } from '../fechas.js'
 
@@ -50,7 +50,7 @@ export default function EventoParticipante({ ev, token, bloqueos, hoy, otros = [
         {seccion === 'cuenta' && <GastosParticipante ev={ev} />}
         {seccion === 'rifa' && <RifasParticipante ev={ev} />}
         {seccion === 'album' && ev.fotos_max && <AlbumParticipante ev={ev} token={token} recargar={recargar} />}
-        {seccion === 'juegos' && <><Jugador ev={ev} alJugar={setJugando} />{!jugando && <div className="mt-4"><ResumenMio ev={ev} token={token} /></div>}</>}
+        {seccion === 'juegos' && <><Jugador ev={ev} alJugar={setJugando} />{!jugando && <div className="mt-6"><RankingPlegado><ResumenMio ev={ev} token={token} /></RankingPlegado></div>}</>}
         {seccion === 'amigo' && ev.amigo && <AmigoParticipante s={ev.amigo} token={token} evento={ev.titulo} recargar={recargar} />}
       </div>
     )
