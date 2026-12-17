@@ -105,6 +105,7 @@ export default function Tv() {
             {sonido ? <Volume2 size={14} /> : <VolumeX size={14} />}{sonido ? 'Voz en la TV' : 'Activar voz'}
           </button>
           <button onClick={() => document.documentElement.requestFullscreen?.()} className={ui.btnMini}><Maximize size={14} />Pantalla completa</button>
+          {eventoId && <button onClick={() => setParams({}, { replace: true })} className={ui.btnMini}>🔄 Cambiar de fiesta</button>}
         </div>
       </header>
 
