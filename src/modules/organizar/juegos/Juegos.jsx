@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import Anfitrion from './Anfitrion.jsx'
+import Anfitrion, { ModoTv } from './Anfitrion.jsx'
 import AnfitrionMarca from './AnfitrionMarca.jsx'
 import AnfitrionImpostor from './AnfitrionImpostor.jsx'
 import AnfitrionRapido from './AnfitrionRapido.jsx'
@@ -34,6 +34,11 @@ export default function Juegos({ ev, invitados }) {
         </div>
         <p className="mt-2 text-[12px] text-slate-500">Los invitados ven en su teléfono el juego que tengás abierto aquí.</p>
       </div>
+      <section className="rounded-3xl border border-slate-200 bg-white p-4">
+        <p className="text-[15px] font-bold">📺 Bienvenida en la TV</p>
+        <p className="mt-1 text-[13px] text-slate-500">Mientras no haya un juego en curso, la tele muestra «Bienvenidos a {ev.titulo}» con la foto del evento. Conectá la tele a esta fiesta:</p>
+        <div className="mt-3"><ModoTv url={`${window.location.origin}${import.meta.env.BASE_URL}organizar/tv?e=${ev.id}&t=${encodeURIComponent(ev.titulo || '')}`} /></div>
+      </section>
       {activo === 'marca' ? <AnfitrionMarca key="marca" ev={ev} invitados={invitados} />
         : activo === 'impostor' ? <AnfitrionImpostor key="impostor" ev={ev} invitados={invitados} />
         : activo === 'rapido' ? <AnfitrionRapido key="rapido" ev={ev} invitados={invitados} />

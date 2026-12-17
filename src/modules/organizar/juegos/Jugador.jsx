@@ -20,6 +20,8 @@ import { juegoDe } from './catalogo.js'
 export function useEstadoJuego(eventoId, extra = {}) {
   const [estado, setEstado] = useState(null)
   const banner = useRef(null)
+  // Si la pantalla cambia de fiesta (TV), no arrastra el juego de la anterior
+  useEffect(() => { setEstado(null) }, [eventoId])
   const canal = useCanalJuego(eventoId, {
     ...extra,
     conectado: () => { canal.enviar('pedir', {}); extra.conectado?.() },

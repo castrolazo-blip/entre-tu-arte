@@ -246,3 +246,4 @@ Después de sacar o agregar a alguien con el sorteo ya hecho, tocá **🔍 ¿Tod
 - Cuando no hay un juego en curso, la TV muestra **«Bienvenidos a {nombre de la fiesta}»** con la **foto del evento** de fondo (la misma que se subió al evento; si no hay foto, un degradado).
 - Abajo dice cuál es el próximo juego y quién ya está en la sala. Al empezar un juego, la TV cambia sola al juego; al volver a «Nueva partida», regresa la bienvenida.
 - No hay que reconectar la tele: el nombre le llega desde el panel (🎮 Juegos) por la misma conexión de los juegos. Si el panel no está abierto, dice «Bienvenidos · ¡A la fiesta!».
+- **Conectar la tele a una fiesta:** en 🎮 Juegos, la tarjeta **📺 Bienvenida en la TV** tiene «Conectar TV», «Abrir aquí» y «Copiar enlace TV» (no hace falta abrir un juego). Si la tele ya estaba en otra fiesta, en la tele se toca **«🔄 Cambiar de fiesta»** (arriba): vuelve a mostrar el código de 4 números.
