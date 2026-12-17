@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import toast from 'react-hot-toast'
-import { Camera, Loader2, Download, Trash2, X, ImagePlus } from 'lucide-react'
+import { Camera, Loader2, Download, Trash2, ImagePlus } from 'lucide-react'
 import { ui } from '../marca.jsx'
 import { subirFotoAlbum, quitarMiFoto, urlAlbum, mensajeError, esDeGaleria } from '../servicio.js'
 import { guardarEnTelefono } from '../guardarFotos.js'
 import Camara from './Camara.jsx'
+import VisorFotos from '../VisorFotos.jsx'
 
 // Álbum compartido del evento: cada quien tiene N tomas con la cámara de la app; todos las ven y las pueden guardar
 export default function AlbumParticipante({ ev, token, recargar }) {
@@ -106,12 +107,7 @@ export default function AlbumParticipante({ ev, token, recargar }) {
       {camara && <Camara quedan={quedan} onFoto={alTomar} cerrar={() => { setCamara(false); recargar() }} />}
 
       {abierta && (
-        <div className="fixed inset-0 z-50 flex flex-col bg-black/95" role="dialog" aria-label="Foto">
-          <div className="flex items-center justify-between gap-2 p-3" style={{ paddingTop: 'calc(env(safe-area-inset-top, 0px) + 12px)' }}>
-            <p className="text-sm font-semibold text-white">Foto de {abierta.mia ? 'vos' : abierta.de}</p>
-            <button onClick={() => setAbierta(null)} className="grid h-10 w-10 place-items-center rounded-full bg-white/15 text-white" aria-label="Cerrar"><X size={20} /></button>
-          </div>
-          <img src={urlAlbum(abierta.ruta)} alt={`Foto de ${abierta.de}`} className="min-h-0 flex-1 object-contain" />
+        <VisorFotos fotos={fotos} actual={abierta} onCambio={setAbierta} cerrar={() => setAbierta(null)} titulo={`Foto de ${abierta.mia ? 'vos' : abierta.de}`}>
           <div className="flex gap-2 p-3" style={{ paddingBottom: 'calc(env(safe-area-inset-bottom, 0px) + 12px)' }}>
             <button disabled={guardando} onClick={() => guardar([urlAlbum(abierta.ruta)])} className={`${ui.btn} flex-1`}>{guardando ? <Loader2 size={18} className="animate-spin" /> : <Download size={18} />}Guardar en mi teléfono</button>
             {abierta.mia && (
@@ -121,7 +117,7 @@ export default function AlbumParticipante({ ev, token, recargar }) {
               </button>
             )}
           </div>
-        </div>
+        </VisorFotos>
       )}
     </div>
   )
