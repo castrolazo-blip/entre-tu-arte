@@ -178,7 +178,7 @@ export default function AnfitrionPapa({ ev, invitados }) {
   })
 
   const jugadores = Object.entries(s.jugadores)
-  const urlTv = `${window.location.origin}${import.meta.env.BASE_URL}organizar/tv?e=${ev.id}`
+  const urlTv = `${window.location.origin}${import.meta.env.BASE_URL}organizar/tv?e=${ev.id}&t=${encodeURIComponent(ev.titulo || "")}`
   // Con pelota: por defecto juegan todos los invitados; el organizador puede quitar a alguien
   function elegidos() { const e = g.current.elegidos; return e ? invitados.filter(i => e.includes(i.persona_id)) : invitados }
   const alternarElegido = id => cambiar(x => {

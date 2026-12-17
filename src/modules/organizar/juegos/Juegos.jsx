@@ -9,9 +9,11 @@ import AnfitrionMimica from './AnfitrionMimica.jsx'
 import { ResumenAdmin, RankingPlegado } from './Resumen.jsx'
 import { Portada } from './MenuJuegos.jsx'
 import { CATALOGO } from './catalogo.js'
+import { ponerTituloEvento } from './canal.js'
 
 // Sección «🎮 Juegos» del panel: elegís el juego y lo dirigís. Uno a la vez por evento.
 export default function Juegos({ ev, invitados }) {
+  ponerTituloEvento(ev.id, ev.titulo)
   const clave = `sno-juego-activo-${ev.id}`
   const [activo, setActivo] = useState(() => { try { return localStorage.getItem(clave) || 'bingo' } catch { return 'bingo' } })
   function elegir(id) {

@@ -4,6 +4,10 @@ import { supabase } from '../../../lib/supabase.js'
 // Canal en tiempo real del evento para los juegos (Supabase Realtime · broadcast, sin tablas).
 // El anfitrión manda el estado; invitados y TV escuchan y mandan avisos («hola», «bingo», «pedir»).
 // handlers: { evento: fn(payload) }. Devuelve { enviar(evento, payload), conectado }.
+// Nombre de la fiesta que el panel le manda a la TV junto con cada estado (para la pantalla de bienvenida)
+const titulos = {}
+export const ponerTituloEvento = (eventoId, titulo) => { if (eventoId) titulos[eventoId] = titulo || '' }
+
 export function useCanalJuego(eventoId, handlers) {
   const ref = useRef(handlers)
   ref.current = handlers
@@ -43,7 +47,8 @@ export function useCanalJuego(eventoId, handlers) {
     return () => { clearTimeout(reintento); canal.current = null; supabase.removeChannel(ch) }
   }, [eventoId, vuelta])
 
-  const enviar = (evento, payload) => canal.current?.send({ type: 'broadcast', event: evento, payload })
+  const enviar = (evento, payload) => canal.current?.send({ type: 'broadcast', event: evento,
+    payload: evento === 'estado' && titulos[eventoId] ? { ...payload, evento: titulos[eventoId] } : payload })
   return { enviar, conectado }
 }
 
@@ -113,7 +118,7 @@ export function useCodigoTv(activo, alConectar) {
     ch.on('broadcast', { event: 'conectar' }, ({ payload }) => {
       if (!payload?.e) return
       ch.send({ type: 'broadcast', event: 'listo', payload: {} })
-      setTimeout(() => ref.current(payload.e), 300)
+      setTimeout(() => ref.current(payload.e, payload.t), 300)
     })
     ch.subscribe()
     return () => { supabase.removeChannel(ch) }
@@ -122,7 +127,7 @@ export function useCodigoTv(activo, alConectar) {
 }
 
 // En el teléfono del anfitrión: le manda el evento a la tele del código. true si la tele contestó.
-export function conectarTv(codigo, eventoId) {
+export function conectarTv(codigo, eventoId, titulo = '') {
   return new Promise(resolve => {
     const ch = supabase.channel(`sno-tv-${codigo}`, { config: { broadcast: { self: false } } })
     let listo = false, intervalo = null
@@ -131,7 +136,7 @@ export function conectarTv(codigo, eventoId) {
     ch.on('broadcast', { event: 'listo' }, () => fin(true))
     ch.subscribe(s => {
       if (s !== 'SUBSCRIBED') return
-      const mandar = () => ch.send({ type: 'broadcast', event: 'conectar', payload: { e: eventoId } })
+      const mandar = () => ch.send({ type: 'broadcast', event: 'conectar', payload: { e: eventoId, t: titulo } })
       mandar(); intervalo = setInterval(mandar, 1500)
     })
   })

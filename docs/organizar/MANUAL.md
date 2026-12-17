@@ -241,3 +241,8 @@ Después de sacar o agregar a alguien con el sorteo ya hecho, tocá **🔍 ¿Tod
 3. Los controles del anfitrión (pausar, pasar turno, terminar, voz) quedan en **⚙️ Controles**, arriba a la derecha. Al terminar sale «Ir al panel para otra partida».
 4. **No cierres esa página**: el juego corre en tu teléfono.
 - Juegos que necesitan al anfitrión: en el **Bingo** debajo del cartón tenés «🎱 Cantar número» y «Automático». En **Bachillerato Stop** vos puntuás y pasás de categoría desde tu misma pantalla. En **Mimos y muecas** el actor empieza su turno y el juez confirma; si no responden, en ⚙️ está «Empezar el turno de …» / «Seguir». En **Papa caliente con pelota** tu teléfono es la pantalla de todos (vos jugás con la pelota). Marca, Impostor y Más rápido avanzan solos.
+
+## TV: pantalla de bienvenida
+- Cuando no hay un juego en curso, la TV muestra **«Bienvenidos a {nombre de la fiesta}»** con la **foto del evento** de fondo (la misma que se subió al evento; si no hay foto, un degradado).
+- Abajo dice cuál es el próximo juego y quién ya está en la sala. Al empezar un juego, la TV cambia sola al juego; al volver a «Nueva partida», regresa la bienvenida.
+- No hay que reconectar la tele: el nombre le llega desde el panel (🎮 Juegos) por la misma conexión de los juegos. Si el panel no está abierto, dice «Bienvenidos · ¡A la fiesta!».

@@ -8,6 +8,8 @@ import { useEstadoJuego, Comentario } from './Jugador.jsx'
 import { Bola, Tablero, MiniFigura, Cartel, ElegirVoz } from './piezas.jsx'
 import { useRestante, nombreDe, Reloj, TarjetaPista, Podio, Siguiente, GuiaTipos } from './JuegoMarca.jsx'
 import { categoria, revelar } from './marcas.js'
+import { FondoFoto } from '../FotoEvento.jsx'
+import { juegoDe } from './catalogo.js'
 import { TvImpostor } from './JuegoImpostor.jsx'
 import { TvRapido } from './JuegoRapido.jsx'
 import { TvStop } from './JuegoStop.jsx'
@@ -19,6 +21,14 @@ export default function Tv() {
   useTituloApp('Modo TV')
   const [params, setParams] = useSearchParams()
   const eventoId = params.get('e')
+  // Nombre de la fiesta para la bienvenida: viene en el enlace (o al conectar con código) y la tele lo recuerda
+  const titulo = (() => {
+    const t = params.get('t')
+    try {
+      if (t && eventoId) localStorage.setItem(`sno-tv-titulo-${eventoId}`, t)
+      return t || (eventoId && localStorage.getItem(`sno-tv-titulo-${eventoId}`)) || ''
+    } catch { return t || '' }
+  })()
   const [sonido, setSonido] = useState(false)
   const sonidoRef = useRef(sonido)
   sonidoRef.current = sonido
@@ -85,7 +95,7 @@ export default function Tv() {
   const ultimo = s?.cantados?.[s.cantados.length - 1]
   return (
     <div className={`${ui.fondo} flex flex-col px-6 py-5 lg:px-10`}>
-      <header className="flex items-center justify-between gap-4">
+      <header className="relative z-20 flex items-center justify-between gap-4">
         <Marca chica />
         <div className="flex items-center gap-2">
           {eventoId && <span className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[13px] font-semibold ${canal.conectado ? 'bg-emerald-50 text-emerald-800' : 'bg-amber-50 text-amber-800'}`}>
@@ -98,24 +108,16 @@ export default function Tv() {
         </div>
       </header>
 
-      {sonido && (!s || s.fase === 'config') && <div className="mx-auto mt-4 w-full max-w-xl"><ElegirVoz tipo={s?.voz === 'hombre' ? 'hombre' : 'mujer'} compacto /></div>}
-      {!eventoId ? <Emparejar alConectar={e => setParams({ e }, { replace: true })} />
+      {sonido && (!s || s.fase === 'config') && <div className="relative z-20 mx-auto mt-4 w-full max-w-xl"><ElegirVoz tipo={s?.voz === 'hombre' ? 'hombre' : 'mujer'} compacto /></div>}
+      {!eventoId ? <Emparejar alConectar={(e, t) => setParams(t ? { e, t } : { e }, { replace: true })} />
+        : !s || s.fase === 'config' ? <Bienvenida eventoId={eventoId} titulo={s?.evento || titulo} s={s} />
         : s?.juego === 'marca' ? <TvMarca s={s} />
         : s?.juego === 'impostor' ? <TvImpostor s={s} />
         : s?.juego === 'rapido' ? <TvRapido s={s} />
         : s?.juego === 'stop' ? <TvStop s={s} />
         : s?.juego === 'papa' ? <TvPapa s={s} sonido={sonido} />
         : s?.juego === 'mimica' ? <TvMimica s={s} />
-        : !s || s.fase === 'config' ? (
-          <div className="m-auto text-center">
-            <p className="text-[110px] leading-none">🎱</p>
-            <h1 className="mt-6 text-[64px] font-black leading-none tracking-[-0.04em]">Bingo</h1>
-            <p className="mt-2 text-[32px] font-bold text-[color:var(--sno-acento-2)]">El que se duerme pierde</p>
-            {s && <div className="mt-8 flex items-center justify-center gap-4 text-2xl text-slate-500"><MiniFigura id={s.modo} tam={18} />{modo(s.modo).nombre}</div>}
-            <p className="mt-8 text-2xl text-slate-500">Abrí tu enlace en el teléfono y tocá <b className="text-white">🎮 Juegos</b></p>
-            {s?.jugadores?.length > 0 && <p className="mx-auto mt-6 max-w-4xl text-xl text-slate-400">En la sala: {s.jugadores.map(j => j.nombre).join(' · ')}</p>}
-          </div>
-        ) : (
+        : (
           <div className="mt-6 grid flex-1 items-center gap-10 lg:grid-cols-[auto,1fr]">
             <div className="flex flex-col items-center gap-6">
               <Bola n={ultimo} grande />
@@ -179,6 +181,27 @@ function TvMarca({ s }) {
 }
 
 // Tele sin evento (entretuarte.com/tv): muestra un código para conectarla desde el teléfono del anfitrión
+// Pantalla de bienvenida: la foto del evento de fondo y «¡Bienvenidos!» con el nombre de la fiesta.
+// Sale siempre que no hay un juego en curso; abajo, qué juego sigue y quién ya está en la sala.
+function Bienvenida({ eventoId, titulo, s }) {
+  const j = s && juegoDe(s.juego || 'bingo')
+  return (
+    <>
+      <div className="fixed inset-0 z-0"><FondoFoto eventoId={eventoId} /></div>
+      <div className="relative z-10 m-auto flex w-full max-w-6xl flex-col items-center px-4 text-center [text-shadow:0_4px_30px_rgba(0,0,0,0.6)]">
+        <p className="text-[40px] font-bold uppercase tracking-[0.3em] text-[color:var(--sno-acento-2)]">Bienvenidos</p>
+        <h1 className="mt-4 text-[96px] font-black leading-[0.95] tracking-[-0.04em] text-[#ffffff]">{titulo ? `a ${titulo}` : '¡A la fiesta!'}</h1>
+        {j && (
+          <div className="mt-12 rounded-full border border-white/20 bg-black/40 px-8 py-4 text-[26px] font-semibold text-[#ffffff] backdrop-blur [text-shadow:none]">
+            {j.emoji} Próximo juego: <b>{j.titulo}</b> · abrí tu enlace y tocá <b>🎮 Juegos</b>
+          </div>
+        )}
+        {s?.jugadores?.length > 0 && <p className="mt-6 max-w-5xl text-[22px] text-white/80">En la sala: {s.jugadores.map(x => x.nombre).join(' · ')}</p>}
+      </div>
+    </>
+  )
+}
+
 function Emparejar({ alConectar }) {
   const codigo = useCodigoTv(true, alConectar)
   return (

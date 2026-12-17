@@ -175,7 +175,7 @@ export default function AnfitrionMimica({ ev, invitados }) {
   })
 
   const jugadores = Object.entries(s.jugadores)
-  const urlTv = `${window.location.origin}${import.meta.env.BASE_URL}organizar/tv?e=${ev.id}`
+  const urlTv = `${window.location.origin}${import.meta.env.BASE_URL}organizar/tv?e=${ev.id}&t=${encodeURIComponent(ev.titulo || "")}`
   // En «elegir»: cada jugador pasa por Rojo → Azul → Juez
   const todos = [...jugadores.map(([id, j]) => [id, j.nombre]), ...(s.yo && !s.jugadores[s.yo] ? [[s.yo, primerNombre(invitados.find(i => i.persona_id === s.yo)?.nombre)]] : [])]
   const grupo = l => todos.filter(([id]) => (s.asignar[id] || '') === l)

@@ -216,7 +216,7 @@ export default function AnfitrionStop({ ev, invitados }) {
   const vista = publico(s)
 
   const jugadores = Object.entries(s.jugadores)
-  const urlTv = `${window.location.origin}${import.meta.env.BASE_URL}organizar/tv?e=${ev.id}`
+  const urlTv = `${window.location.origin}${import.meta.env.BASE_URL}organizar/tv?e=${ev.id}&t=${encodeURIComponent(ev.titulo || "")}`
   const total = jugadores.length + (s.yo && !s.jugadores[s.yo] ? 1 : 0)
   const alternarCat = id => cambiar(x => { x.cats = x.cats.includes(id) ? x.cats.filter(c => c !== id) : CATEGORIAS_STOP.map(c => c.id).filter(c => c === id || x.cats.includes(c)) })
 
