@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Loader2, MessageCircle, RefreshCw } from 'lucide-react'
+import { Loader2, MessageCircle, RefreshCw, Trash2 } from 'lucide-react'
 import { ui } from '../marca.jsx'
-import { mensajeError, resumenJuegos, miResumenJuegos } from '../servicio.js'
+import toast from 'react-hot-toast'
+import { mensajeError, resumenJuegos, miResumenJuegos, borrarPartidas } from '../servicio.js'
 import { EVENTO_GUARDADA } from './registro.js'
 
 const NOMBRES = { bingo: '🎱 Bingo', marca: '🏷️ Adivina la marca', impostor: '🕵️ El impostor', rapido: '⚡ El más rápido', stop: '✍️ Bachillerato Stop', papa: '🥔 Papa caliente', mimica: '🎭 Mimos y muecas' }
@@ -65,7 +66,7 @@ function Tabla({ filas, columnas }) {
 }
 
 // Resumen de la noche + ranking histórico. cargar() devuelve { noche, historico, noches }.
-export default function Resumen({ ev, cargar, refrescarCada = 0, ocultarSinSql = false }) {
+export default function Resumen({ ev, cargar, refrescarCada = 0, ocultarSinSql = false, admin = false }) {
   const [d, setD] = useState(null)
   const [error, setError] = useState(null)
   const [vista, setVista] = useState('noche')
@@ -86,6 +87,13 @@ export default function Resumen({ ev, cargar, refrescarCada = 0, ocultarSinSql =
   }, [leer, refrescarCada])
 
   const noche = d ? rankingNoche(d.noche) : []
+  // Solo el organizador: limpiar las partidas de prueba (una o todas las de esta noche)
+  async function borrar(ids) {
+    const msj = ids ? '¿Borrar esta partida del ranking?' : `¿Limpiar el ranking de esta noche? Se borran las ${d.noche.length} partidas de «${ev.titulo}» (también salen del histórico).`
+    if (!window.confirm(msj)) return
+    try { await borrarPartidas(ev.id, ids); toast.success(ids ? 'Partida borrada' : 'Ranking limpio'); leer() }
+    catch (e) { toast.error(mensajeError(e)) }
+  }
   if (ocultarSinSql && error === 'sql') return null
 
   return (
@@ -118,7 +126,9 @@ export default function Resumen({ ev, cargar, refrescarCada = 0, ocultarSinSql =
                       <li key={p.id} className="rounded-2xl border border-slate-200 p-3">
                         <div className="flex items-baseline justify-between gap-2">
                           <span className="font-bold">{i + 1}. {NOMBRES[p.juego]}</span>
-                          <span className="shrink-0 text-[12px] text-slate-400">{hora(p.creado)}</span>
+                          <span className="flex shrink-0 items-center gap-2 text-[12px] text-slate-400">{hora(p.creado)}
+                            {admin && <button onClick={() => borrar([p.id])} aria-label="Borrar esta partida" className="grid h-7 w-7 place-items-center rounded-full border border-slate-200"><Trash2 size={13} /></button>}
+                          </span>
                         </div>
                         <p className="mt-1 text-[14px] font-semibold">{ganadores(p)}</p>
                         {p.detalle?.texto && <p className="mt-0.5 text-[13px] text-slate-500">{p.detalle.texto}</p>}
@@ -139,6 +149,9 @@ export default function Resumen({ ev, cargar, refrescarCada = 0, ocultarSinSql =
             ) : <p className="mt-4 text-sm text-slate-500">El ranking se arma con las partidas de todas las noches. Todavía no hay ninguna.</p>
           )}
 
+          {admin && d.noche.length > 0 && (
+            <button onClick={() => borrar(null)} className={`${ui.btnMini} mr-2 mt-4`}><Trash2 size={14} />Limpiar ranking de esta noche</button>
+          )}
           {d.noche.length > 0 && (
             <a href={`https://wa.me/?text=${encodeURIComponent(textoResumen(ev.titulo, d))}`} target="_blank" rel="noreferrer" className={`${ui.btnMini} mt-4`}>
               <MessageCircle size={14} className="text-[#25D366]" />Enviar resumen al grupo
@@ -168,7 +181,7 @@ export function RankingPlegado({ children }) {
 
 export function ResumenAdmin({ ev }) {
   const cargar = useCallback(() => resumenJuegos(ev.id), [ev.id])
-  return <Resumen ev={ev} cargar={cargar} />
+  return <Resumen ev={ev} cargar={cargar} admin />
 }
 
 export function ResumenMio({ ev, token }) {
