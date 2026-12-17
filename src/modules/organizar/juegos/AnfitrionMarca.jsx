@@ -1,7 +1,7 @@
 import { useEffect, useReducer, useRef } from 'react'
 import { Play, Pause, SkipForward, Square, RotateCcw, Users, Volume2, VolumeX } from 'lucide-react'
 import { ui } from '../marca.jsx'
-import { CATEGORIAS, TODAS, PREGUNTAS_PISTA, FRASES_ULTIMO, alAzar, barajar, repartir, ocultar, semillaMarca, TIPOS } from './marcas.js'
+import { CATEGORIAS, TODAS, PREGUNTAS_PISTA, alAzar, barajar, repartir, ocultar, semillaMarca, TIPOS } from './marcas.js'
 import { useCanalJuego, hablar, usePantallaEncendida } from './canal.js'
 import { Cartel } from './piezas.jsx'
 import PartidaMarca from './JuegoMarca.jsx'
@@ -9,7 +9,7 @@ import { ModoTv, Opciones, EnVivo, PreguntaTv, TambienJuego, ModoPrueba, ModoJug
 import { esBot, azar, entre, acierta, pistaDeBot } from './bots.js'
 import { useRegistrarPartida } from './registro.js'
 
-const INICIAL = { juego: 'marca', fase: 'config', categoria: 'todas', turnoSeg: 30, pistaDesde: 5, pistaTipo: true, yo: '', jugadores: {}, tv: false, vozAqui: true }
+const INICIAL = { juego: 'marca', fase: 'config', categoria: 'todas', turnoSeg: 30, pistaDesde: 5, pistaTipo: true, ganadores: 1, yo: '', jugadores: {}, tv: false, vozAqui: true }
 const clave = id => `sno-marca-${id}`
 function leer(id) {
   try { const g = JSON.parse(localStorage.getItem(clave(id))); if (g?.fase) return g } catch { /* sin memoria */ }
@@ -22,7 +22,7 @@ const primerNombre = s => (s || '').trim().split(/\s+/)[0] || 'Alguien'
 function publico(g) {
   const turno = g.turno && { id: g.turno.id, n: g.turno.n, restanMs: g.siguiente ? 0 : g.pausa != null ? g.pausa : Math.max(0, g.turno.hasta - Date.now()) }
   return {
-    juego: 'marca', partida: g.partida, fase: g.fase, categoria: g.categoria, turnoSeg: g.turnoSeg, pistaDesde: g.pistaDesde, pistaTipo: g.pistaTipo !== false, tv: !!g.tv,
+    juego: 'marca', partida: g.partida, fase: g.fase, categoria: g.categoria, turnoSeg: g.turnoSeg, pistaDesde: g.pistaDesde, pistaTipo: g.pistaTipo !== false, ganadores: g.ganadores ?? 1, tv: !!g.tv,
     ronda: g.ronda, orden: g.orden || [], adivinaron: g.adivinaron || [], turno, pausa: g.pausa != null || !!g.siguiente, pista: g.pista || null,
     enPausa: g.pausa != null, pausaDe: g.pausaDe || null, siguiente: g.siguiente ? { id: g.siguiente.id, antes: g.turno?.id } : null,
     tarde: g.ultimo && Date.now() < g.ultimo.hasta ? g.ultimo.id : null,
@@ -144,7 +144,9 @@ export default function AnfitrionMarca({ ev, invitados }) {
     const s = g.current
     clearTimeout(reloj.current); clearTimeout(relojBot.current); clearTimeout(relojCambio.current)
     s.fase = 'fin'; s.pausa = null; s.siguiente = null
-    if (ultimo) s.banner = { tipo: 'ultimo', emoji: '🐢', t: Date.now(), titulo: `¡${nombre(ultimo)} se quedó sin adivinar!`, frase: `Era ${s.marcas[ultimo]}. ${alAzar(FRASES_ULTIMO)}` }
+    // Nunca se anuncia quién perdió: solo quién adivinó y quién ganó
+    const ul = s.adivinaron[s.adivinaron.length - 1]
+    if (ultimo && ul) s.banner = { tipo: 'gano', emoji: '🏆', t: Date.now(), titulo: `¡${nombre(ul.id)} adivinó!`, frase: `Era ${s.marcas[ul.id]}. Se terminó el juego: ganó ${nombre(s.adivinaron[0].id)}.` }
   }
 
   function marcarAdivino(id) {
@@ -153,6 +155,15 @@ export default function AnfitrionMarca({ ev, invitados }) {
     const puesto = s.adivinaron.length
     s.banner = { tipo: 'adivino', emoji: '🎯', t: Date.now(), titulo: `¡${nombre(id)} adivinó!`, frase: `Era ${s.marcas[id]}. ${puesto === 1 ? '¡Primer lugar!' : `Puesto ${puesto}`} · ronda ${s.ronda}.` }
     if (s.ultimo?.id === id) s.ultimo = null
+    // Con muchos jugadores no se espera al último: el juego termina cuando ya hay ganador (o podio)
+    const meta = s.ganadores ?? 1
+    if (meta && puesto >= Math.min(meta, s.orden.length - 1)) {
+      const ganador = s.adivinaron[0].id
+      s.banner = { tipo: 'gano', emoji: '🏆', t: Date.now(), titulo: `¡${nombre(ganador)} ganó!`,
+        frase: meta === 1 ? `Era ${s.marcas[ganador]}. Adivinó en la ronda ${s.adivinaron[0].ronda}.` : `Podio: ${s.adivinaron.slice(0, 3).map(a => nombre(a.id)).join(', ')}.` }
+      terminar(null)
+      return
+    }
     if (id === s.turno.id && !s.siguiente) {
       clearTimeout(relojBot.current)
       avanzar()
@@ -285,6 +296,7 @@ export default function AnfitrionMarca({ ev, invitados }) {
             <Opciones titulo="Categoría de marcas" valor={s.categoria} opciones={[TODAS, ...CATEGORIAS].map(c => [c.id, c.nombre])} cambiar={v => cambiar(x => { x.categoria = v })} />
             <Opciones titulo="Tiempo por turno" valor={s.turnoSeg} opciones={[[20, '20 s'], [30, '30 s'], [45, '45 s'], [60, '60 s']]} cambiar={v => cambiar(x => { x.turnoSeg = v })} />
             <Opciones titulo="Guía para preguntar: lista de tipos (¿soy bebida? ¿transporte?…)" valor={s.pistaTipo !== false} opciones={[[true, 'Sí'], [false, 'No']]} cambiar={v => cambiar(x => { x.pistaTipo = v })} />
+            <Opciones titulo="¿Cuándo termina?" valor={s.ganadores ?? 1} opciones={[[1, 'Cuando alguien adivina'], [3, 'Cuando hay podio (3)'], [0, 'Hasta el último']]} cambiar={v => cambiar(x => { x.ganadores = v })} />
             <Opciones titulo="Pista: se puede pedir después de" valor={s.pistaDesde} opciones={[[3, '3 rondas'], [5, '5 rondas'], [7, '7 rondas']]} cambiar={v => cambiar(x => { x.pistaDesde = v })} />
             <TambienJuego s={s} cambiar={cambiar} invitados={invitados} nota="Si jugás, en esta pantalla no vas a ver tu marca." />
             <ModoPrueba s={s} cambiar={cambiar} />
