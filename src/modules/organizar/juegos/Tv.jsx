@@ -9,6 +9,7 @@ import { Bola, Tablero, MiniFigura, Cartel, ElegirVoz } from './piezas.jsx'
 import { useRestante, nombreDe, Reloj, TarjetaPista, Podio, Siguiente, GuiaTipos } from './JuegoMarca.jsx'
 import { categoria, revelar } from './marcas.js'
 import { FondoFoto } from '../FotoEvento.jsx'
+import { datosTv, urlAlbum } from '../servicio.js'
 import { juegoDe } from './catalogo.js'
 import { TvImpostor } from './JuegoImpostor.jsx'
 import { TvRapido } from './JuegoRapido.jsx'
@@ -111,7 +112,7 @@ export default function Tv() {
 
       {sonido && (!s || s.fase === 'config') && <div className="relative z-20 mx-auto mt-4 w-full max-w-xl"><ElegirVoz tipo={s?.voz === 'hombre' ? 'hombre' : 'mujer'} compacto /></div>}
       {!eventoId ? <Emparejar alConectar={(e, t) => setParams(t ? { e, t } : { e }, { replace: true })} />
-        : !s || s.fase === 'config' ? <Bienvenida eventoId={eventoId} titulo={s?.evento || titulo} s={s} />
+        : !s || s.fase === 'config' ? <Bienvenida eventoId={eventoId} titulo={titulo} s={s} />
         : s?.juego === 'marca' ? <TvMarca s={s} />
         : s?.juego === 'impostor' ? <TvImpostor s={s} />
         : s?.juego === 'rapido' ? <TvRapido s={s} />
@@ -182,21 +183,87 @@ function TvMarca({ s }) {
 }
 
 // Tele sin evento (entretuarte.com/tv): muestra un código para conectarla desde el teléfono del anfitrión
-// Pantalla de bienvenida: la foto del evento de fondo y «¡Bienvenidos!» con el nombre de la fiesta.
-// Sale siempre que no hay un juego en curso; abajo, qué juego sigue y quién ya está en la sala.
-function Bienvenida({ eventoId, titulo, s }) {
+// Nombre de la fiesta y fotos del álbum, leídos cada 15 s (si falta el SQL, simplemente no hay fotos)
+function useAlbumTv(eventoId) {
+  const [d, setD] = useState({ titulo: '', fotos: [], cargado: false })
+  useEffect(() => {
+    if (!eventoId) return
+    let vivo = true
+    const leer = () => datosTv(eventoId).then(x => { if (vivo && x) setD({ titulo: x.titulo || '', fotos: x.fotos || [], cargado: true }) }).catch(() => {})
+    leer()
+    const t = setInterval(leer, 15000)
+    return () => { vivo = false; clearInterval(t) }
+  }, [eventoId])
+  return d
+}
+
+const SEG_FOTO = 8
+
+// Pantalla de bienvenida: «Bienvenidos a …» con la foto del evento de fondo. Si hay fotos en el álbum,
+// las va pasando (la recién subida sale de una vez). Abajo, qué juego sigue y quién ya está en la sala.
+function Bienvenida({ eventoId, titulo: tituloEnlace, s }) {
+  const album = useAlbumTv(eventoId)
+  const titulo = s?.evento || album.titulo || tituloEnlace
+  const fotos = album.fotos
+  const [i, setI] = useState(0)
+  const [nueva, setNueva] = useState(null)
+  const vistas = useRef(null)
+  // Llega una foto nueva: se muestra ya, con aviso
+  useEffect(() => {
+    if (!album.cargado) return
+    const ids = fotos.map(f => f.id)
+    if (vistas.current) {
+      const k = fotos.findIndex(f => !vistas.current.has(f.id))
+      if (k >= 0) { const ult = fotos.length - 1; setI(ult); setNueva(fotos[ult].id) }
+    }
+    vistas.current = new Set(ids)
+  }, [fotos, album.cargado])
+  useEffect(() => {
+    if (fotos.length < 2) return
+    const t = setTimeout(() => { setI(x => (x + 1) % fotos.length); setNueva(null) }, SEG_FOTO * 1000)
+    return () => clearTimeout(t)
+  }, [i, fotos.length])
+  const foto = fotos.length ? fotos[Math.min(i, fotos.length - 1)] : null
+  useEffect(() => { if (fotos.length > 1) { const sig = fotos[(i + 1) % fotos.length]; new Image().src = urlAlbum(sig.ruta) } }, [i, fotos])
   const j = s && juegoDe(s.juego || 'bingo')
+  const proximo = j && (
+    <div className="rounded-full border border-white/20 bg-black/45 px-7 py-3 text-[24px] font-semibold text-[#ffffff] backdrop-blur [text-shadow:none]">
+      {j.emoji} Próximo juego: <b>{j.titulo}</b> · abrí tu enlace y tocá <b>🎮 Juegos</b>
+    </div>
+  )
+
+  if (foto) {
+    const url = urlAlbum(foto.ruta)
+    return (
+      <>
+        <style>{'@keyframes sno-aparecer{from{opacity:0;transform:scale(1.02)}to{opacity:1;transform:none}}'}</style>
+        <div key={foto.id} className="fixed inset-0 z-0 bg-black" style={{ animation: 'sno-aparecer 1.2s ease' }}>
+          <img src={url} alt="" className="absolute inset-0 h-full w-full scale-110 object-cover opacity-50 blur-2xl" />
+          <img src={url} alt={`Foto de ${foto.de}`} className="absolute inset-0 h-full w-full object-contain" />
+          <div className="absolute inset-x-0 bottom-0 h-2/5 bg-gradient-to-t from-black/85 to-transparent" />
+        </div>
+        <div className="relative z-10 mt-auto flex w-full items-end justify-between gap-8 [text-shadow:0_4px_24px_rgba(0,0,0,0.7)]">
+          <div className="min-w-0">
+            <p className="text-[24px] font-bold uppercase tracking-[0.3em] text-[color:var(--sno-acento-2)]">Bienvenidos</p>
+            <h1 className="mt-1 text-[56px] font-black leading-[0.95] tracking-[-0.03em] text-[#ffffff]">{titulo ? `a ${titulo}` : '¡A la fiesta!'}</h1>
+            {proximo && <div className="mt-4 inline-block">{proximo}</div>}
+          </div>
+          <div className="shrink-0 text-right">
+            {nueva === foto.id && <p className="mb-2 inline-block rounded-full bg-[color:var(--sno-acento)] px-5 py-2 text-[22px] font-black text-[#160a05] [text-shadow:none]">📸 ¡Foto nueva!</p>}
+            <p className="text-[28px] font-bold text-[#ffffff]">📸 {foto.de}</p>
+            <p className="text-[18px] text-white/70">{Math.min(i, fotos.length - 1) + 1} de {fotos.length} · álbum de la fiesta</p>
+          </div>
+        </div>
+      </>
+    )
+  }
   return (
     <>
       <div className="fixed inset-0 z-0"><FondoFoto eventoId={eventoId} /></div>
       <div className="relative z-10 m-auto flex w-full max-w-6xl flex-col items-center px-4 text-center [text-shadow:0_4px_30px_rgba(0,0,0,0.6)]">
         <p className="text-[40px] font-bold uppercase tracking-[0.3em] text-[color:var(--sno-acento-2)]">Bienvenidos</p>
         <h1 className="mt-4 text-[96px] font-black leading-[0.95] tracking-[-0.04em] text-[#ffffff]">{titulo ? `a ${titulo}` : '¡A la fiesta!'}</h1>
-        {j && (
-          <div className="mt-12 rounded-full border border-white/20 bg-black/40 px-8 py-4 text-[26px] font-semibold text-[#ffffff] backdrop-blur [text-shadow:none]">
-            {j.emoji} Próximo juego: <b>{j.titulo}</b> · abrí tu enlace y tocá <b>🎮 Juegos</b>
-          </div>
-        )}
+        {proximo && <div className="mt-12">{proximo}</div>}
         {s?.jugadores?.length > 0 && <p className="mt-6 max-w-5xl text-[22px] text-white/80">En la sala: {s.jugadores.map(x => x.nombre).join(' · ')}</p>}
       </div>
     </>
