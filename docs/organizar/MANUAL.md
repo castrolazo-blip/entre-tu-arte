@@ -94,7 +94,7 @@ caracteres de cada persona incluida o excluida) y el ganador como su responsable
 
 ## Álbum de fotos (dentro de cada evento)
 Panel › evento › **Álbum**: abrir el álbum y elegir cuántas fotos sube cada persona (1 a 20); se puede cerrar.
-Cada invitado toma sus fotos con la cámara de la app («Registrar el evento», como una cámara desechable; si el navegador no deja usarla, se abre la cámara del teléfono, nunca la galería; se achican a 2000 px); todos ven el álbum con el nombre de quien
+Cada invitado toma sus fotos con la cámara de la app («Crea tu recuerdo», como una cámara desechable; si el navegador no deja usarla, se abre la cámara del teléfono) o las sube de su galería con «Subir de tu galería» (puede elegir varias a la vez; si elige más de las que le quedan, se suben solo las que caben; se achican a 2000 px); todos ven el álbum con el nombre de quien
 subió cada una y las guardan en su teléfono («Guardar en mi teléfono» abre el menú de compartir; en computadora
 se descargan). El organizador puede borrar fotos y descargarlas todas en .zip. Las fotos se guardan en el
 almacenamiento público «sno-fotos»; el público solo puede subir a eventos con álbum abierto y la base valida el

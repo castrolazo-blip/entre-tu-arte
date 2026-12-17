@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import toast from 'react-hot-toast'
-import { Camera, Loader2, Download, Trash2, X } from 'lucide-react'
+import { Camera, Loader2, Download, Trash2, X, ImagePlus } from 'lucide-react'
 import { ui } from '../marca.jsx'
 import { subirFotoAlbum, quitarMiFoto, urlAlbum, mensajeError } from '../servicio.js'
 import { guardarEnTelefono } from '../guardarFotos.js'
@@ -19,6 +19,27 @@ export default function AlbumParticipante({ ev, token, recargar }) {
   async function alTomar(blob) {
     try { await subirFotoAlbum(token, ev.id, blob); recargar() }
     catch (err) { toast.error(mensajeError(err)); throw err }
+  }
+
+  // Subir fotos que ya están en el teléfono (galería): cuentan igual que las tomas
+  const elegir = useRef(null)
+  const [subiendo, setSubiendo] = useState(null) // { hecho, total }
+  async function alElegir(e) {
+    const archivos = [...(e.target.files || [])].filter(f => f.type.startsWith('image/') || /\.(jpe?g|png|heic|heif|webp)$/i.test(f.name))
+    e.target.value = ''
+    if (!archivos.length) return
+    const van = archivos.slice(0, quedan)
+    if (archivos.length > quedan) toast(`Solo te ${quedan === 1 ? 'queda 1 foto' : `quedan ${quedan} fotos`}: se suben las primeras ${van.length}.`)
+    let ok = 0
+    setSubiendo({ hecho: 0, total: van.length })
+    for (const f of van) {
+      try { await subirFotoAlbum(token, ev.id, f); ok++ }
+      catch (err) { toast.error(`No se pudo subir «${f.name}»: ${mensajeError(err)}`) }
+      setSubiendo({ hecho: ok, total: van.length })
+    }
+    setSubiendo(null)
+    if (ok) toast.success(ok === 1 ? 'Foto subida al álbum' : `${ok} fotos subidas al álbum`)
+    recargar()
   }
 
   async function guardar(urls) {
@@ -49,10 +70,16 @@ export default function AlbumParticipante({ ev, token, recargar }) {
   return (
     <div className="space-y-4">
       <div className={ui.tarjeta}>
-        <p className="text-[15px] text-slate-500">Cada quien tiene <b className="text-slate-700">{ev.fotos_max} {ev.fotos_max === 1 ? 'foto' : 'fotos'}</b> para crear tu recuerdo con la cámara, como una cámara desechable. Cada toma cae aquí, en el álbum de todos.</p>
+        <p className="text-[15px] text-slate-500">Cada quien tiene <b className="text-slate-700">{ev.fotos_max} {ev.fotos_max === 1 ? 'foto' : 'fotos'}</b> para el álbum de todos: tomalas con la cámara o subilas de tu galería.</p>
         <button onClick={() => setCamara(true)} disabled={!quedan} className={`${ui.btn} mt-4 h-14 w-full text-base`}>
           <Camera size={19} />{quedan ? `Crea tu recuerdo (te ${quedan === 1 ? 'queda 1 foto' : `quedan ${quedan} fotos`})` : 'Ya usaste todas tus fotos'}
         </button>
+        {quedan > 0 && (
+          <button onClick={() => elegir.current?.click()} disabled={!!subiendo} className={`${ui.btnSuave} mt-2 h-12 w-full`}>
+            {subiendo ? <><Loader2 size={18} className="animate-spin" />Subiendo {subiendo.hecho + 1 > subiendo.total ? subiendo.total : subiendo.hecho + 1} de {subiendo.total}…</> : <><ImagePlus size={18} />Subir de tu galería</>}
+          </button>
+        )}
+        <input ref={elegir} type="file" accept="image/*" multiple hidden onChange={alElegir} />
       </div>
 
       <div className="flex items-center justify-between gap-2">
