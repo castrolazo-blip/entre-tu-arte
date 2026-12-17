@@ -36,9 +36,8 @@ export function armarPartida(s) {
   if (s.juego === 'marca') {
     const ids = s.orden || []
     const lugar = Object.fromEntries((s.adivinaron || []).map((a, i) => [a.id, i + 1]))
-    const sin = ids.filter(id => !lugar[id])
     return { juego: 'marca', ids,
-      detalle: { texto: `${categoria(s.categoria).nombre} · ${s.ronda} ${s.ronda === 1 ? 'ronda' : 'rondas'}${sin.length ? ` · ${sin.map(nom).join(', ')} se quedó sin adivinar (${sin.map(id => s.marcas[id]).join(', ')})` : ''}` },
+      detalle: { texto: `${categoria(s.categoria).nombre} · ${s.ronda} ${s.ronda === 1 ? 'ronda' : 'rondas'}` },
       jugadores: ids.map(id => ({ id, lugar: lugar[id] || null, gano: lugar[id] === 1, puntos: PODIO[lugar[id] - 1] || 0 })) }
   }
   if (s.juego === 'impostor') {

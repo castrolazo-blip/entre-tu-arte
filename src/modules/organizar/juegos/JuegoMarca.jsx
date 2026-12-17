@@ -278,12 +278,10 @@ export function Podio({ s, grande = false }) {
             <span className="text-slate-500">· {revelar(s.marcas[a.id])} · ronda {a.ronda}</span>
           </li>
         ))}
-        {faltan.map(id => (
-          <li key={id} className="flex items-baseline gap-2">
-            <span className="w-8 shrink-0">🐢</span><b>{nombreDe(s, id)}</b><span className="text-slate-500">· no adivinó ({revelar(s.marcas[id])})</span>
-          </li>
-        ))}
       </ol>
+      {faltan.length > 0 && (
+        <p className={`mt-3 text-slate-500 ${grande ? 'text-2xl' : 'text-[13px]'}`}>Las marcas de los demás: {faltan.map(id => `${nombreDe(s, id)} · ${revelar(s.marcas[id])}`).join('  ·  ')}</p>
+      )}
     </section>
   )
 }
