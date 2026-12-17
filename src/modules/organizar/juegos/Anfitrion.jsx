@@ -215,7 +215,7 @@ export default function Anfitrion({ ev, invitados = [] }) {
   useEffect(() => { window.speechSynthesis?.getVoices() }, [])
 
   const jugadores = Object.entries(s.jugadores || {})
-  const urlTv = `${window.location.origin}${import.meta.env.BASE_URL}organizar/tv?e=${ev.id}`
+  const urlTv = `${window.location.origin}${import.meta.env.BASE_URL}organizar/tv?e=${ev.id}&t=${encodeURIComponent(ev.titulo || "")}`
 
   return (
     <div className="space-y-4">
@@ -283,12 +283,13 @@ function ConectarTv({ url, cerrar }) {
   const [estado, setEstado] = useState(null) // null | 'buscando' | 'no'
   const [qr, setQr] = useState(null)
   const eventoId = new URL(url).searchParams.get('e')
+  const titulo = new URL(url).searchParams.get('t') || ''
   const corto = `${window.location.host.replace(/^www\./, '')}${import.meta.env.BASE_URL}tv`
   async function conectar(e) {
     e.preventDefault()
     if (codigo.length !== 4) return
     setEstado('buscando')
-    if (await conectarTv(codigo, eventoId)) { toast.success('¡TV conectada! 📺'); cerrar() }
+    if (await conectarTv(codigo, eventoId, titulo)) { toast.success('¡TV conectada! 📺'); cerrar() }
     else setEstado('no')
   }
   async function verQr() {

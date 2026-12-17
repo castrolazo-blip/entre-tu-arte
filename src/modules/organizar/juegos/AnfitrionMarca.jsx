@@ -272,7 +272,7 @@ export default function AnfitrionMarca({ ev, invitados }) {
     dicho.current = { turno: s.turno?.n, banner: s.banner?.t, pista: s.pista?.t }
   })
   const jugadores = Object.entries(s.jugadores)
-  const urlTv = `${window.location.origin}${import.meta.env.BASE_URL}organizar/tv?e=${ev.id}`
+  const urlTv = `${window.location.origin}${import.meta.env.BASE_URL}organizar/tv?e=${ev.id}&t=${encodeURIComponent(ev.titulo || "")}`
   const vista = s.fase !== 'config' ? publico(s) : null
 
   return (
