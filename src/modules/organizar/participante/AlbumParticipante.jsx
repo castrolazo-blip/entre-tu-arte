@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import toast from 'react-hot-toast'
 import { Camera, Loader2, Download, Trash2, X, ImagePlus } from 'lucide-react'
 import { ui } from '../marca.jsx'
-import { subirFotoAlbum, quitarMiFoto, urlAlbum, mensajeError } from '../servicio.js'
+import { subirFotoAlbum, quitarMiFoto, urlAlbum, mensajeError, esDeGaleria } from '../servicio.js'
 import { guardarEnTelefono } from '../guardarFotos.js'
 import Camara from './Camara.jsx'
 
@@ -11,7 +11,7 @@ export default function AlbumParticipante({ ev, token, recargar }) {
     const [abierta, setAbierta] = useState(null)
   const [guardando, setGuardando] = useState(false)
   const fotos = ev.fotos || []
-  const mias = fotos.filter(f => f.mia).length
+  const mias = fotos.filter(f => f.mia && !esDeGaleria(f.ruta)).length   // solo las tomas cuentan para el límite
   const quedan = Math.max(0, (ev.fotos_max || 0) - mias)
 
   const [camara, setCamara] = useState(false)
@@ -21,19 +21,18 @@ export default function AlbumParticipante({ ev, token, recargar }) {
     catch (err) { toast.error(mensajeError(err)); throw err }
   }
 
-  // Subir fotos que ya están en el teléfono (galería): cuentan igual que las tomas
+  // Subir fotos que ya están en el teléfono (galería): sin límite, no gastan tomas de la cámara
   const elegir = useRef(null)
   const [subiendo, setSubiendo] = useState(null) // { hecho, total }
   async function alElegir(e) {
     const archivos = [...(e.target.files || [])].filter(f => f.type.startsWith('image/') || /\.(jpe?g|png|heic|heif|webp)$/i.test(f.name))
     e.target.value = ''
     if (!archivos.length) return
-    const van = archivos.slice(0, quedan)
-    if (archivos.length > quedan) toast(`Solo te ${quedan === 1 ? 'queda 1 foto' : `quedan ${quedan} fotos`}: se suben las primeras ${van.length}.`)
+    const van = archivos
     let ok = 0
     setSubiendo({ hecho: 0, total: van.length })
     for (const f of van) {
-      try { await subirFotoAlbum(token, ev.id, f); ok++ }
+      try { await subirFotoAlbum(token, ev.id, f, true); ok++ }
       catch (err) { toast.error(`No se pudo subir «${f.name}»: ${mensajeError(err)}`) }
       setSubiendo({ hecho: ok, total: van.length })
     }
@@ -63,18 +62,18 @@ export default function AlbumParticipante({ ev, token, recargar }) {
 
   async function quitar(f) {
     setBorrando(f.id)
-    try { await quitarMiFoto(token, f.id); setAbierta(null); toast.success('Foto borrada: te queda una toma más'); await recargar() } catch (e) { toast.error(mensajeError(e)) }
+    try { await quitarMiFoto(token, f.id); setAbierta(null); toast.success(esDeGaleria(f.ruta) ? 'Foto borrada' : 'Foto borrada: te queda una toma más'); await recargar() } catch (e) { toast.error(mensajeError(e)) }
     finally { setBorrando(null) }
   }
 
   return (
     <div className="space-y-4">
       <div className={ui.tarjeta}>
-        <p className="text-[15px] text-slate-500">Cada quien tiene <b className="text-slate-700">{ev.fotos_max} {ev.fotos_max === 1 ? 'foto' : 'fotos'}</b> para el álbum de todos: tomalas con la cámara o subilas de tu galería.</p>
+        <p className="text-[15px] text-slate-500">Cada quien tiene <b className="text-slate-700">{ev.fotos_max} {ev.fotos_max === 1 ? 'toma' : 'tomas'}</b> con la cámara para el álbum de todos. De tu galería podés subir <b className="text-slate-700">todas las que quieras</b>.</p>
         <button onClick={() => setCamara(true)} disabled={!quedan} className={`${ui.btn} mt-4 h-14 w-full text-base`}>
-          <Camera size={19} />{quedan ? `Crea tu recuerdo (te ${quedan === 1 ? 'queda 1 foto' : `quedan ${quedan} fotos`})` : 'Ya usaste todas tus fotos'}
+          <Camera size={19} />{quedan ? `Crea tu recuerdo (te ${quedan === 1 ? 'queda 1 toma' : `quedan ${quedan} tomas`})` : 'Ya usaste tus tomas de la cámara'}
         </button>
-        {quedan > 0 && (
+        {(
           <button onClick={() => elegir.current?.click()} disabled={!!subiendo} className={`${ui.btnSuave} mt-2 h-12 w-full`}>
             {subiendo ? <><Loader2 size={18} className="animate-spin" />Subiendo {subiendo.hecho + 1 > subiendo.total ? subiendo.total : subiendo.hecho + 1} de {subiendo.total}…</> : <><ImagePlus size={18} />Subir de tu galería</>}
           </button>
