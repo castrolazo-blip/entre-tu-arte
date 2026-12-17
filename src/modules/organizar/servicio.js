@@ -293,9 +293,11 @@ export const BUCKET_FOTOS = 'sno-fotos'
 export const urlAlbum = ruta => supabase.storage.from(BUCKET_FOTOS).getPublicUrl(ruta).data.publicUrl
 
 // Invitado: achica, sube y registra la foto tomada con la cámara (la base valida invitación y máximo)
-export async function subirFotoAlbum(token, eventoId, file) {
+// galeria = true: foto subida del teléfono (ruta g-…); no cuenta para el límite de tomas por persona
+export const esDeGaleria = ruta => /\/g-[^/]*$/.test(ruta || '')
+export async function subirFotoAlbum(token, eventoId, file, galeria = false) {
   const blob = await achicar(file, 2000)
-  const ruta = `eventos/${eventoId}/${crypto.randomUUID()}.jpg`
+  const ruta = `eventos/${eventoId}/${galeria ? 'g-' : ''}${crypto.randomUUID()}.jpg`
   const { error } = await supabase.storage.from(BUCKET_FOTOS).upload(ruta, blob, { contentType: 'image/jpeg', cacheControl: '31536000' })
   if (error) throw error
   return rpc('sno_registrar_foto', { p_token: token, p_evento: eventoId, p_ruta: ruta })

@@ -41,7 +41,7 @@ export default function Album({ ev, invitados, alCambiar }) {
     <div className="space-y-4">
       <section className={ui.tarjeta}>
         <h2 className="flex items-center gap-2 text-lg font-bold"><Images size={20} className="text-teal-700" />Álbum del evento</h2>
-        <p className="mt-1 text-sm text-slate-500">Cada invitado toma sus fotos con la cámara de la app («Crea tu recuerdo») o las sube de su galería; caen en este álbum, todos lo ven y pueden guardar las fotos en su teléfono.</p>
+        <p className="mt-1 text-sm text-slate-500">Cada invitado toma sus fotos con la cámara de la app («Crea tu recuerdo») o las sube de su galería (sin límite); caen en este álbum, todos lo ven y pueden guardar las fotos en su teléfono.</p>
         <label htmlFor="album-max" className={`${ui.etiqueta} mt-4`}>Fotos por persona (tomas de la cámara)</label>
         <div className="mt-1.5 flex flex-wrap gap-2">
           <select id="album-max" value={max} onChange={e => setMax(Number(e.target.value))} className="h-12 rounded-2xl border border-slate-200 bg-slate-50 px-4 text-[15px] font-semibold">
@@ -50,7 +50,7 @@ export default function Album({ ev, invitados, alCambiar }) {
           <button disabled={ocupado || (activo && max === ev.fotos_max)} onClick={() => guardarMax(max)} className={ui.btn}>{ocupado && <Loader2 size={18} className="animate-spin" />}{activo ? 'Guardar' : 'Abrir álbum'}</button>
           {activo && <button disabled={ocupado} onClick={() => { if (window.confirm('¿Cerrar el álbum? Ya no se podrán subir fotos; las que hay se siguen viendo.')) guardarMax(null) }} className={ui.btnSuave}>Cerrar álbum</button>}
         </div>
-        <p className="mt-2 text-[13px] font-semibold text-slate-500">{activo ? `Abierto: hasta ${ev.fotos_max} ${ev.fotos_max === 1 ? 'foto' : 'fotos'} por persona.` : 'Cerrado: los invitados todavía no ven el álbum.'}</p>
+        <p className="mt-2 text-[13px] font-semibold text-slate-500">{activo ? `Abierto: ${ev.fotos_max} ${ev.fotos_max === 1 ? 'toma' : 'tomas'} de cámara por persona; de la galería, sin límite.` : 'Cerrado: los invitados todavía no ven el álbum.'}</p>
       </section>
 
       <div className="flex items-center justify-between gap-2">

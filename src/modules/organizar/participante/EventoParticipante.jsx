@@ -15,7 +15,7 @@ import AlbumParticipante from './AlbumParticipante.jsx'
 import Camara from './Camara.jsx'
 import Jugador from '../juegos/Jugador.jsx'
 import { ResumenMio, RankingPlegado } from '../juegos/Resumen.jsx'
-import { bloquear, desbloquear, marcarListo, votar, mensajeError, subirFotoAlbum } from '../servicio.js'
+import { bloquear, desbloquear, marcarListo, votar, mensajeError, subirFotoAlbum, esDeGaleria } from '../servicio.js'
 import { fechasEvento, periodo, horario, fechaLarga, fechaCorta, choca, textoBloqueo, enlaceGoogle, descargarIcs, hhmm } from '../fechas.js'
 
 const ESTADO_HERO = {
@@ -31,7 +31,7 @@ export default function EventoParticipante({ ev, token, bloqueos, hoy, otros = [
   const t = tarjetas(ev, bloqueos)
   const [camara, setCamara] = useState(false)
   const [jugando, setJugando] = useState(false)   // durante una partida, la pantalla de juegos va limpia
-  const quedanFotos = ev.fotos_max ? Math.max(0, ev.fotos_max - (ev.fotos || []).filter(f => f.mia).length) : 0
+  const quedanFotos = ev.fotos_max ? Math.max(0, ev.fotos_max - (ev.fotos || []).filter(f => f.mia && !esDeGaleria(f.ruta)).length) : 0
   async function alTomar(blob) {
     try { await subirFotoAlbum(token, ev.id, blob) }
     catch (err) { toast.error(mensajeError(err)); throw err }
@@ -150,8 +150,8 @@ function tarjetas(ev) {
 
   if (ev.fotos_max) {
     const fotos = ev.fotos || []
-    const quedan = Math.max(0, ev.fotos_max - fotos.filter(f => f.mia).length)
-    t.push({ id: 'recuerdo', titulo: '📸 Crea tu recuerdo', estado: quedan ? `Te ${quedan === 1 ? 'queda 1 foto' : `quedan ${quedan} fotos`}` : 'Ya usaste tus fotos', pendiente: quedan > 0, destacada: true })
+    const quedan = Math.max(0, ev.fotos_max - fotos.filter(f => f.mia && !esDeGaleria(f.ruta)).length)
+    t.push({ id: 'recuerdo', titulo: '📸 Crea tu recuerdo', estado: quedan ? `Te ${quedan === 1 ? 'queda 1 toma' : `quedan ${quedan} tomas`}` : 'Ya usaste tus tomas', pendiente: quedan > 0, destacada: true })
     t.push({ id: 'album', titulo: 'Álbum del evento', estado: fotos.length ? `${fotos.length} ${fotos.length === 1 ? 'foto' : 'fotos'}` : 'Todavía sin fotos', pendiente: false })
   }
 
