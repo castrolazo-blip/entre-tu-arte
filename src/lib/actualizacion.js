@@ -13,8 +13,10 @@ async function revisar() {
     // En el panel no se recarga solo (se perdería una subida o un formulario a medias):
     // se avisa y la persona actualiza cuando termine.
     // (Cartas con Amor: tampoco, para no borrar una carta a medio escribir.)
-    if (window.location.pathname.includes('/admin') || window.location.pathname.includes('/cartas')
-        || window.location.pathname.includes('/organizar')) {
+    // La TV (/organizar/tv) sí se recarga sola: nadie escribe en ella y nadie va a tocar «Actualizar».
+    const esTv = /\/organizar\/tv/.test(window.location.pathname)
+    if (!esTv && (window.location.pathname.includes('/admin') || window.location.pathname.includes('/cartas')
+        || window.location.pathname.includes('/organizar'))) {
       window.dispatchEvent(new CustomEvent('eta-version-nueva', { detail: version }))
       return
     }
