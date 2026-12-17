@@ -318,4 +318,11 @@ export async function borrarFotoAlbum(foto) {
 export const guardarPartida = (eventoId, juego, clave, datos) =>
   rpc('sno_guardar_partida', { p_evento: eventoId, p_juego: juego, p_clave: String(clave), p_datos: datos })
 export const resumenJuegos = eventoId => rpc('sno_resumen_juegos', { p_evento: eventoId })
+// Borra partidas guardadas del evento (todas, o solo las ids dadas): salen del ranking de la noche y del histórico
+export async function borrarPartidas(eventoId, ids = null) {
+  let q = supabase.from('sno_partidas').delete().eq('evento_id', eventoId)
+  if (ids) q = q.in('id', ids)
+  const { error } = await q
+  if (error) throw error
+}
 export const miResumenJuegos = (token, eventoId) => rpc('sno_mi_resumen_juegos', { p_token: token, p_evento: eventoId })
