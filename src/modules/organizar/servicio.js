@@ -301,6 +301,8 @@ export async function subirFotoAlbum(token, eventoId, file) {
   return rpc('sno_registrar_foto', { p_token: token, p_evento: eventoId, p_ruta: ruta })
 }
 export const quitarMiFoto = (token, foto) => rpc('sno_quitar_mi_foto', { p_token: token, p_foto: foto })
+// TV: nombre de la fiesta y fotos del álbum (sin iniciar sesión, con el id del evento)
+export const datosTv = eventoId => rpc('sno_tv', { p_evento: eventoId })
 
 // Administrador
 export async function fotosDe(eventoId) {
