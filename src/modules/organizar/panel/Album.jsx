@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useState } from 'react'
 import toast from 'react-hot-toast'
-import { Images, Loader2, Trash2, Download, X } from 'lucide-react'
+import { Images, Loader2, Trash2, Download } from 'lucide-react'
 import { ui } from '../marca.jsx'
 import { fotosDe, borrarFotoAlbum, urlAlbum, actualizarEvento, mensajeError } from '../servicio.js'
 import { descargarZip } from '../guardarFotos.js'
+import VisorFotos from '../VisorFotos.jsx'
 
 const MAXIMOS = [1, 2, 3, 5, 10, 20]
 
@@ -67,16 +68,11 @@ export default function Album({ ev, invitados, alCambiar }) {
       </div>
 
       {abierta && (
-        <div className="fixed inset-0 z-50 flex flex-col bg-black/95" role="dialog" aria-label="Foto">
-          <div className="flex items-center justify-between gap-2 p-3" style={{ paddingTop: 'calc(env(safe-area-inset-top, 0px) + 12px)' }}>
-            <p className="text-sm font-semibold text-white">Foto de {nombres[abierta.persona_id] || 'alguien'}</p>
-            <button onClick={() => setAbierta(null)} className="grid h-10 w-10 place-items-center rounded-full bg-white/15 text-white" aria-label="Cerrar"><X size={20} /></button>
-          </div>
-          <img src={urlAlbum(abierta.ruta)} alt="" className="min-h-0 flex-1 object-contain" />
+        <VisorFotos fotos={fotos} actual={abierta} onCambio={setAbierta} cerrar={() => setAbierta(null)} titulo={`Foto de ${nombres[abierta.persona_id] || 'alguien'}`}>
           <div className="flex justify-end p-3" style={{ paddingBottom: 'calc(env(safe-area-inset-bottom, 0px) + 12px)' }}>
             <button onClick={() => borrar(abierta)} className="inline-flex h-12 items-center gap-2 rounded-full border border-white/30 px-5 font-semibold text-white"><Trash2 size={18} />Borrar foto</button>
           </div>
-        </div>
+        </VisorFotos>
       )}
     </div>
   )
