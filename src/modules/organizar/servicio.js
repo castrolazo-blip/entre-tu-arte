@@ -317,6 +317,23 @@ export async function borrarFotoAlbum(foto) {
   if (error) throw error
   await supabase.storage.from(BUCKET_FOTOS).remove([foto.ruta])
 }
+// Borra varias fotos de una vez (del álbum y sus archivos, de 100 en 100)
+export async function borrarFotosAlbum(fotos) {
+  for (let i = 0; i < fotos.length; i += 100) {
+    const parte = fotos.slice(i, i + 100)
+    const { error } = await supabase.from('sno_fotos').delete().in('id', parte.map(f => f.id))
+    if (error) throw error
+    await supabase.storage.from(BUCKET_FOTOS).remove(parte.map(f => f.ruta))
+  }
+}
+// Cuánto ocupa el álbum y qué archivos quedaron sueltos (fotos que un invitado borró, subidas a medias)
+export const espacioAlbum = eventoId => rpc('sno_album_espacio', { p_evento: eventoId })
+export async function borrarArchivosSueltos(rutas) {
+  for (let i = 0; i < rutas.length; i += 100) {
+    const { error } = await supabase.storage.from(BUCKET_FOTOS).remove(rutas.slice(i, i + 100))
+    if (error) throw error
+  }
+}
 
 // ── Juegos: resumen de la noche y ranking ───────────────────────────────────
 export const guardarPartida = (eventoId, juego, clave, datos) =>
