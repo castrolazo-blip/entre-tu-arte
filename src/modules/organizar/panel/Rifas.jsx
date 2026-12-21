@@ -29,8 +29,10 @@ export default function Rifas({ ev, invitados }) {
   }
   if (!rifas) return null
 
-  // Por defecto participan los que entran en la cuenta (los que sí fueron)
-  const abrirNueva = () => setNueva({ premio: '', elegidos: invitados.filter(i => paga[i.persona_id] !== false).map(i => i.persona_id) })
+  // Quien ya ganó una rifa de este evento queda fuera de las siguientes (se puede volver a marcar a mano)
+  const ganadoresDe = (excepto = null) => new Set(rifas.filter(r => r.id !== excepto).flatMap(r => r.responsables))
+  // Por defecto participan los que entran en la cuenta (los que sí fueron) y todavía no ganaron nada
+  const abrirNueva = () => { const ya = ganadoresDe(); setNueva({ premio: '', elegidos: invitados.filter(i => paga[i.persona_id] !== false && !ya.has(i.persona_id)).map(i => i.persona_id) }) }
   const alternar = id => setNueva(n => ({ ...n, elegidos: n.elegidos.includes(id) ? n.elegidos.filter(x => x !== id) : [...n.elegidos, id] }))
   const participantesDe = r => { const l = leerRifa(r); return todos.filter(l.participa) }
 
@@ -48,8 +50,9 @@ export default function Rifas({ ev, invitados }) {
   }
   async function volverARifar(r) {
     if (!window.confirm('¿Volver a rifar? El ganador actual deja de serlo y todos verán al nuevo.')) return
-    const lista = participantesDe(r)
-    if (!lista.length) { toast.error('Ya no queda nadie de esa rifa entre los invitados'); return }
+    const ya = ganadoresDe(r.id)
+    const lista = participantesDe(r).filter(id => !ya.has(id))
+    if (!lista.length) { toast.error('No queda nadie para esta rifa: los demás ya ganaron otra'); return }
     await hacer(r.id, async () => {
       for (const g of r.responsables) await quitarResponsable(r.id, g)
       await asignarEncargo(r.id, elegirAlAzar(lista))
@@ -69,13 +72,14 @@ export default function Rifas({ ev, invitados }) {
           <label htmlFor="rifa-premio" className={ui.etiqueta}>Premio</label>
           <input id="rifa-premio" value={nueva.premio} onChange={e => setNueva(n => ({ ...n, premio: e.target.value }))} maxLength={55} placeholder="Ej.: pedazo de carne" className={`${ui.campo} mt-1.5`} />
           <p className={`${ui.etiqueta} mt-3`}>Participan ({nueva.elegidos.length})</p>
-          <p className="text-[12px] text-slate-500">Vienen marcados los que entran en la cuenta de gastos. Tocá un nombre para quitarlo o ponerlo.</p>
+          <p className="text-[12px] text-slate-500">Vienen marcados los que entran en la cuenta de gastos. Los que ya ganaron una rifa (🏆) quedan fuera. Tocá un nombre para quitarlo o ponerlo.</p>
           <div className="mt-2 flex flex-wrap gap-1.5">
             {invitados.map(i => {
               const on = nueva.elegidos.includes(i.persona_id)
+              const gano = ganadoresDe().has(i.persona_id)
               return <button type="button" key={i.persona_id} onClick={() => alternar(i.persona_id)}
                 className={`inline-flex h-9 items-center gap-1 rounded-full border px-3 text-[13px] font-semibold ${on ? 'border-fuchsia-600 bg-fuchsia-600 text-white' : 'border-slate-200 bg-white text-slate-500 line-through'}`}>
-                {on && <Check size={13} />}{i.nombre}
+                {on && <Check size={13} />}{gano && '🏆 '}{i.nombre}
               </button>
             })}
           </div>
