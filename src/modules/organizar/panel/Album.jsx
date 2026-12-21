@@ -40,13 +40,15 @@ export default function Album({ ev, invitados, alCambiar }) {
     if (!elegidas) return setAbierta(f)
     const n = new Set(elegidas); n.has(f.id) ? n.delete(f.id) : n.add(f.id); setElegidas(n)
   }
-  async function borrarElegidas() {
-    const lista = fotos.filter(f => elegidas.has(f.id))
+  async function borrarElegidas(lista = fotos.filter(f => elegidas.has(f.id))) {
     const todas = lista.length === fotos.length
     if (!window.confirm(`¿Borrar ${todas ? 'TODAS las fotos' : lista.length === 1 ? '1 foto' : `${lista.length} fotos`} del álbum? Se borran para siempre y nadie las podrá ver.${todas ? ' Si querés guardarlas, primero tocá «Descargar todas (.zip)».' : ''}`)) return
     setOcupado(true)
-    try { await borrarFotosAlbum(lista); toast.success(lista.length === 1 ? 'Foto borrada' : `${lista.length} fotos borradas`); setElegidas(null); await recargar() }
-    catch (e) { toast.error(mensajeError(e)); await recargar() }
+    try {
+      await borrarFotosAlbum(lista)
+      if (todas && espacio?.sueltas?.length) await borrarArchivosSueltos(espacio.sueltas).catch(() => {})
+      toast.success(lista.length === 1 ? 'Foto borrada' : `${lista.length} fotos borradas`); setElegidas(null); await recargar()
+    } catch (e) { toast.error(mensajeError(e)); await recargar() }
     finally { setOcupado(false) }
   }
   async function limpiarSueltas() {
@@ -78,11 +80,12 @@ export default function Album({ ev, invitados, alCambiar }) {
       </section>
 
       <div className="flex items-center justify-between gap-2">
-        <p className="text-[17px] font-bold">{fotos ? `${fotos.length} ${fotos.length === 1 ? 'foto' : 'fotos'}` : 'Cargando…'}</p>
+        <p className="shrink-0 whitespace-nowrap text-[17px] font-bold">{fotos ? `${fotos.length} ${fotos.length === 1 ? 'foto' : 'fotos'}` : 'Cargando…'}</p>
         {fotos?.length > 0 && !elegidas && (
           <div className="flex flex-wrap justify-end gap-2">
             <button disabled={ocupado} onClick={zip} className={ui.btnMini}>{ocupado ? <Loader2 size={14} className="animate-spin" /> : <Download size={14} />}Descargar todas (.zip)</button>
-            <button disabled={ocupado} onClick={() => setElegidas(new Set())} className={ui.btnMini}><Trash2 size={14} />Borrar fotos</button>
+            <button disabled={ocupado} onClick={() => setElegidas(new Set())} className={ui.btnMini}><Trash2 size={14} />Borrar algunas</button>
+            <button disabled={ocupado} onClick={() => borrarElegidas(fotos)} className="inline-flex h-9 items-center gap-1.5 rounded-full bg-rose-600 px-3.5 text-[13px] font-bold text-white disabled:opacity-50"><Trash2 size={14} />Eliminar todas</button>
           </div>
         )}
       </div>
@@ -97,7 +100,7 @@ export default function Album({ ev, invitados, alCambiar }) {
         <div className="sticky top-2 z-10 flex flex-wrap items-center gap-2 rounded-2xl border border-slate-200 bg-white p-2.5 shadow-lg">
           <p className="flex-1 pl-1 text-sm font-bold">{elegidas.size ? `${elegidas.size} ${elegidas.size === 1 ? 'elegida' : 'elegidas'}` : 'Tocá las fotos que querés borrar'}</p>
           <button onClick={() => setElegidas(elegidas.size === fotos.length ? new Set() : new Set(fotos.map(f => f.id)))} className={ui.btnMini}>{elegidas.size === fotos.length ? 'Ninguna' : 'Elegir todas'}</button>
-          <button disabled={!elegidas.size || ocupado} onClick={borrarElegidas} className="inline-flex h-9 items-center gap-1.5 rounded-full bg-rose-600 px-3.5 text-sm font-bold text-white disabled:opacity-40">{ocupado ? <Loader2 size={14} className="animate-spin" /> : <Trash2 size={14} />}Borrar{elegidas.size ? ` ${elegidas.size}` : ''}</button>
+          <button disabled={!elegidas.size || ocupado} onClick={() => borrarElegidas()} className="inline-flex h-9 items-center gap-1.5 rounded-full bg-rose-600 px-3.5 text-sm font-bold text-white disabled:opacity-40">{ocupado ? <Loader2 size={14} className="animate-spin" /> : <Trash2 size={14} />}Borrar{elegidas.size ? ` ${elegidas.size}` : ''}</button>
           <button onClick={() => setElegidas(null)} className={ui.btnMini}>Cancelar</button>
         </div>
       )}

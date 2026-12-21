@@ -96,7 +96,7 @@ caracteres de cada persona incluida o excluida) y el ganador como su responsable
 Panel › evento › **Álbum**: abrir el álbum y elegir cuántas fotos sube cada persona (1 a 20); se puede cerrar.
 Cada invitado toma sus fotos con la cámara de la app («Crea tu recuerdo», como una cámara desechable; si el navegador no deja usarla, se abre la cámara del teléfono) o las sube de su galería con «Subir de tu galería» (varias a la vez y sin límite: el máximo por persona cuenta solo las tomas de la cámara; tope de seguridad de 300 por persona; se achican a 2000 px); todos ven el álbum con el nombre de quien
 subió cada una y las guardan en su teléfono («Guardar en mi teléfono» abre el menú de compartir; en computadora
-se descargan). El organizador puede descargarlas todas en .zip y borrar una, varias o todas («Borrar fotos» → tocar las fotos o «Elegir todas» → «Borrar N»). El panel muestra cuánto ocupa el álbum y, si hay archivos sueltos (fotos que un invitado borró, que salen del álbum pero dejan el archivo guardado), el enlace «Liberar espacio» los elimina (requiere el SQL 20261224000000_album_limpieza). Las fotos se guardan en el
+se descargan). El organizador puede descargarlas todas en .zip y borrar una, varias o todas («Eliminar todas», o «Borrar algunas» → tocar las fotos → «Borrar N»). El panel muestra cuánto ocupa el álbum y, si hay archivos sueltos (fotos que un invitado borró, que salen del álbum pero dejan el archivo guardado), el enlace «Liberar espacio» los elimina (requiere el SQL 20261224000000_album_limpieza). Las fotos se guardan en el
 almacenamiento público «sno-fotos»; el público solo puede subir a eventos con álbum abierto y la base valida el
 máximo por persona. Base de datos: `supabase/migrations/20261214000000_album_fotos.sql`.
 
