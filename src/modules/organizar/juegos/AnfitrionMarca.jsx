@@ -1,7 +1,7 @@
 import { useEffect, useReducer, useRef } from 'react'
 import { Play, Pause, SkipForward, Square, RotateCcw, Users, Volume2, VolumeX } from 'lucide-react'
 import { ui } from '../marca.jsx'
-import { CATEGORIAS, TODAS, PREGUNTAS_PISTA, alAzar, barajar, repartir, ocultar, semillaMarca, TIPOS } from './marcas.js'
+import { CATEGORIAS, TODAS, PREGUNTAS_PISTA, alAzar, barajar, repartir, ocultar, semillaMarca, TIPOS, marcasRecientes, anotarPartida } from './marcas.js'
 import { useCanalJuego, hablar, usePantallaEncendida } from './canal.js'
 import { Cartel } from './piezas.jsx'
 import PartidaMarca from './JuegoMarca.jsx'
@@ -63,7 +63,9 @@ export default function AnfitrionMarca({ ev, invitados }) {
     s.jugadores[id] = { nombre: primerNombre(nombreCompleto) }
     if (s.fase === 'jugando' && !s.orden.includes(id)) {
       s.orden.push(id)
-      Object.assign(s.marcas, repartir([id], s.categoria, Object.values(s.marcas)))
+      const nueva = repartir([id], s.categoria, Object.values(s.marcas), marcasRecientes())
+      Object.assign(s.marcas, nueva)
+      anotarPartida(Object.values(nueva), false)
     }
     guardar()
     if (nuevo) render()
@@ -234,8 +236,10 @@ export default function AnfitrionMarca({ ev, invitados }) {
     const ids = Object.keys(s.jugadores)
     if (ids.length < 2) return
     const orden = barajar(ids)
+    const marcas = repartir(orden, s.categoria, [], marcasRecientes())   // nada de las últimas 10 partidas
+    anotarPartida(Object.values(marcas))
     Object.assign(s, {
-      fase: 'jugando', partida: semillaMarca(), orden, marcas: repartir(orden, s.categoria), adivinaron: [], ronda: 1,
+      fase: 'jugando', partida: semillaMarca(), orden, marcas, adivinaron: [], ronda: 1,
       pistas: {}, pista: null, banner: null, aviso: null, turno: null, siguiente: null, pausa: null, pausaDe: null, ultimo: null, guia: {},
     })
     nuevoTurno(orden[0])

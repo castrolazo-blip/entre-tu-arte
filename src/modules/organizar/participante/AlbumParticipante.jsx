@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import toast from 'react-hot-toast'
-import { Camera, Loader2, Download, Trash2, ImagePlus } from 'lucide-react'
+import { Camera, Loader2, Download, Trash2, ImagePlus, Check, CheckSquare } from 'lucide-react'
 import { ui } from '../marca.jsx'
 import { subirFotoAlbum, quitarMiFoto, urlAlbum, mensajeError, esDeGaleria } from '../servicio.js'
 import { guardarEnTelefono } from '../guardarFotos.js'
@@ -47,8 +47,17 @@ export default function AlbumParticipante({ ev, token, recargar }) {
     try {
       const r = await guardarEnTelefono(urls, ev.titulo)
       if (r === 'descargado') toast.success('Descargadas en tu dispositivo')
-    } catch { toast.error('No se pudieron guardar las fotos') }
+      return r !== 'cancelado'
+    } catch { toast.error('No se pudieron guardar las fotos'); return false }
     finally { setGuardando(false) }
+  }
+
+  // Elegir varias fotos para guardarlas juntas en el teléfono
+  const [elegidas, setElegidas] = useState(null) // null = modo normal; Set de ids = eligiendo
+  const alternar = f => { const n = new Set(elegidas); n.has(f.id) ? n.delete(f.id) : n.add(f.id); setElegidas(n) }
+  async function guardarElegidas() {
+    const ok = await guardar(fotos.filter(f => elegidas.has(f.id)).map(f => urlAlbum(f.ruta)))
+    if (ok) setElegidas(null)
   }
 
   // Confirmación dentro de la app (sin ventanas del navegador, que algunos teléfonos no muestran):
@@ -84,17 +93,31 @@ export default function AlbumParticipante({ ev, token, recargar }) {
 
       <div className="flex items-center justify-between gap-2">
         <p className="text-[17px] font-bold">{fotos.length} {fotos.length === 1 ? 'foto' : 'fotos'}</p>
-        {fotos.length > 0 && <button disabled={guardando} onClick={() => guardar(fotos.map(f => urlAlbum(f.ruta)))} className={ui.btnMini}>{guardando ? <Loader2 size={14} className="animate-spin" /> : <Download size={14} />}Guardar todas</button>}
+        {fotos.length > 0 && !elegidas && (
+          <div className="flex flex-wrap justify-end gap-2">
+            <button onClick={() => setElegidas(new Set())} className={ui.btnMini}><CheckSquare size={14} />Elegir fotos</button>
+            <button disabled={guardando} onClick={() => guardar(fotos.map(f => urlAlbum(f.ruta)))} className={ui.btnMini}>{guardando ? <Loader2 size={14} className="animate-spin" /> : <Download size={14} />}Guardar todas</button>
+          </div>
+        )}
       </div>
+      {elegidas && (
+        <div className="sticky top-2 z-10 flex flex-wrap items-center gap-2 rounded-2xl border border-slate-200 bg-white p-2.5 shadow-lg">
+          <p className="flex-1 pl-1 text-sm font-bold">{elegidas.size ? `${elegidas.size} ${elegidas.size === 1 ? 'elegida' : 'elegidas'}` : 'Tocá las fotos que querés guardar'}</p>
+          <button onClick={() => setElegidas(elegidas.size === fotos.length ? new Set() : new Set(fotos.map(f => f.id)))} className={ui.btnMini}>{elegidas.size === fotos.length ? 'Ninguna' : 'Elegir todas'}</button>
+          <button disabled={!elegidas.size || guardando} onClick={guardarElegidas} className={`${ui.btn} h-9 px-3.5 text-sm`}>{guardando ? <Loader2 size={14} className="animate-spin" /> : <Download size={14} />}Guardar{elegidas.size ? ` ${elegidas.size}` : ''}</button>
+          <button onClick={() => setElegidas(null)} className={ui.btnMini}>Cancelar</button>
+        </div>
+      )}
       {!fotos.length && <p className="text-sm text-slate-500">Todavía no hay fotos. ¡Tomá la primera! 📸</p>}
       <div className="grid grid-cols-3 gap-1.5">
         {fotos.map(f => (
-          <div key={f.id} className="relative aspect-square overflow-hidden rounded-xl bg-slate-100">
-            <button onClick={() => setAbierta(f)} className="block h-full w-full" aria-label={`Ver foto de ${f.mia ? 'vos' : f.de}`}>
-              <img src={urlAlbum(f.ruta)} alt={`Foto de ${f.de}`} loading="lazy" className="h-full w-full object-cover" />
+          <div key={f.id} className={`relative aspect-square overflow-hidden rounded-xl bg-slate-100 ${elegidas?.has(f.id) ? 'ring-4 ring-teal-500' : ''}`}>
+            <button onClick={() => (elegidas ? alternar(f) : setAbierta(f))} aria-pressed={elegidas ? elegidas.has(f.id) : undefined} className="block h-full w-full" aria-label={elegidas ? `Elegir foto de ${f.mia ? 'vos' : f.de}` : `Ver foto de ${f.mia ? 'vos' : f.de}`}>
+              <img src={urlAlbum(f.ruta)} alt={`Foto de ${f.de}`} loading="lazy" className={`h-full w-full object-cover ${elegidas && !elegidas.has(f.id) ? 'opacity-60' : ''}`} />
               <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 to-transparent px-1.5 pb-1 pt-4 text-left text-[11px] font-semibold text-white">{f.mia ? 'Vos' : f.de}</span>
             </button>
-            {f.mia && (
+            {elegidas && <span className={`pointer-events-none absolute right-1.5 top-1.5 grid h-7 w-7 place-items-center rounded-full border-2 border-white ${elegidas.has(f.id) ? 'bg-teal-600 text-white' : 'bg-black/40'}`}>{elegidas.has(f.id) && <Check size={16} strokeWidth={3} />}</span>}
+            {f.mia && !elegidas && (
               <button onClick={() => tocarBorrar(f)} aria-label={confirmando === f.id ? 'Confirmar borrar' : 'Borrar mi foto'} title="Borrar mi foto"
                 className={`absolute right-1.5 top-1.5 flex h-8 items-center justify-center gap-1 rounded-full text-[12px] font-bold text-white backdrop-blur ${confirmando === f.id ? 'bg-rose-600 px-2.5' : 'w-8 bg-black/60'}`}>
                 {borrando === f.id ? <Loader2 size={14} className="animate-spin" /> : <Trash2 size={15} />}{confirmando === f.id && '¿Borrar?'}
