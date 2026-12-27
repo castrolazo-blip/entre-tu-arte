@@ -5,6 +5,7 @@ import imgRapido from './img/rapido.webp'
 import imgStop from './img/stop.webp'
 import imgPapa from './img/papa.webp'
 import imgMimica from './img/mimica.webp'
+import imgTrivia from './img/trivia.webp'
 
 // Los juegos disponibles, con su imagen y una explicación corta para los invitados.
 export const CATALOGO = [
@@ -27,6 +28,11 @@ export const CATALOGO = [
     id: 'rapido', emoji: '⚡', titulo: 'El más rápido', subtitulo: 'Preguntas contra reloj', img: imgRapido,
     descripcion: 'Preguntas de cultura general, El Salvador, música, deportes y cine. Acertar suma, y acertar rápido suma más.',
     pasos: ['La pregunta aparece en todos los teléfonos a la vez.', 'Elegí una de las cuatro opciones antes de que se acabe el tiempo.', 'Gana quien junte más puntos al final.'],
+  },
+  {
+    id: 'trivia', emoji: '🧠', titulo: 'Trivia de menos a más', subtitulo: 'De fáciles a difíciles', img: imgTrivia,
+    descripcion: 'Preguntas de ciencias, matemáticas, arte, películas, deportes, música, geografía, El Salvador y adivinanzas. Empiezan fáciles y terminan difíciles (pero no complicadas). Gana quien acierta más.',
+    pasos: ['La pregunta aparece en todos los teléfonos a la vez.', 'Elegí una de las cuatro opciones antes de que se acabe el tiempo.', 'Cada nivel es más difícil. Gana quien junte más aciertos; si empatan, el más rápido.'],
   },
   {
     id: 'stop', emoji: '✍️', titulo: 'Bachillerato Stop', subtitulo: 'Una letra, muchas categorías', img: imgStop,

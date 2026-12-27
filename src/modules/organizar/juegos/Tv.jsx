@@ -13,6 +13,8 @@ import { datosTv, urlAlbum } from '../servicio.js'
 import { juegoDe } from './catalogo.js'
 import { TvImpostor } from './JuegoImpostor.jsx'
 import { TvRapido } from './JuegoRapido.jsx'
+import { TvTrivia } from './JuegoTrivia.jsx'
+import { nivelDe } from './trivia.js'
 import { TvStop } from './JuegoStop.jsx'
 import { TvPapa } from './JuegoPapa.jsx'
 import { TvMimica } from './JuegoMimica.jsx'
@@ -61,6 +63,15 @@ export default function Tv() {
           else if (e.stop && previo.current.stop !== e.stop.id) hablar(`¡Bachillerato Stop! Cinco segundos.`, 'mujer')
         }
         previo.current = { banner: e.banner?.t || null, letra: e.fase === 'escribir' ? e.n : previo.current.letra, stop: e.stop?.id || null }
+        return
+      }
+      if (e.juego === 'trivia') {
+        if (sonidoRef.current) {
+          if (e.banner && e.banner.t !== previo.current.banner) hablar(e.banner.titulo, 'mujer')
+          else if (e.fase === 'nivel' && previo.current.nivel !== e.n) hablar(`Nivel ${e.nivel}: ${nivelDe(e.nivel).nombre}`, 'mujer')
+          else if (e.turno && e.turno.n !== previo.current.turno) hablar(e.pregunta, 'mujer')
+        }
+        previo.current = { banner: e.banner?.t || null, turno: e.turno?.n, nivel: e.fase === 'nivel' ? e.n : previo.current.nivel }
         return
       }
       if (e.juego === 'impostor' || e.juego === 'rapido') {
@@ -116,6 +127,7 @@ export default function Tv() {
         : s?.juego === 'marca' ? <TvMarca s={s} />
         : s?.juego === 'impostor' ? <TvImpostor s={s} />
         : s?.juego === 'rapido' ? <TvRapido s={s} />
+        : s?.juego === 'trivia' ? <TvTrivia s={s} />
         : s?.juego === 'stop' ? <TvStop s={s} />
         : s?.juego === 'papa' ? <TvPapa s={s} sonido={sonido} />
         : s?.juego === 'mimica' ? <TvMimica s={s} />

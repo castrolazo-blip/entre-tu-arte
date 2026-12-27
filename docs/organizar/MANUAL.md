@@ -235,12 +235,21 @@ Después de sacar o agregar a alguien con el sorteo ya hecho, tocá **🔍 ¿Tod
 
 **SQL:** para el ranking, ejecutá `supabase/migrations/20261219000000_juego_mimica.sql` en Supabase.
 
+## 🧠 Trivia de menos a más
+
+1. En **Juegos** elegí **Trivia de menos a más**, la categoría (Todo mezclado, Cultura general, Ciencias, Matemáticas, Arte, Películas, Deportes, Música, Geografía, El Salvador o Adivinanzas), la cantidad (9, 15 o 21) y el tiempo por pregunta (15, 20 o 30 s).
+2. Las preguntas van en 3 niveles, un tercio cada uno: **🟢 Fácil**, **🟡 Medio** y **🔴 Difícil** (difíciles pero no complicadas). Antes de cada nivel sale el aviso «Nivel 2 · Medio».
+3. Todos ven la misma pregunta con 4 opciones. Cada acierto suma 1. Gana quien acierta más; si empatan, el que tardó menos en sus aciertos.
+4. La partida va solita: cada pregunta se cierra cuando todos responden o se acaba el tiempo, y a los 6 s sigue la otra. En ⚙️ podés cerrar la pregunta o pasar a la siguiente.
+
+**SQL:** para el ranking, ejecutá `supabase/migrations/20261225000000_juego_trivia.sql` en Supabase.
+
 ## Juegos: el organizador también juega
 1. En 🎮 Juegos elegí el juego, ajustalo y en «¿Vos también jugás?» elegí «Sí, juego como …» (se recuerda).
 2. Tocá empezar. Tu teléfono queda **igual que el de los invitados** (pantalla limpia). No hace falta abrir tu enlace de invitado.
 3. Los controles del anfitrión (pausar, pasar turno, terminar, voz) quedan en **⚙️ Controles**, arriba a la derecha. Al terminar sale «Ir al panel para otra partida».
 4. **No cierres esa página**: el juego corre en tu teléfono.
-- Juegos que necesitan al anfitrión: en el **Bingo** debajo del cartón tenés «🎱 Cantar número» y «Automático». En **Bachillerato Stop** vos puntuás y pasás de categoría desde tu misma pantalla. En **Mimos y muecas** el actor empieza su turno y el juez confirma; si no responden, en ⚙️ está «Empezar el turno de …» / «Seguir». En **Papa caliente con pelota** tu teléfono es la pantalla de todos (vos jugás con la pelota). Marca, Impostor y Más rápido avanzan solos.
+- Juegos que necesitan al anfitrión: en el **Bingo** debajo del cartón tenés «🎱 Cantar número» y «Automático». En **Bachillerato Stop** vos puntuás y pasás de categoría desde tu misma pantalla. En **Mimos y muecas** el actor empieza su turno y el juez confirma; si no responden, en ⚙️ está «Empezar el turno de …» / «Seguir». En **Papa caliente con pelota** tu teléfono es la pantalla de todos (vos jugás con la pelota). Marca, Impostor, Más rápido y Trivia avanzan solos.
 
 ## TV: pantalla de bienvenida
 - Cuando no hay un juego en curso, la TV muestra **«Bienvenidos a {nombre de la fiesta}»** con la **foto del evento** de fondo (la misma que se subió al evento; si no hay foto, un degradado).

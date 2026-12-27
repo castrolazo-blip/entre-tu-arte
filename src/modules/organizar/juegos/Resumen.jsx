@@ -5,7 +5,7 @@ import toast from 'react-hot-toast'
 import { mensajeError, resumenJuegos, miResumenJuegos, borrarPartidas } from '../servicio.js'
 import { EVENTO_GUARDADA } from './registro.js'
 
-const NOMBRES = { bingo: '🎱 Bingo', marca: '🏷️ Adivina la marca', impostor: '🕵️ El impostor', rapido: '⚡ El más rápido', stop: '✍️ Bachillerato Stop', papa: '🥔 Papa caliente', mimica: '🎭 Mimos y muecas' }
+const NOMBRES = { bingo: '🎱 Bingo', marca: '🏷️ Adivina la marca', impostor: '🕵️ El impostor', rapido: '⚡ El más rápido', trivia: '🧠 Trivia', stop: '✍️ Bachillerato Stop', papa: '🥔 Papa caliente', mimica: '🎭 Mimos y muecas' }
 const MEDALLA = ['🥇', '🥈', '🥉']
 const hora = t => new Date(t).toLocaleTimeString('es-SV', { hour: 'numeric', minute: '2-digit' })
 
@@ -25,7 +25,7 @@ function ganadores(p) {
   if (!g.length) return 'Sin ganador'
   if (p.juego === 'mimica') return `🏆 ${g.map(j => j.nombre).join(', ')}`
   if (p.juego === 'impostor' && g.length > 1) return `Ganó el grupo: ${g.map(j => j.nombre).join(', ')}`
-  if (p.juego === 'rapido' || p.juego === 'marca' || p.juego === 'stop' || p.juego === 'papa') {
+  if (p.juego === 'rapido' || p.juego === 'trivia' || p.juego === 'marca' || p.juego === 'stop' || p.juego === 'papa') {
     return p.jugadores.filter(j => j.lugar && j.lugar <= 3).sort((a, b) => a.lugar - b.lugar)
       .map(j => `${MEDALLA[j.lugar - 1]} ${j.nombre}${j.marcador != null ? ` (${j.marcador})` : ''}`).join('  ')
   }

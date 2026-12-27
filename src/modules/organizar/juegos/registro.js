@@ -5,6 +5,7 @@ import { esBot } from './bots.js'
 import { modo } from './bingo.js'
 import { categoria } from './marcas.js'
 import { categoriaRapido } from './rapido.js'
+import { categoriaTrivia, ordenTrivia } from './trivia.js'
 import { nombreCategoria } from './stop.js'
 
 // Cada partida terminada se guarda una vez para el resumen de la noche y el ranking.
@@ -79,6 +80,15 @@ export function armarPartida(s) {
     const lugar = id => orden.indexOf(id) + 1 || null
     return { juego: 'papa', ids, detalle: { texto: `${s.ronda} ${s.ronda === 1 ? 'ronda' : 'rondas'} · ${s.vidasIni} ${s.vidasIni === 1 ? 'vida' : 'vidas'}${s.fuera?.length ? ` · primero en caer: ${nom(s.fuera[0])}` : ''}` },
       jugadores: ids.map(id => ({ id, lugar: lugar(id), gano: id === s.ganador, puntos: PODIO[lugar(id) - 1] || 0 })) }
+  }
+  if (s.juego === 'trivia') {
+    const ids = Object.keys(s.jugadores)
+    const a = id => s.aciertos?.[id] || 0
+    const orden = ordenTrivia(ids, s.aciertos || {}, s.tiempo || {})
+    const lugar = {}
+    orden.forEach((id, i) => { const prev = orden[i - 1]; lugar[id] = i && a(id) === a(prev) && (s.tiempo?.[id] || 0) === (s.tiempo?.[prev] || 0) ? lugar[prev] : i + 1 })
+    return { juego: 'trivia', ids, detalle: { texto: `${s.preguntas?.length || s.cantidad} preguntas de menos a más · ${categoriaTrivia(s.categoria).nombre}` },
+      jugadores: ids.map(id => ({ id, marcador: a(id), lugar: lugar[id], gano: lugar[id] === 1 && a(id) > 0, puntos: a(id) > 0 ? PODIO[lugar[id] - 1] || 0 : 0 })) }
   }
   if (s.juego === 'rapido') {
     const ids = Object.keys(s.jugadores)
