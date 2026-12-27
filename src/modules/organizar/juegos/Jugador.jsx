@@ -7,11 +7,13 @@ import { Bola, Carton, MiniFigura, Cartel, Tablero } from './piezas.jsx'
 import PartidaMarca from './JuegoMarca.jsx'
 import PartidaImpostor from './JuegoImpostor.jsx'
 import PartidaRapido from './JuegoRapido.jsx'
+import PartidaTrivia from './JuegoTrivia.jsx'
 import PartidaStop from './JuegoStop.jsx'
 import PartidaPapa from './JuegoPapa.jsx'
 import PartidaMimica from './JuegoMimica.jsx'
 import { categoriaImpostor } from './impostor.js'
 import { categoriaRapido } from './rapido.js'
+import { categoriaTrivia } from './trivia.js'
 import { categoria } from './marcas.js'
 import { MenuJuegos, DetalleJuego, Portada } from './MenuJuegos.jsx'
 import { juegoDe } from './catalogo.js'
@@ -65,7 +67,7 @@ export default function Jugador({ ev, alJugar }) {
 
   if (!yo) return <p className="rounded-2xl border border-slate-200 p-5 text-center text-slate-500">No encontramos tu lugar en este evento.</p>
   const accion = (tipo, datos = {}) => canal.enviar('accion', { tipo, de: yo.id, ...datos })
-  const Vista = { marca: PartidaMarca, impostor: PartidaImpostor, rapido: PartidaRapido, stop: PartidaStop, papa: PartidaPapa, mimica: PartidaMimica }[s?.juego]
+  const Vista = { marca: PartidaMarca, impostor: PartidaImpostor, rapido: PartidaRapido, trivia: PartidaTrivia, stop: PartidaStop, papa: PartidaPapa, mimica: PartidaMimica }[s?.juego]
   if (Vista && s.fase !== 'config') {
     return (
       <>
@@ -108,6 +110,7 @@ const INFO = {
   bingo: { emoji: '🎱', titulo: 'Bingo «El que se duerme pierde»' },
   marca: { emoji: '🏷️', titulo: 'Adivina la marca', reglas: s => `Vas a tener una marca secreta (${categoria(s.categoria).nombre.toLowerCase()}): todos la ven menos vos. En tu turno (${s.turnoSeg} s) preguntá cosas de sí o no. Después de ${s.pistaDesde} rondas podés pedir una pista.` },
   impostor: { emoji: '🕵️', titulo: 'El impostor', reglas: s => `Todos van a ver la misma palabra (${categoriaImpostor(s.categoria).nombre.toLowerCase()}) menos uno: el impostor. En tu turno escribí una pista de una palabra y decila en voz alta${s.pistaSeg ? ` (${s.pistaSeg} s)` : ', sin apuro'}. Después de ${s.vueltas} ${s.vueltas === 1 ? 'vuelta' : 'vueltas'}, todos votan quién disimula.` },
+  trivia: { emoji: '🧠', titulo: 'Trivia de menos a más', reglas: s => `${s.cantidad} preguntas de ${categoriaTrivia(s.categoria).nombre.toLowerCase()}, ${s.seg} s cada una. Empiezan fáciles y terminan difíciles. Cada acierto suma 1; si hay empate, gana el más rápido.` },
   rapido: { emoji: '⚡', titulo: 'El más rápido', reglas: s => `${s.cantidad} preguntas de ${categoriaRapido(s.categoria).nombre.toLowerCase()}, ${s.seg} s cada una. Acertar da 500 puntos y hasta 500 más por rapidez.` },
 }
 
