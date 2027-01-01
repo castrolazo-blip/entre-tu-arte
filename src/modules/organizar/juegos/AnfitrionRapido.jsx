@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { Play, SkipForward, Square, RotateCcw, Users, Volume2, VolumeX } from 'lucide-react'
 import { ui } from '../marca.jsx'
-import { CATEGORIAS_RAPIDO, TODAS_RAPIDO, categoriaRapido, puntosPor } from './rapido.js'
+import { CATEGORIAS_RAPIDO, TODAS_RAPIDO, categoriaRapido, puntosPor, elegirPreguntas } from './rapido.js'
 import { barajar, semillaMarca } from './marcas.js'
 import { hablar } from './canal.js'
 import { esBot, azar, entre } from './bots.js'
@@ -101,7 +101,7 @@ export default function AnfitrionRapido({ ev, invitados }) {
     if (x.yo) x.jugadores[x.yo] = { nombre: primerNombre(invitados.find(i => i.persona_id === x.yo)?.nombre) }
     if (!Object.keys(x.jugadores).length) return
     const base = x.categoria === 'todas' ? CATEGORIAS_RAPIDO.flatMap(c => c.preguntas) : categoriaRapido(x.categoria).preguntas
-    const preguntas = barajar(base).slice(0, x.cantidad).map(p => {
+    const preguntas = elegirPreguntas(base, x.cantidad, barajar).map(p => {   // sin repetir las de las últimas partidas
       const opciones = barajar([p.r, ...p.o])
       return { q: p.q, opciones, correcta: opciones.indexOf(p.r) }
     })
@@ -142,7 +142,7 @@ export default function AnfitrionRapido({ ev, invitados }) {
             textoSinTv="Todo se ve en los teléfonos y el tuyo lee cada pregunta en voz alta." />
           <section className={`${ui.tarjeta} space-y-5`}>
             <Opciones titulo="Categoría" valor={s.categoria} opciones={[TODAS_RAPIDO, ...CATEGORIAS_RAPIDO].map(c => [c.id, c.nombre])} cambiar={v => cambiar(x => { x.categoria = v })} />
-            <Opciones titulo="Cantidad de preguntas" valor={s.cantidad} opciones={[[5, '5'], [10, '10'], [15, '15']]} cambiar={v => cambiar(x => { x.cantidad = v })} />
+            <Opciones titulo="Cantidad de preguntas" valor={s.cantidad} opciones={[[5, '5'], [10, '10'], [15, '15'], [20, '20']]} cambiar={v => cambiar(x => { x.cantidad = v })} />
             <Opciones titulo="Tiempo por pregunta" valor={s.seg} opciones={[[10, '10 s'], [15, '15 s'], [20, '20 s']]} cambiar={v => cambiar(x => { x.seg = v })} />
             <TambienJuego s={s} cambiar={cambiar} invitados={invitados} nota="Si jugás, las preguntas aparecen aquí mismo." />
             <ModoPrueba s={s} cambiar={cambiar} />

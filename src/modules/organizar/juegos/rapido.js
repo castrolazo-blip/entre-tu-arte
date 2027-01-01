@@ -18,6 +18,21 @@ export const CATEGORIAS_RAPIDO = [
     q('¿Qué metal tiene el símbolo químico Au?', 'Oro', 'Plata', 'Aluminio', 'Cobre'),
     q('¿Cuántos minutos son una hora y media?', '90', '60', '100', '120'),
     q('¿Qué instrumento mide la temperatura?', 'Termómetro', 'Barómetro', 'Velocímetro', 'Brújula'),
+    q('¿Cuántos colores tiene el arcoíris?', '7', '5', '6', '8'),
+    q('¿Cuál es el continente más grande?', 'Asia', 'África', 'América', 'Europa'),
+    q('¿Qué ave es símbolo de la paz?', 'La paloma', 'El águila', 'El búho', 'El cisne'),
+    q('¿Cuántos dientes tiene un adulto con las muelas del juicio?', '32', '28', '30', '36'),
+    q('¿En qué país nació la pizza?', 'Italia', 'Francia', 'Grecia', 'Estados Unidos'),
+    q('¿Qué metal es líquido a temperatura ambiente?', 'El mercurio', 'El plomo', 'El estaño', 'El aluminio'),
+    q('¿Cuál es el planeta más caliente del sistema solar?', 'Venus', 'Mercurio', 'Marte', 'Júpiter'),
+    q('¿Cuántas semanas tiene un año?', '52', '48', '50', '54'),
+    q('¿Qué se mide en decibeles?', 'El sonido', 'La luz', 'El peso', 'La temperatura'),
+    q('¿Qué invento de Thomas Edison usamos en casa?', 'El foco', 'El teléfono', 'La radio', 'La televisión'),
+    q('¿Qué idioma tiene más hablantes nativos en el mundo?', 'Chino mandarín', 'Inglés', 'Español', 'Hindi'),
+    q('¿Cuál es el ave más grande del mundo?', 'El avestruz', 'El pingüino emperador', 'El emú', 'El cóndor'),
+    q('¿Cuál es la capital de Italia?', 'Roma', 'Milán', 'Venecia', 'Florencia'),
+    q('¿De qué se hace principalmente el vidrio?', 'De arena', 'De sal', 'De plástico', 'De hielo'),
+    q('¿Cuántos lados tiene un octágono?', '8', '6', '10', '12'),
   ] },
   { id: 'sv', nombre: 'El Salvador', preguntas: [
     q('¿Cuántos departamentos tiene El Salvador?', '14', '12', '16', '10'),
@@ -35,6 +50,21 @@ export const CATEGORIAS_RAPIDO = [
     q('¿Cuál es la capital de El Salvador?', 'San Salvador', 'Santa Ana', 'San Miguel', 'Soyapango'),
     q('¿Qué platillo tiene su día nacional en noviembre?', 'La pupusa', 'El tamal', 'La yuca frita', 'El atol de elote'),
     q('¿Cuál es el baile nacional de El Salvador?', 'El xuc', 'La cumbia', 'El son jarocho', 'La marimba'),
+    q('¿En qué departamento está el puerto de Acajutla?', 'Sonsonate', 'La Libertad', 'Ahuachapán', 'La Paz'),
+    q('¿Qué playa es famosa por el surf?', 'El Tunco', 'El Cuco', 'Costa del Sol', 'Los Cóbanos'),
+    q('¿Cómo se llama la ruta de pueblos con café y flores del occidente?', 'La Ruta de las Flores', 'La Ruta del Sol', 'La Ruta Maya', 'La Ruta del Volcán'),
+    q('¿Qué pueblo es famoso por las «sorpresas» de barro?', 'Ilobasco', 'La Palma', 'Guatajiagua', 'Suchitoto'),
+    q('¿Qué pueblo de Morazán es famoso por su barro negro?', 'Guatajiagua', 'Ilobasco', 'La Palma', 'Nahuizalco'),
+    q('¿Qué ciudad colonial está junto al lago Suchitlán?', 'Suchitoto', 'Ataco', 'Juayúa', 'Izalco'),
+    q('¿Qué se celebra el 2 de noviembre?', 'El Día de los Difuntos', 'El Día de la Cruz', 'El Día del Maestro', 'El Día de la Madre'),
+    q('¿Qué día es el Día de la Madre en El Salvador?', '10 de mayo', '12 de mayo', '15 de mayo', '30 de mayo'),
+    q('¿Con qué semilla se hace la horchata salvadoreña?', 'Morro', 'Marañón', 'Ajonjolí', 'Cacao'),
+    q('¿Cómo se llama el atol de maíz negro que se sirve con frijoles?', 'Atol shuco', 'Atol de elote', 'Atol de piñuela', 'Chilate'),
+    q('¿Qué fruta tiene la semilla que se tuesta y se come como nuez?', 'El marañón', 'El mango', 'El jocote', 'El nance'),
+    q('¿Qué sitio maya está en Chalchuapa?', 'Tazumal', 'Joya de Cerén', 'San Andrés', 'Cihuatán'),
+    q('¿Qué volcán tiene una laguna verde en su cráter?', 'Santa Ana', 'San Miguel', 'Izalco', 'San Vicente'),
+    q('¿En qué mes son las fiestas agostinas?', 'Agosto', 'Julio', 'Septiembre', 'Diciembre'),
+    q('¿Qué platillo es pan francés relleno de pollo en salsa?', 'El pan con pollo', 'La pupusa', 'El tamal', 'La empanada'),
   ] },
   { id: 'musica', nombre: 'Música', preguntas: [
     q('¿De qué país es Shakira?', 'Colombia', 'México', 'Venezuela', 'Argentina'),
@@ -52,6 +82,21 @@ export const CATEGORIAS_RAPIDO = [
     q('¿A quién le dicen «el Sol de México»?', 'Luis Miguel', 'Juan Gabriel', 'Vicente Fernández', 'Alejandro Fernández'),
     q('¿Qué grupo canta «Mamma Mia»?', 'ABBA', 'Bee Gees', 'Queen', 'The Beatles'),
     q('¿Quién canta «Gasolina»?', 'Daddy Yankee', 'Don Omar', 'Wisin', 'Nicky Jam'),
+    q('¿Quién canta «Vivir mi vida»?', 'Marc Anthony', 'Romeo Santos', 'Carlos Vives', 'Juanes'),
+    q('¿Qué grupo de bachata tenía a Romeo Santos?', 'Aventura', 'Xtreme', 'Monchy y Alexandra', 'Grupo Extra'),
+    q('¿Qué cantante se llama de verdad Stefani Germanotta?', 'Lady Gaga', 'Madonna', 'Katy Perry', 'Rihanna'),
+    q('¿De qué país es Karol G?', 'Colombia', 'México', 'Puerto Rico', 'Argentina'),
+    q('¿Quién canta «Shape of You»?', 'Ed Sheeran', 'Bruno Mars', 'Justin Bieber', 'Shawn Mendes'),
+    q('¿A quién le decían «el Divo de Juárez»?', 'Juan Gabriel', 'Luis Miguel', 'José José', 'Vicente Fernández'),
+    q('¿A quién le decían «el Príncipe de la Canción»?', 'José José', 'Juan Gabriel', 'Raphael', 'Camilo Sesto'),
+    q('¿Qué instrumento de viento suena en el mariachi?', 'La trompeta', 'El saxofón', 'La flauta', 'La armónica'),
+    q('¿Quiénes cantaban «La Macarena»?', 'Los del Río', 'Los Bukis', 'Los Temerarios', 'Los Tigres del Norte'),
+    q('¿Quién canta «La camisa negra»?', 'Juanes', 'Carlos Vives', 'Maluma', 'Fonseca'),
+    q('¿Qué grupo tenía a Marco Antonio Solís?', 'Los Bukis', 'Los Temerarios', 'Bronco', 'Los Yonic’s'),
+    q('¿Qué banda canta «Rayando el sol»?', 'Maná', 'Café Tacvba', 'Jaguares', 'Enanitos Verdes'),
+    q('¿Cuántas notas musicales hay (do, re, mi…)?', '7', '5', '8', '12'),
+    q('¿De qué país es Rihanna?', 'Barbados', 'Jamaica', 'Estados Unidos', 'Cuba'),
+    q('¿Quién canta «Thriller»?', 'Michael Jackson', 'Prince', 'Stevie Wonder', 'Lionel Richie'),
   ] },
   { id: 'deportes', nombre: 'Deportes', preguntas: [
     q('¿Cuántos jugadores tiene un equipo de fútbol en la cancha?', '11', '10', '9', '12'),
@@ -69,6 +114,21 @@ export const CATEGORIAS_RAPIDO = [
     q('¿Qué país organizó el Mundial 2022?', 'Catar', 'Rusia', 'Brasil', 'Estados Unidos'),
     q('¿Cuántos anillos tiene la bandera olímpica?', '5', '4', '6', '7'),
     q('¿Cuántos jugadores hay por equipo en la cancha de voleibol?', '6', '5', '7', '9'),
+    q('¿Cuántos jugadores por equipo hay en el campo de béisbol?', '9', '11', '10', '8'),
+    q('¿De qué color es la tarjeta de expulsión en el fútbol?', 'Roja', 'Amarilla', 'Verde', 'Azul'),
+    q('¿En qué deporte destacó Usain Bolt?', 'Atletismo', 'Natación', 'Ciclismo', 'Boxeo'),
+    q('¿Qué país ganó el primer Mundial de fútbol, en 1930?', 'Uruguay', 'Brasil', 'Argentina', 'Italia'),
+    q('¿Cuántos minutos dura cada tiempo de un partido de fútbol?', '45', '40', '30', '50'),
+    q('¿En qué equipo de la NBA jugó siempre Kobe Bryant?', 'Los Lakers', 'Los Bulls', 'Los Celtics', 'Los Heat'),
+    q('¿Cuántos puntos vale un touchdown?', '6', '3', '7', '2'),
+    q('¿En qué deporte se usa un «tee» para poner la pelota?', 'Golf', 'Tenis', 'Béisbol', 'Críquet'),
+    q('¿De qué país es el taekwondo?', 'Corea', 'Japón', 'China', 'Tailandia'),
+    q('¿Qué nadador ganó 23 medallas de oro olímpicas?', 'Michael Phelps', 'Mark Spitz', 'Ian Thorpe', 'Ryan Lochte'),
+    q('¿A qué equipo salvadoreño le dicen «los Albos»?', 'Alianza', 'FAS', 'Águila', 'Firpo'),
+    q('¿De qué ciudad es el club FAS?', 'Santa Ana', 'San Miguel', 'San Salvador', 'Usulután'),
+    q('¿Qué es un «strike» en el boliche?', 'Botar todos los pinos en el primer tiro', 'Botar un solo pino', 'Tirar la bola fuera', 'Botar los pinos en dos tiros'),
+    q('¿Qué deporte se juega en el Tour de Francia?', 'Ciclismo', 'Atletismo', 'Automovilismo', 'Tenis'),
+    q('¿Cuánto mide de largo una piscina olímpica?', '50 metros', '25 metros', '100 metros', '75 metros'),
   ] },
   { id: 'cine', nombre: 'Cine y TV', preguntas: [
     q('¿Cómo se llama el vaquero de Toy Story?', 'Woody', 'Buzz', 'Jessie', 'Andy'),
@@ -86,10 +146,38 @@ export const CATEGORIAS_RAPIDO = [
     q('¿En qué ciudad vive Batman?', 'Gotham', 'Metrópolis', 'Nueva York', 'Springfield'),
     q('¿Qué serie española es de un robo con máscaras de Dalí?', 'La casa de papel', 'Élite', 'Narcos', 'Vis a vis'),
     q('¿Cómo se llama el muñeco de nieve de Frozen?', 'Olaf', 'Sven', 'Kristoff', 'Hans'),
+    q('¿Cómo se llama el hada de Peter Pan?', 'Campanita', 'Aurora', 'Fiona', 'Wendy'),
+    q('¿Qué animal es Dumbo?', 'Un elefante', 'Un ratón', 'Un caballo', 'Un cerdo'),
+    q('¿Cómo se llama el ratón más famoso de Disney?', 'Mickey', 'Jerry', 'Stuart Little', 'Speedy González'),
+    q('¿Qué superhéroe tiene un martillo llamado Mjolnir?', 'Thor', 'Hulk', 'Capitán América', 'Iron Man'),
+    q('¿En qué película una casa vuela con globos?', 'Up', 'Coco', 'Cars', 'Ratatouille'),
+    q('¿Cómo se llama la rata cocinera de Ratatouille?', 'Remy', 'Stuart', 'Mickey', 'Jerry'),
+    q('¿Quién es el gran enemigo de Harry Potter?', 'Voldemort', 'Draco Malfoy', 'Severus Snape', 'Dumbledore'),
+    q('¿Qué serie trata de seis amigos que van al café Central Perk?', 'Friends', 'Seinfeld', 'Cómo conocí a tu madre', 'The Office'),
+    q('¿Quién dice «¡Eso, eso, eso!» en la vecindad?', 'El Chavo', 'Quico', 'Don Ramón', 'La Chilindrina'),
+    q('¿Qué actor es Iron Man en las películas de Marvel?', 'Robert Downey Jr.', 'Chris Evans', 'Chris Hemsworth', 'Mark Ruffalo'),
+    q('¿Cómo se llama la guerrera china de Disney?', 'Mulán', 'Jasmín', 'Pocahontas', 'Moana'),
+    q('¿Cómo se llama la pez azul olvidadiza de Buscando a Nemo?', 'Dory', 'Nala', 'Ariel', 'Marlin'),
+    q('¿Cuál es el amigo de Scooby-Doo que siempre tiene hambre?', 'Shaggy', 'Fred', 'Vilma', 'Daphne'),
+    q('¿Qué serie tiene a Walter White, un profesor de química?', 'Breaking Bad', 'Narcos', 'Ozark', 'Dexter'),
+    q('¿Qué animal es Pumba en El Rey León?', 'Un jabalí', 'Un suricato', 'Un hipopótamo', 'Un mono'),
   ] },
 ]
 export const TODAS_RAPIDO = { id: 'todas', nombre: 'Todas mezcladas' }
 export const categoriaRapido = id => CATEGORIAS_RAPIDO.find(c => c.id === id) || TODAS_RAPIDO
+
+// No repetir: las preguntas de las últimas partidas (en este teléfono/compu) quedan para después
+const CLAVE_USADAS = 'sno-rapido-usadas'
+const leerUsadas = () => { try { const u = JSON.parse(localStorage.getItem(CLAVE_USADAS)); return Array.isArray(u) ? u : [] } catch { return [] } }
+export function elegirPreguntas(base, cantidad, barajar) {
+  const usadas = leerUsadas()
+  const nuevas = barajar(base.filter(p => !usadas.includes(p.q)))
+  // si no alcanzan, completa con las usadas hace más tiempo
+  const viejas = usadas.map(q => base.find(p => p.q === q)).filter(Boolean)
+  const elegidas = [...nuevas, ...viejas].slice(0, cantidad)
+  try { localStorage.setItem(CLAVE_USADAS, JSON.stringify([...usadas.filter(q => !elegidas.some(p => p.q === q)), ...elegidas.map(p => p.q)].slice(-400))) } catch { /* sin memoria */ }
+  return elegidas
+}
 
 // Puntos: 500 por acertar + hasta 500 según la rapidez
 export const puntosPor = (ms, seg) => 500 + Math.round(500 * Math.max(0, 1 - ms / (seg * 1000)))

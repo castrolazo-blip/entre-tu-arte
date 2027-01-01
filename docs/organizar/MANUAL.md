@@ -140,7 +140,8 @@ máximo por persona. Base de datos: `supabase/migrations/20261214000000_album_fo
 
 ## Juegos: El más rápido
 
-- Categorías: Cultura general, El Salvador, Música, Deportes, Cine y TV o todas mezcladas. 5, 10 o 15 preguntas de 10, 15 o 20 s.
+- Categorías: Cultura general, El Salvador, Música, Deportes, Cine y TV o todas mezcladas (30 preguntas por categoría, 150 en total). 5, 10, 15 o 20 preguntas de 10, 15 o 20 s.
+- No se repiten las preguntas de las partidas anteriores hasta que se acaben las nuevas (se recuerda en el teléfono o compu del organizador).
 - La misma pregunta aparece en todos los teléfonos con 4 opciones de colores. Acertar da 500 puntos y hasta 500 más según la rapidez.
 - Después de cada pregunta se ve la respuesta correcta y la tabla de posiciones; a los 7 s pasa sola a la siguiente (o con «Siguiente»).
 
