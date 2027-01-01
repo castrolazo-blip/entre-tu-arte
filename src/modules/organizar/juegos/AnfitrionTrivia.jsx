@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import { Play, SkipForward, Square, RotateCcw, Users, Volume2, VolumeX } from 'lucide-react'
+import { Play, SkipForward, Square, RotateCcw, Users, Volume2, VolumeX, X } from 'lucide-react'
 import { ui } from '../marca.jsx'
 import { CATEGORIAS_TRIVIA, TODAS_TRIVIA, CANTIDADES_TRIVIA, armarPreguntas, ordenTrivia, nivelDe } from './trivia.js'
 import { barajar, semillaMarca } from './marcas.js'
@@ -13,7 +13,7 @@ import { useRegistrarPartida } from './registro.js'
 
 const PAUSA_RESULTADO = 6000
 const PAUSA_NIVEL = 4000
-const INICIAL = { juego: 'trivia', fase: 'config', categoria: 'todas', cantidad: 15, seg: 20, tv: false, vozAqui: true, yo: '', jugadores: {} }
+const INICIAL = { juego: 'trivia', fase: 'config', categoria: 'todas', cantidad: 15, seg: 20, tv: false, vozAqui: true, yo: '', jugadores: {}, fuera: {} }
 
 function publico(g) {
   const p = g.preguntas?.[g.i]
@@ -30,6 +30,7 @@ function publico(g) {
     correcta: revelar ? p?.correcta : null, respuestas: g.fase === 'resultado' ? g.respuestas : {},
     ganados: g.fase === 'resultado' ? g.ganados : {}, aciertos: g.aciertos || {},
     orden: ordenTrivia(ids, g.aciertos || {}, g.tiempo || {}), banner: g.banner || null,
+    fuera: Object.keys(g.fuera || {}),
   }
 }
 
@@ -37,7 +38,7 @@ function publico(g) {
 export default function AnfitrionTrivia({ ev, invitados }) {
   const { g, s, listo, cambiar, reloj, limpiar, canal } = useAnfitrion(ev, `sno-trivia-${ev.id}`, INICIAL, {
     publico,
-    hola: ({ id, nombre }) => { g.current.jugadores[id] = { nombre: primerNombre(nombre) } },
+    hola: ({ id, nombre }) => { if (g.current.fuera?.[id]) return; g.current.jugadores[id] = { nombre: primerNombre(nombre) } },
     accion: d => { if (d.tipo === 'responder') responder(d.de, d.opcion) },
     reanudar: () => armar(),
   })
@@ -112,6 +113,21 @@ export default function AnfitrionTrivia({ ev, invitados }) {
     listo()
   }
 
+  // Sacar a alguien de la trivia (no vuelve a entrar aunque recargue, hasta que lo vuelvas a meter)
+  function sacarJugador(id) {
+    const x = g.current
+    const n = x.jugadores[id]?.nombre
+    if (!n || !window.confirm(`¿Sacar a ${n} de la trivia? Se borran sus aciertos.`)) return
+    x.fuera = { ...(x.fuera || {}), [id]: n }
+    delete x.jugadores[id]
+    for (const k of ['aciertos', 'tiempo', 'respuestas', 'ganados']) if (x[k]) delete x[k][id]
+    if (x.yo === id) x.yo = ''
+    if (x.fase === 'pregunta' && Object.keys(x.jugadores).length && Object.keys(x.jugadores).every(j => x.respuestas[j])) { revelar(x.i); return }
+    if (x.fase !== 'config' && x.fase !== 'fin' && !Object.keys(x.jugadores).length) { limpiar(); x.fase = 'config'; x.banner = null }
+    listo()
+  }
+  const volverAMeter = id => cambiar(x => { delete x.fuera[id] })
+
   function empezar() {
     const x = g.current
     if (x.yo) x.jugadores[x.yo] = { nombre: primerNombre(invitados.find(i => i.persona_id === x.yo)?.nombre) }
@@ -135,6 +151,16 @@ export default function AnfitrionTrivia({ ev, invitados }) {
   })
 
   const jugadores = Object.entries(s.jugadores)
+  const sacados = Object.entries(s.fuera || {})
+  const listaJugadores = (
+    <div className="space-y-2">
+      <div className="flex flex-wrap gap-2">
+        {jugadores.map(([id, j]) => <button key={id} onClick={() => sacarJugador(id)} className="inline-flex items-center gap-1 rounded-full border border-slate-200 px-3 py-1.5 text-[14px] font-semibold">{esBot(id) ? '🤖 ' : ''}{j.nombre}<X size={13} className="text-slate-400" /></button>)}
+      </div>
+      {jugadores.length > 0 && <p className="text-[12px] text-slate-500">Tocá un nombre para sacarlo de la trivia.</p>}
+      {sacados.length > 0 && <div className="flex flex-wrap items-center gap-2 text-[13px] text-slate-500">Fuera: {sacados.map(([id, n]) => <button key={id} onClick={() => volverAMeter(id)} className="rounded-full border border-dashed border-slate-300 px-3 py-1 font-semibold">{n} · volver a meter</button>)}</div>}
+    </div>
+  )
   const urlTv = `${window.location.origin}${import.meta.env.BASE_URL}organizar/tv?e=${ev.id}&t=${encodeURIComponent(ev.titulo || '')}`
   const total = jugadores.length + (s.yo && !s.jugadores[s.yo] ? 1 : 0)
 
@@ -162,10 +188,8 @@ export default function AnfitrionTrivia({ ev, invitados }) {
             <TambienJuego s={s} cambiar={cambiar} invitados={invitados} nota="Si jugás, las preguntas aparecen aquí mismo." />
             <ModoPrueba s={s} cambiar={cambiar} />
           </section>
-          <div className="flex flex-wrap gap-2">
-            {jugadores.length ? jugadores.map(([id, j]) => <span key={id} className="rounded-full border border-slate-200 px-3 py-1.5 text-[14px] font-semibold">{esBot(id) ? '🤖 ' : ''}{j.nombre}</span>)
-              : <p className="w-full rounded-2xl border border-dashed border-slate-200 p-4 text-center text-[14px] text-slate-500">Todavía nadie entró. Pediles que abran su enlace y toquen «🎮 Juegos».</p>}
-          </div>
+          {jugadores.length || sacados.length ? listaJugadores
+            : <p className="w-full rounded-2xl border border-dashed border-slate-200 p-4 text-center text-[14px] text-slate-500">Todavía nadie entró. Pediles que abran su enlace y toquen «🎮 Juegos».</p>}
           <button onClick={empezar} disabled={total < 1} className={`${ui.btn} h-14 w-full text-base`}><Play size={19} />Empezar la trivia</button>
         </div>
       ) : (
@@ -176,6 +200,7 @@ export default function AnfitrionTrivia({ ev, invitados }) {
             {s.fase === 'resultado' && <button onClick={() => siguiente(s.i)} className={ui.btnMini}><SkipForward size={14} />Siguiente</button>}
             {s.fase !== 'fin' && <button onClick={() => window.confirm('¿Terminar la trivia?') && cambiar(x => { limpiar(); x.fase = 'config'; x.banner = null })} className={ui.btnMini}><Square size={13} />Terminar</button>}
           </div>
+          {s.fase !== 'fin' && <div className="rounded-2xl border border-slate-200 p-3"><p className="mb-2 text-[13px] font-bold text-slate-500">👥 Jugadores</p>{listaJugadores}</div>}
           {s.fase === 'fin' && <button onClick={() => cambiar(x => { x.fase = 'config'; x.banner = null })} className={`${ui.btn} w-full`}><RotateCcw size={17} />Jugar otra vez</button>}
         </>}>
           <PartidaTrivia s={publico(s)} yoId={s.yo || null} accion={(tipo, d) => tipo === 'responder' && s.yo && responder(s.yo, d.opcion)} />

@@ -243,6 +243,7 @@ Después de sacar o agregar a alguien con el sorteo ya hecho, tocá **🔍 ¿Tod
 1. En **Juegos** elegí **Trivia de menos a más**, la categoría (Todo mezclado, Cultura general, Ciencias, Matemáticas, Arte, Películas, Deportes, Música, Geografía, El Salvador o Adivinanzas), la cantidad (9, 15 o 21) y el tiempo por pregunta (15, 20 o 30 s).
 2. Las preguntas van en 3 niveles, un tercio cada uno: **🟢 Fácil**, **🟡 Medio** y **🔴 Difícil** (difíciles pero no complicadas). Antes de cada nivel sale el aviso «Nivel 2 · Medio».
 3. Todos ven la misma pregunta con 4 opciones. Cada acierto suma 1. Gana quien acierta más; si empatan, el que tardó menos en sus aciertos.
+5. **Sacar a alguien:** tocá su nombre en la lista de jugadores (antes de empezar, o durante la partida en ⚙️ Controles → 👥 Jugadores). Se borran sus aciertos, su teléfono dice «El organizador te sacó de este juego» y no vuelve a entrar aunque recargue. Para devolverlo, tocá «volver a meter».
 4. La partida va solita: cada pregunta se cierra cuando todos responden o se acaba el tiempo, y a los 6 s sigue la otra. En ⚙️ podés cerrar la pregunta o pasar a la siguiente.
 
 **SQL:** para el ranking, ejecutá `supabase/migrations/20261225000000_juego_trivia.sql` en Supabase.

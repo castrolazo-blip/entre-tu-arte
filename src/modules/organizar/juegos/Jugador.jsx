@@ -68,6 +68,9 @@ export default function Jugador({ ev, alJugar }) {
   if (!yo) return <p className="rounded-2xl border border-slate-200 p-5 text-center text-slate-500">No encontramos tu lugar en este evento.</p>
   const accion = (tipo, datos = {}) => canal.enviar('accion', { tipo, de: yo.id, ...datos })
   const Vista = { marca: PartidaMarca, impostor: PartidaImpostor, rapido: PartidaRapido, trivia: PartidaTrivia, stop: PartidaStop, papa: PartidaPapa, mimica: PartidaMimica }[s?.juego]
+  if (s?.fuera?.includes(yo.id)) {
+    return <div className="rounded-3xl border border-slate-200 bg-white p-6 text-center"><p className="text-[40px]">👋</p><p className="mt-2 text-[18px] font-bold">El organizador te sacó de este juego</p><p className="mt-1 text-[14px] text-slate-500">Si fue un error, pedile que te vuelva a meter.</p></div>
+  }
   if (Vista && s.fase !== 'config') {
     return (
       <>
