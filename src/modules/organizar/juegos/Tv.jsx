@@ -43,8 +43,9 @@ export default function Tv() {
         if (sonidoRef.current) {
           if (e.banner && e.banner.t !== previo.current.banner) hablar(e.banner.titulo, 'mujer')
           else if (e.fase === 'listo' && e.i !== previo.current.turno) hablar(`Turno de ${nombreDe(e, e.actual?.actor)}`, 'mujer')
+          else if (e.fase === 'equipos' && previo.current.fase !== 'equipos') hablar('¡Equipos listos!', 'mujer')
         }
-        previo.current = { banner: e.banner?.t || null, turno: e.fase === 'listo' ? e.i : previo.current.turno }
+        previo.current = { banner: e.banner?.t || null, turno: e.fase === 'listo' ? e.i : previo.current.turno, fase: e.fase }
         return
       }
       if (e.juego === 'papa') {

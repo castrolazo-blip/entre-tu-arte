@@ -153,9 +153,22 @@ export default function AnfitrionMimica({ ev, invitados }) {
     for (const r of RONDAS_MIMICA) A.forEach((a, n) => { turnos.push({ eq: 'A', actor: a, ronda: r.n }); turnos.push({ eq: 'B', actor: B[n], ronda: r.n }) })
     limpiar()
     Object.assign(x, { partida: semillaMarca(), equipos: { A, B }, juez, jueces, turnos, i: 0, k: 0, palabras: [], puntos: { A: 0, B: 0 }, historial: [],
-      mazoF: barajar(FACILES), mazoD: barajar(DIFICILES), fase: 'listo', banner: null })
+      mazoF: barajar(FACILES), mazoD: barajar(DIFICILES), fase: 'equipos', banner: null })
+    listo()
+  }
+  // Después de ver los equipos sorteados: primer turno
+  function aJugar() {
+    const x = g.current
+    if (x.fase !== 'equipos') return
+    x.fase = 'listo'
     armar()
     listo()
+  }
+  // Vuelve a sortear con los mismos jugadores
+  function resortear() {
+    const x = g.current
+    if (x.fase !== 'equipos') return
+    empezar()
   }
   function terminar() {
     if (!window.confirm('¿Terminar Mimos y muecas?')) return
@@ -170,7 +183,10 @@ export default function AnfitrionMimica({ ev, invitados }) {
     dicho.current = k
     if (s.vozAqui === false) return
     const t = s.turnos?.[s.i]
-    if (s.fase === 'listo' && t) hablar(`Turno de ${nombre(t.actor)}, del ${EQUIPOS[t.eq].nombre}`, 'mujer')
+    if (s.fase === 'equipos' && s.equipos) {
+      const lista = eq => s.equipos[eq].map(nombre).join(', ')
+      hablar(`Equipo Rojo: ${lista('A')}. Equipo Azul: ${lista('B')}.${s.juez ? ` Juez de todos: ${nombre(s.juez)}.` : ''}`, 'mujer')
+    } else if (s.fase === 'listo' && t) hablar(`Turno de ${nombre(t.actor)}, del ${EQUIPOS[t.eq].nombre}`, 'mujer')
     else if (s.fase === 'fin' && s.banner) hablar(s.banner.titulo, 'mujer')
   })
 
@@ -204,7 +220,10 @@ export default function AnfitrionMimica({ ev, invitados }) {
           <section className={`${ui.tarjeta} space-y-5`}>
             <Opciones titulo="¿Cómo se arman los equipos?" valor={s.armado} opciones={[['azar', '🎲 Al azar'], ['elegir', '✋ Los elijo yo']]} cambiar={v => cambiar(x => { x.armado = v })} />
             {s.armado === 'azar' ? (
-              <p className="-mt-2 text-[13px] text-slate-500">Se reparten parejo. Si son impares, el que sobra es el juez de todos; si son pares, cada equipo tiene un juez (que también juega).</p>
+              <div className="-mt-2 space-y-2">
+                <p className="text-[13px] text-slate-500">Se reparten parejo. Si son impares, el que sobra es el juez de todos; si son pares, cada equipo tiene un juez (que también juega). Primero vas a ver los equipos completos y podés volver a sortear.</p>
+                {todos.length >= 2 && <p className="rounded-2xl bg-slate-100 p-3 text-center text-[14px] font-bold">{todos.length} jugadores → {EQUIPOS.A.emoji} {Math.floor(todos.length / 2)} y {EQUIPOS.B.emoji} {Math.floor(todos.length / 2)}{todos.length % 2 ? ' · ⚖️ 1 juez de todos' : ' · ⚖️ un juez en cada equipo'}</p>}
+              </div>
             ) : (
               <div className="-mt-2 space-y-3">
                 <p className="text-[13px] text-slate-500">Tocá cada nombre para pasarlo por {EQUIPOS.A.emoji} Rojo → {EQUIPOS.B.emoji} Azul → ⚖️ Juez. Los equipos tienen que quedar del mismo tamaño; si sobra uno, ese es el juez.</p>
@@ -233,13 +252,20 @@ export default function AnfitrionMimica({ ev, invitados }) {
             {jugadores.length ? jugadores.map(([id, j]) => <span key={id} className="rounded-full border border-slate-200 px-3 py-1.5 text-[14px] font-semibold">{esBot(id) ? '🤖 ' : ''}{j.nombre}</span>)
               : <p className="w-full rounded-2xl border border-dashed border-slate-200 p-4 text-center text-[14px] text-slate-500">Todavía nadie entró. Pediles que abran su enlace y toquen «🎮 Juegos».</p>}
           </div>}
-          <button onClick={empezar} disabled={!listoParaEmpezar} className={`${ui.btn} h-14 w-full text-base`}>{s.armado === 'azar' ? <Shuffle size={19} /> : <Play size={19} />}{s.armado === 'azar' ? 'Sortear equipos y empezar' : 'Empezar'}</button>
+          <button onClick={empezar} disabled={!listoParaEmpezar} className={`${ui.btn} h-14 w-full text-base`}>{s.armado === 'azar' ? <Shuffle size={19} /> : <Play size={19} />}{s.armado === 'azar' ? 'Sortear equipos' : 'Ver equipos'}</button>
           {!listoParaEmpezar && s.armado === 'azar' && <p className="-mt-3 text-center text-[13px] text-slate-500">Se necesitan al menos 2 jugadores.</p>}
         </div>
       ) : (
-        <ModoJugador terminado={s.fase === 'fin'} activo={!!s.yo} nombre={invitados.find(i => i.persona_id === s.yo)?.nombre?.split(' ')[0]} controles={<>
+        <ModoJugador terminado={s.fase === 'fin'} activo={!!s.yo} extra={s.fase === 'equipos' && (
+          <div className="space-y-2">
+            <button onClick={aJugar} className={`${ui.btn} h-14 w-full text-base`}><Play size={18} />¡A jugar! Primer turno</button>
+            {s.armado === 'azar' && <button onClick={resortear} className={`${ui.btnSuave} h-11 w-full`}><Shuffle size={16} />Volver a sortear</button>}
+          </div>
+        )} nombre={invitados.find(i => i.persona_id === s.yo)?.nombre?.split(' ')[0]} controles={<>
           <div className="flex flex-wrap gap-2">
             <button onClick={() => cambiar(x => { x.vozAqui = !x.vozAqui })} className={ui.btnMini}>{s.vozAqui ? <><Volume2 size={14} />Voz aquí: sí</> : <><VolumeX size={14} />Voz aquí: no</>}</button>
+            {s.fase === 'equipos' && !s.yo && <button onClick={aJugar} className={ui.btnMini}><Play size={14} />¡A jugar! Primer turno</button>}
+            {s.fase === 'equipos' && !s.yo && s.armado === 'azar' && <button onClick={resortear} className={ui.btnMini}><Shuffle size={14} />Volver a sortear</button>}
             {s.fase === 'listo' && t && t.actor !== s.yo && <button onClick={() => empezarTurno(null)} className={ui.btnMini}><Play size={14} />Empezar el turno de {nombre(t.actor)}</button>}
             {s.fase === 'revision' && <button onClick={() => confirmar(null)} className={ui.btnMini}><SkipForward size={14} />{s.yo ? 'Seguir (si el juez no responde)' : 'Confirmar y seguir'}</button>}
             {s.fase !== 'fin' && <button onClick={terminar} className={ui.btnMini}><Square size={13} />Terminar</button>}
