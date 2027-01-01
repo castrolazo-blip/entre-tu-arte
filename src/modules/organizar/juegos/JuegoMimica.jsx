@@ -35,6 +35,20 @@ export function Equipos({ s, yoId, grande = false }) {
   )
 }
 
+// Pantalla apenas se sortean los equipos: todos ven quién quedó en cada uno
+export function EquiposSorteados({ s, yoId, grande = false }) {
+  const miEq = equipoDe(s, yoId)
+  return (
+    <div className={`space-y-4 ${grande ? 'mx-auto mt-8 w-full max-w-5xl' : ''}`}>
+      <p className={`text-center font-black ${grande ? 'text-6xl' : 'text-[28px]'}`}>🎲 ¡Equipos listos!</p>
+      {yoId && <p className={`text-center font-bold ${grande ? 'text-3xl' : 'text-[17px]'}`} style={{ color: miEq ? EQUIPOS[miEq].color : '#f2b134' }}>
+        {miEq ? `Sos del ${EQUIPOS[miEq].emoji} ${EQUIPOS[miEq].nombre}${s.jueces?.[miEq] === yoId ? ' y sos su juez ⚖️' : ''}` : s.juez === yoId ? '⚖️ Sos el juez de todos' : ''}</p>}
+      <Equipos s={s} yoId={yoId} grande={grande || undefined} />
+      <p className={`text-center text-slate-500 ${grande ? 'text-2xl' : 'text-[13px]'}`}>{s.juez ? 'El juez de todos revisa cada turno.' : '⚖️ = juez de su equipo: revisa los turnos del otro equipo.'} En cuanto el organizador toque «¡A jugar!» empieza el primer turno.</p>
+    </div>
+  )
+}
+
 // Una carta: boca abajo, destapada (adivinada) o perdida. «ver» = quien puede leerla aunque esté tapada
 function Carta({ w, ver, actual, grande }) {
   const abierta = w.estado === 'ok' || ver
@@ -69,6 +83,7 @@ export default function PartidaMimica({ s, yoId, accion, director = false }) {
   const miEq = equipoDe(s, yoId)
   const w = s.palabras[s.k]
 
+  if (s.fase === 'equipos') return <EquiposSorteados s={s} yoId={yoId} />
   if (s.fase === 'fin') {
     const { A, B } = s.puntos
     const gana = A === B ? null : A > B ? 'A' : 'B'
@@ -173,6 +188,7 @@ export function TvMimica({ s }) {
       </div>
     )
   }
+  if (s.fase === 'equipos') return <EquiposSorteados s={s} grande />
   if (s.fase === 'fin') {
     const { A, B } = s.puntos
     const gana = A === B ? null : A > B ? 'A' : 'B'

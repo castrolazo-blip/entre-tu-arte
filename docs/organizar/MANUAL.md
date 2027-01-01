@@ -229,6 +229,8 @@ Después de sacar o agregar a alguien con el sorteo ya hecho, tocá **🔍 ¿Tod
 1. En **Juegos** elegí **Mimos y muecas** y cómo se arman los equipos:
    - **🎲 Al azar:** se reparten parejo. Si son impares, el que sobra es **juez de todos** (no juega). Si son pares, cada equipo tiene un **juez** que también juega.
    - **✋ Los elijo yo:** tocá cada nombre para pasarlo por 🔴 Rojo → 🔵 Azul → ⚖️ Juez. Los equipos deben quedar iguales; sin juez neutral, elegís el juez de cada equipo.
+   - Antes de sortear ves cuántos quedan: por ejemplo «10 jugadores → 🔴 5 y 🔵 5 · un juez en cada equipo» o «9 jugadores → 🔴 4 y 🔵 4 · 1 juez de todos».
+   - Al tocar **Sortear equipos** aparece **«¡Equipos listos!»** en todos los teléfonos y la TV, con los integrantes completos de cada equipo y los jueces (⚖️). Si no te gusta, tocá **Volver a sortear**; cuando estén todos, **¡A jugar! Primer turno**.
 2. Los turnos se alternan: uno del Rojo, uno del Azul, hasta pasar todos. Son 3 rondas: **4 fáciles**, **2 fáciles + 2 difíciles** y **4 difíciles** (fácil = 1 punto, difícil = 2).
 3. Al que le toca, toca **«¡Empezar mi turno!»** y ve una palabra a la vez. Tiene **10 segundos** por palabra: si su equipo la adivina, toca **«¡La adivinaron!»**; si no, se pierde.
 4. **Solo el actor y el juez del otro equipo** (o el juez neutral) ven las palabras. Los demás ven cartas boca abajo que se destapan cuando aciertan (también en la TV).
@@ -241,6 +243,7 @@ Después de sacar o agregar a alguien con el sorteo ya hecho, tocá **🔍 ¿Tod
 1. En **Juegos** elegí **Trivia de menos a más**, la categoría (Todo mezclado, Cultura general, Ciencias, Matemáticas, Arte, Películas, Deportes, Música, Geografía, El Salvador o Adivinanzas), la cantidad (9, 15 o 21) y el tiempo por pregunta (15, 20 o 30 s).
 2. Las preguntas van en 3 niveles, un tercio cada uno: **🟢 Fácil**, **🟡 Medio** y **🔴 Difícil** (difíciles pero no complicadas). Antes de cada nivel sale el aviso «Nivel 2 · Medio».
 3. Todos ven la misma pregunta con 4 opciones. Cada acierto suma 1. Gana quien acierta más; si empatan, el que tardó menos en sus aciertos.
+5. **Sacar a alguien:** tocá su nombre en la lista de jugadores (antes de empezar, o durante la partida en ⚙️ Controles → 👥 Jugadores). Se borran sus aciertos, su teléfono dice «El organizador te sacó de este juego» y no vuelve a entrar aunque recargue. Para devolverlo, tocá «volver a meter».
 4. La partida va solita: cada pregunta se cierra cuando todos responden o se acaba el tiempo, y a los 6 s sigue la otra. En ⚙️ podés cerrar la pregunta o pasar a la siguiente.
 
 **SQL:** para el ranking, ejecutá `supabase/migrations/20261225000000_juego_trivia.sql` en Supabase.
